@@ -26,23 +26,27 @@ export default function GroupedRouteHighAvailabilityCell({
   const disabledText = useMemo(
     () => (
       <>
-        High availability is currently{" "}
-        <span className={"text-red-500 font-medium"}>disabled</span> for this
-        route.
+        {t.rich("routeGroup.haInactiveSentence", {
+          state: (chunks) => (
+            <span className={"text-red-500 font-medium"}>{chunks}</span>
+          ),
+        })}
       </>
     ),
-    [],
+    [t],
   );
 
   const enabledText = useMemo(
     () => (
       <>
-        High availability is{" "}
-        <span className={"text-green-500 font-medium"}>enabled</span> for this
-        route.
+        {t.rich("routeGroup.haActiveSentence", {
+          state: (chunks) => (
+            <span className={"text-green-500 font-medium"}>{chunks}</span>
+          ),
+        })}
       </>
     ),
-    [],
+    [t],
   );
 
   const { openAddRoutingPeerModal } = useAddRoutingPeer();
@@ -99,7 +103,8 @@ export default function GroupedRouteHighAvailabilityCell({
           {isActive ? (
             <>
               <div className={"h-2 w-2 rounded-full bg-green-500"}></div>
-              {groupedRoute.high_availability_count}{" " + t("routeGroup.usageLimitSuffix")}
+              {groupedRoute.high_availability_count}
+              {" " + t("routeGroup.usageLimitSuffix")}
             </>
           ) : (
             <>

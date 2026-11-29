@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import RemoteAccessLayout from "@/app/(remote-access)/layout";
 import RDPPage from "@/app/(remote-access)/peer/rdp/page";
 import SSHPage from "@/app/(remote-access)/peer/ssh/page";
+import Button from "@/components/Button";
+import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { RDPCertificateModal } from "@/modules/remote-access/rdp/RDPCertificateModal";
+import { FINGERPRINT_CALCULATION_FAILED } from "@/modules/remote-access/rdp/useRDPCertificateHandler";
 import { PEER } from "@/storybook/fixtures";
 import { findText, settle } from "@/storybook/platform";
 
@@ -78,5 +85,50 @@ export const SSHClientError: Story = {
   play: async () => {
     await findText(/WebAssembly|WASM|Failed/);
     await settle();
+  },
+};
+
+function CertificateFixture() {
+  const [open, setOpen] = useState(false);
+  return (
+    <LocaleProvider>
+      <LocaleSwitcher />
+      <Button onClick={() => setOpen(true)}>Open certificate</Button>
+      <RDPCertificateModal
+        open={open}
+        certificateInfo={{
+          hostname: "peer-a",
+          isChange: false,
+          certificate: {
+            hostname: "peer-a",
+            fingerprint: FINGERPRINT_CALCULATION_FAILED,
+            parseFailed: true,
+          },
+        }}
+        onAccept={() => setOpen(false)}
+        onReject={() => setOpen(false)}
+      />
+    </LocaleProvider>
+  );
+}
+
+export const CertificateFeedbackInChinese: Story = {
+  render: () => <CertificateFixture />,
+  play: async () => {
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interface language" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "简体中文" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open certificate" }),
+    );
+    await waitFor(async () => {
+      await expect(screen.getByText("无法计算指纹")).toBeVisible();
+    });
+    await expect(screen.getAllByText("无法解析").length).toBeGreaterThanOrEqual(
+      2,
+    );
   },
 };

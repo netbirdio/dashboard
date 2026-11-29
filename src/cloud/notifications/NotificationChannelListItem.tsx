@@ -1,15 +1,15 @@
-import { useTranslations } from "@/i18n/LocaleProvider";
-import React, { useEffect, useRef, useState } from "react";
-import { ChevronRight, GlobeIcon, Loader2, MailIcon } from "lucide-react";
 import { cn } from "@utils/helpers";
+import { ChevronRight, GlobeIcon, Loader2, MailIcon } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import SlackIcon from "@/assets/icons/SlackIcon";
+import { useNotifications } from "@/cloud/notifications/NotificationProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   ALL_NOTIFICATION_EVENT_TYPES,
   NotificationChannel,
   NotificationChannelType,
   NotificationEmailChannel,
 } from "@/interfaces/NotificationChannel";
-import { useNotifications } from "@/cloud/notifications/NotificationProvider";
-import SlackIcon from "@/assets/icons/SlackIcon";
 
 type NotificationChannelListItemProps = {
   type: NotificationChannelType;
@@ -42,7 +42,7 @@ const getChannelDescription = (
   channel?: NotificationChannel,
 ) => {
   if (!channel) return t("common.disabled");
-  if (!channel.enabled) return "Disabled";
+  if (!channel.enabled) return t("common.disabled");
 
   const totalTypes = ALL_NOTIFICATION_EVENT_TYPES.length;
   const activeTypes = channel.event_types.length;

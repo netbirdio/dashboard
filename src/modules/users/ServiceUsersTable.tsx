@@ -239,7 +239,7 @@ export default function ServiceUsersTable({
           }
           learnMore={
             <>
-              Learn more about
+              {translate("common.learnMoreAbout")}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/access-netbird-public-api"

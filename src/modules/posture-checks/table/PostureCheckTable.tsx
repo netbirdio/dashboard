@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import PoliciesProvider from "@/contexts/PoliciesProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Policy } from "@/interfaces/Policy";
 import { PostureCheck } from "@/interfaces/PostureCheck";
@@ -36,7 +37,6 @@ import { PostureCheckActionCell } from "@/modules/posture-checks/table/cells/Pos
 import { PostureCheckChecksCell } from "@/modules/posture-checks/table/cells/PostureCheckChecksCell";
 import { PostureCheckNameCell } from "@/modules/posture-checks/table/cells/PostureCheckNameCell";
 import { PostureCheckPolicyUsageCell } from "@/modules/posture-checks/table/cells/PostureCheckPolicyUsageCell";
-import PoliciesProvider from "@/contexts/PoliciesProvider";
 
 type Props = {
   isLoading: boolean;
@@ -183,7 +183,7 @@ export default function PostureCheckTable({
 
       <LockedFeatureInfoCard
         className={"px-4 sm:px-6 md:px-8 mt-0 mb-8"}
-        featureText={"Posture Checks"}
+        featureText={t("common.postureChecks")}
         feature={"POSTURE_CHECKS"}
       />
 

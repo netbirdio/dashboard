@@ -15,7 +15,9 @@ import { Virtuoso, VirtuosoHandle } from "react-virtuoso";
 const VirtuosoScroller = forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->((props, ref) => <ScrollAreaViewport ref={ref} {...props} />);
+>(function VirtuosoScroller(props, ref) {
+  return <ScrollAreaViewport ref={ref} {...props} />;
+});
 
 type Props<T extends { id?: string }> = {
   items: T[];

@@ -349,7 +349,7 @@ export default function NetworkRoutesTable({
               }
               learnMore={
                 <>
-                  Learn more about
+                  {translate("common.learnMoreAbout")}
                   <InlineLink
                     href={
                       "https://docs.netbird.io/how-to/routing-traffic-to-private-networks"

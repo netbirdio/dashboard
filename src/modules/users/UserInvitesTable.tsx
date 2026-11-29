@@ -362,7 +362,7 @@ function InviteActionCell({ invite }: { invite: UserInvite }) {
 
           <div className={"px-8 pb-6"}>
             <Code
-              message={"Invite link was copied to your clipboard!"}
+              message={t("users.inviteLinkCopied")}
               codeToCopy={getInviteFullUrl()}
             >
               <span className="break-all whitespace-normal block">
@@ -402,68 +402,68 @@ function InviteActionCell({ invite }: { invite: UserInvite }) {
 export function useInvitesTableColumns(): ColumnDef<UserInvite>[] {
   const { locale } = useDashboardLocale();
   return [
-  {
-    accessorKey: "name",
-    header: ({ column }) => {
-      return <DataTableHeader column={column} labelId="common.name" />;
+    {
+      accessorKey: "name",
+      header: ({ column }) => {
+        return <DataTableHeader column={column} labelId="common.name" />;
+      },
+      accessorFn: (row) => row.name + " " + row.email,
+      sortingFn: "text",
+      cell: ({ row }) => <InviteNameCell invite={row.original} />,
     },
-    accessorFn: (row) => row.name + " " + row.email,
-    sortingFn: "text",
-    cell: ({ row }) => <InviteNameCell invite={row.original} />,
-  },
-  {
-    accessorKey: "role",
-    header: ({ column }) => {
-      return <DataTableHeader column={column} labelId="common.role" />;
+    {
+      accessorKey: "role",
+      header: ({ column }) => {
+        return <DataTableHeader column={column} labelId="common.role" />;
+      },
+      sortingFn: "text",
+      cell: ({ row }) => <InviteRoleCell invite={row.original} />,
     },
-    sortingFn: "text",
-    cell: ({ row }) => <InviteRoleCell invite={row.original} />,
-  },
-  {
-    accessorKey: "expired",
-    header: ({ column }) => {
-      return <DataTableHeader column={column} labelId="common.status" />;
+    {
+      accessorKey: "expired",
+      header: ({ column }) => {
+        return <DataTableHeader column={column} labelId="common.status" />;
+      },
+      sortingFn: "basic",
+      cell: ({ row }) => <InviteStatusCell invite={row.original} />,
     },
-    sortingFn: "basic",
-    cell: ({ row }) => <InviteStatusCell invite={row.original} />,
-  },
-  {
-    accessorKey: "auto_groups",
-    header: ({ column }) => {
-      return <DataTableHeader column={column} labelId="common.groups" />;
+    {
+      accessorKey: "auto_groups",
+      header: ({ column }) => {
+        return <DataTableHeader column={column} labelId="common.groups" />;
+      },
+      sortingFn: "text",
+      cell: ({ row }) => <InviteGroupCell invite={row.original} />,
     },
-    sortingFn: "text",
-    cell: ({ row }) => <InviteGroupCell invite={row.original} />,
-  },
-  {
-    accessorKey: "expires_at",
-    header: ({ column }) => {
-      return <DataTableHeader column={column} labelId="tables.expires" />;
+    {
+      accessorKey: "expires_at",
+      header: ({ column }) => {
+        return <DataTableHeader column={column} labelId="tables.expires" />;
+      },
+      sortingFn: "datetime",
+      cell: ({ row }) => (
+        <span className="text-nb-gray-400">
+          {formatDateTooltip(new Date(row.original.expires_at), locale)}
+        </span>
+      ),
     },
-    sortingFn: "datetime",
-    cell: ({ row }) => (
-      <span className="text-nb-gray-400">
-        {formatDateTooltip(new Date(row.original.expires_at), locale)}
-      </span>
-    ),
-  },
-  {
-    id: "role_filter",
-    accessorFn: (row) => [row.role],
-    filterFn: "arrIncludesSome",
-  },
-  {
-    id: "group_names_filter",
-    accessorFn: (row) =>
-      (row as UserInvite & { _group_names?: string[] })._group_names ?? [],
-    filterFn: "arrIncludesSome",
-  },
-  {
-    accessorKey: "id",
-    header: "",
-    sortingFn: "text",
-    cell: ({ row }) => <InviteActionCell invite={row.original} />,
-  },
+    {
+      id: "role_filter",
+      accessorFn: (row) => [row.role],
+      filterFn: "arrIncludesSome",
+    },
+    {
+      id: "group_names_filter",
+      accessorFn: (row) =>
+        (row as UserInvite & { _group_names?: string[] })._group_names ?? [],
+      filterFn: "arrIncludesSome",
+    },
+    {
+      accessorKey: "id",
+      header: "",
+      sortingFn: "text",
+      cell: ({ row }) => <InviteActionCell invite={row.original} />,
+    },
   ];
 }
 
@@ -652,7 +652,7 @@ export default function UserInvitesTable({
           }
           learnMore={
             <>
-              Learn more about
+              {translate("common.learnMoreAbout")}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/add-users-to-your-network"

@@ -5,8 +5,8 @@ import Paragraph from "@components/Paragraph";
 import { CreditCardIcon } from "lucide-react";
 import * as React from "react";
 import { useCustomerPlan } from "@/cloud/distributor/hooks/useCustomerPlan";
-import { PlanCard, PlanLoadingSkeleton } from "@/modules/billing/PlanCard";
 import { useTranslations } from "@/i18n/LocaleProvider";
+import { PlanCard, PlanLoadingSkeleton } from "@/modules/billing/PlanCard";
 
 type Props = {
   open: boolean;
@@ -65,7 +65,7 @@ const DistributorSubscriptionModalContent = ({
     >
       <ModalHeader
         icon={<CreditCardIcon size={18} />}
-        title={`NetBird Plan for ${name}`}
+        title={t("billing.netbirdPlanFor", { name: name })}
         description={t(
           "distributor.selectThePlanThatBestFitsYourCustomerSNeeds",
         )}

@@ -1,11 +1,11 @@
-import React from "react";
 import HelpText from "@components/HelpText";
 import { Input } from "@components/Input";
 import { Label } from "@components/Label";
 import { TabsContent } from "@components/Tabs";
 import { GlobeIcon } from "lucide-react";
-import { AuthenticationSettings } from "@/cloud/webhooks/WebhookAuthenticationSettings";
+import React from "react";
 import { WebhookConfig } from "@/cloud/webhooks/useWebhookConfig";
+import { AuthenticationSettings } from "@/cloud/webhooks/WebhookAuthenticationSettings";
 import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 
 export function WebhookGeneralTabContent({
   value,
-  urlHelpText = "Full HTTP(S) URL where events will be sent via a POST request.",
+  urlHelpText,
   mask,
 }: Readonly<Props>) {
   const t = useTranslations();
@@ -28,7 +28,7 @@ export function WebhookGeneralTabContent({
             ? t("webhooks.endpointUrl")
             : t("webhooks.enterEndpointUrl")}
         </Label>
-        <HelpText>{urlHelpText}</HelpText>
+        <HelpText>{urlHelpText ?? t("webhooks.urlDescription")}</HelpText>
         <Input
           customPrefix={<GlobeIcon size={16} />}
           placeholder={t("webhooks.httpsApiExampleComWebhook")}

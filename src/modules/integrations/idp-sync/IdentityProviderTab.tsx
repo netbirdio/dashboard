@@ -1,3 +1,4 @@
+import { Callout } from "@components/Callout";
 import InlineLink from "@components/InlineLink";
 import Paragraph from "@components/Paragraph";
 import { SkeletonIntegration } from "@components/skeletons/SkeletonIntegration";
@@ -16,7 +17,6 @@ import { GoogleWorkspace } from "@/modules/integrations/idp-sync/google-workspac
 import { Jumpcloud } from "@/modules/integrations/idp-sync/jumpcloud/Jumpcloud";
 import { Okta } from "@/modules/integrations/idp-sync/okta-scim/Okta";
 import { useIntegrations } from "@/modules/integrations/idp-sync/useIntegrations";
-import { Callout } from "@components/Callout";
 
 export default function IdentityProviderTab() {
   const t = useTranslations();
@@ -40,7 +40,7 @@ export default function IdentityProviderTab() {
         </Paragraph>
 
         <LockedFeatureInfoCard
-          featureText={"Identity Provider (IdP) Sync"}
+          featureText={t("integrations.idpTabTitle")}
           feature={"IDP_SYNC"}
         />
 
@@ -68,19 +68,21 @@ export default function IdentityProviderTab() {
               </>
             )}
           </div>
-            { isNetBirdCloud() && <Callout variant={"info"} className={"max-w-lg mt-6"}>
-            {t.rich("integrations.idpKeycloakCallout", {
-              docs: (chunks) => (
-                <InlineLink
-                  href={"https://docs.netbird.io/manage/team/idp-sync"}
-                  target={"_blank"}
-                  className={"inline !text-netbird-500 font-medium"}
-                >
-                  {chunks}
-                </InlineLink>
-              ),
-            })}
-          </Callout>}
+          {isNetBirdCloud() && (
+            <Callout variant={"info"} className={"max-w-lg mt-6"}>
+              {t.rich("integrations.idpKeycloakCallout", {
+                docs: (chunks) => (
+                  <InlineLink
+                    href={"https://docs.netbird.io/manage/team/idp-sync"}
+                    target={"_blank"}
+                    className={"inline !text-netbird-500 font-medium"}
+                  >
+                    {chunks}
+                  </InlineLink>
+                ),
+              })}
+            </Callout>
+          )}
         </LockedFeatureOverlay>
       </div>
     </Tabs.Content>

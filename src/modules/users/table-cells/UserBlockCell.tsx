@@ -31,8 +31,7 @@ export default function UserBlockCell({ user, isUserPage = false }: Props) {
     if (blocked) {
       const choice = await confirm({
         title: t("users.blockNamedTitle", { name }),
-        description:
-          t("users.blockUserDesc"),
+        description: t("users.blockUserDesc"),
         confirmText: t("users.block"),
         cancelText: t("common.cancel"),
         type: "danger",
@@ -41,9 +40,12 @@ export default function UserBlockCell({ user, isUserPage = false }: Props) {
     }
 
     notify({
-      title: blocked ? t("users.userBlockedNotify") : t("users.userUnblockedNotify"),
-      description:
-        name + " was successfully " + (blocked ? "blocked." : "unblocked."),
+      title: blocked
+        ? t("users.userBlockedNotify")
+        : t("users.userUnblockedNotify"),
+      description: t(blocked ? "users.namedBlocked" : "users.namedUnblocked", {
+        name,
+      }),
       promise: userRequest
         .put(
           {

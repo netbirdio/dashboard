@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, screen, userEvent } from "storybook/test";
 import NameserversPage from "@/app/(dashboard)/dns/nameservers/page";
 import DNSSettingsPage from "@/app/(dashboard)/dns/settings/page";
 import DNSZonesPage from "@/app/(dashboard)/dns/zones/page";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import {
   clickSelector,
@@ -234,5 +236,36 @@ export const SettingsGroupPickerOpen: Story = {
   play: async () => {
     await clickSelector("[data-testid='dns-groups-selector']");
     await findSelector("[data-testid='dns-groups-selector-search']");
+  },
+};
+
+export const RecordValidationInChinese: Story = {
+  ...zones,
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async () => {
+    await zonesReady();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interface language" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "简体中文" }),
+    );
+    const row = await findRow("internal.example.com");
+    await user.click(row.querySelector("[data-testid='add-dns-record']")!);
+    await findDialog();
+    await userEvent.type(
+      screen.getByTestId("dns-record-content-input"),
+      "invalid-address",
+    );
+    await expect(
+      screen.getByText("请输入有效的 IPv4 地址，例如 192.168.1.1"),
+    ).toBeVisible();
+    await expect(screen.getByRole("dialog")).toBeVisible();
   },
 };

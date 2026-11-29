@@ -1,24 +1,24 @@
+import CopyToClipboardText from "@components/CopyToClipboardText";
 import { Modal } from "@components/modal/Modal";
 import { notify } from "@components/Notification";
 import { useApiCall } from "@utils/api";
+import { cn } from "@utils/helpers";
 import * as React from "react";
 import { useState } from "react";
 import { useSWRConfig } from "swr";
+import { ResourceIcon } from "@/assets/icons/ResourceIcon";
 import { useDialog } from "@/contexts/DialogProvider";
+import PoliciesProvider from "@/contexts/PoliciesProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
-import { useNetworkAccessControl } from "@/modules/networks/NetworkAccessControlProvider";
 import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource, NetworkRouter } from "@/interfaces/Network";
+import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
 import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
+import { useNetworkAccessControl } from "@/modules/networks/NetworkAccessControlProvider";
 import NetworkModal from "@/modules/networks/NetworkModal";
 import NetworkResourceModal from "@/modules/networks/resources/NetworkResourceModal";
 import { ResourceGroupModal } from "@/modules/networks/resources/ResourceGroupModal";
 import NetworkRoutingPeerModal from "@/modules/networks/routing-peers/NetworkRoutingPeerModal";
-import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
-import PoliciesProvider from "@/contexts/PoliciesProvider";
-import { ResourceIcon } from "@/assets/icons/ResourceIcon";
-import CopyToClipboardText from "@components/CopyToClipboardText";
-import { cn } from "@utils/helpers";
 
 type Props = {
   children: React.ReactNode;
@@ -223,7 +223,10 @@ export const NetworkProvider = ({
       children: isMulti ? (
         <AffectedResourceList resources={affectedResources} />
       ) : undefined,
-      confirmText: action === "edit" ? t("networks.editPolicy") : t("networks.deletePolicy"),
+      confirmText:
+        action === "edit"
+          ? t("networks.editPolicy")
+          : t("networks.deletePolicy"),
       cancelText: t("common.cancel"),
       hideIcon: isMulti,
       type: action === "edit" ? "warning" : "danger",
@@ -263,8 +266,7 @@ export const NetworkProvider = ({
   ) => {
     const choice = await confirm({
       title: t("networks.deleteResourceTitle", { name: resource.name }),
-      description:
-        t("networks.confirmDeleteResourceDesc"),
+      description: t("networks.confirmDeleteResourceDesc"),
       confirmText: t("common.delete"),
       cancelText: t("common.cancel"),
       type: "danger",
@@ -313,8 +315,7 @@ export const NetworkProvider = ({
   const askForRoutingPeer = async (network: Network) => {
     const choice = await confirm({
       title: t("networks.addRoutingPeerTitle", { name: network.name }),
-      description:
-        t("networks.confirmAddRoutingPeerDesc"),
+      description: t("networks.confirmAddRoutingPeerDesc"),
       confirmText: t("networks.addRoutingPeer"),
       cancelText: t("networks.later"),
       type: "default",
@@ -326,8 +327,7 @@ export const NetworkProvider = ({
   const askForResource = async (network: Network) => {
     const choice = await confirm({
       title: t("networks.addResourceTitle", { name: network.name }),
-      description:
-        t("networks.confirmAddResourceDesc"),
+      description: t("networks.confirmAddResourceDesc"),
       confirmText: t("common.addResource"),
       cancelText: t("networks.later"),
       type: "default",
@@ -515,6 +515,7 @@ export const useNetworksContext = () => {
 };
 
 function AffectedResourceList({ resources }: { resources: NetworkResource[] }) {
+  const t = useTranslations();
   const maxVisible = 6;
   const visible = resources.slice(0, maxVisible);
   const remaining = resources.length - maxVisible;
@@ -541,7 +542,7 @@ function AffectedResourceList({ resources }: { resources: NetworkResource[] }) {
       ))}
       {remaining > 0 && (
         <div className="border-t border-nb-gray-900 px-3 py-2 text-nb-gray-200">
-          + {remaining} more
+          {t("networks.moreResources", { count: remaining })}
         </div>
       )}
     </div>

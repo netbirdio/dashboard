@@ -161,10 +161,9 @@ export function SetupModalContent({
         <HelpTooltip
           content={
             <>
-              A setup key is a one-time, pre-authentication token used to
-              enroll an unattended machine with NetBird. Pass it to{" "}
-              <code>netbird up</code> via <code>--setup-key</code> and the
-              peer registers without an interactive login.
+              {t.rich("setupNetbirdModal.setupKeyHelp", {
+                code: (chunks) => <code>{chunks}</code>,
+              })}
             </>
           }
         />
@@ -195,24 +194,20 @@ export function SetupModalContent({
     if (title) return title;
 
     if (isFirstRun && !isInstallPage) {
-      let name = user?.given_name || "there";
-      return (
-        <>
-          Hello {name}! 👋 <br /> It&apos;s time to add your first device.
-        </>
-      );
+      return user?.given_name
+        ? t.rich("setupNetbirdModal.firstDeviceGreeting", {
+            name: user.given_name,
+            br: () => <br />,
+          })
+        : t.rich("setupNetbirdModal.firstDeviceGreetingAnonymous", {
+            br: () => <br />,
+          });
     }
 
     return effectiveSetupKey
-      ? "Install NetBird with Setup Key"
-      : "Install NetBird";
-  }, [
-    isFirstRun,
-    isInstallPage,
-    effectiveSetupKey,
-    title,
-    user?.given_name,
-  ]);
+      ? t("setupNetbirdModal.installWithSetupKey")
+      : t("setupNetbirdModal.installNetBirdTitle");
+  }, [isFirstRun, isInstallPage, effectiveSetupKey, title, user, t]);
 
   return (
     <>
@@ -453,17 +448,18 @@ export const ManagementUrlStep = ({ trayName }: ManagementUrlStepProps) => {
   return (
     <>
       <p>
-        On first launch, NetBird asks where to connect. Select{" "}
-        <Mark>Self-hosted</Mark> and enter the following{" "}
-        <Mark>Management server URL</Mark>
+        {t.rich("setupNetbirdModal.managementFirstLaunch", {
+          mark: (chunks) => <Mark>{chunks}</Mark>,
+        })}
       </p>
       <Code>
         <Code.Line>{GRPC_API_ORIGIN}</Code.Line>
       </Code>
       <p className={"mt-2 text-xs text-nb-gray-300 font-normal"}>
-        Already past that screen? Click the NetBird icon in your {trayName},
-        open <Mark>{t("common.settings")}</Mark> and set <Mark>Management Server</Mark> to{" "}
-        <Mark>Self-hosted</Mark> under <Mark>{t("setupNetbirdModal.general")}</Mark>.
+        {t.rich("setupNetbirdModal.managementExistingInstall", {
+          trayName,
+          mark: (chunks) => <Mark>{chunks}</Mark>,
+        })}
       </p>
     </>
   );
@@ -609,11 +605,8 @@ function SetupKeyGenerator({
           {generatedKey.key}
         </div>
         <div
-          className={
-            "text-nb-gray-400 text-[0.72rem] flex items-center gap-1"
-          }
+          className={"text-nb-gray-400 text-[0.72rem] flex items-center gap-1"}
         >
-
           {translate("setupNetbirdModal.setupKeyExpiryMessage")}
         </div>
       </div>

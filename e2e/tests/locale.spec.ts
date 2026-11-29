@@ -39,6 +39,16 @@ test("switches the dashboard language and remembers the preference", async ({
       page.getByRole("menuitemradio", { name: "简体中文" }),
     ).toHaveAttribute("aria-checked", "true");
 
+    await page.getByRole("menuitemradio", { name: "简体中文" }).click();
+    await navigateTo(page, "/dns/zones");
+    await page.getByTestId("add-dns-zone").click();
+    await page.getByTestId("dns-zone-domain-input").fill("invalid domain");
+    await expect(
+      page.getByText("请输入有效域名，例如 example.com 或 intra.example.com"),
+    ).toBeVisible();
+    await expect(page.getByTestId("submit-dns-zone")).toBeDisabled();
+    await page.getByRole("button", { name: "取消", exact: true }).click();
+    await page.getByRole("button", { name: "界面语言" }).click();
     await page.getByRole("menuitemradio", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   } finally {

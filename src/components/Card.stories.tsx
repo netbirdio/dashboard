@@ -17,6 +17,9 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { expect, screen, userEvent } from "storybook/test";
+import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { padded, Row, Stack, withAppProviders } from "@/storybook/components";
 import { peers, resources } from "@/storybook/fixtures";
 
@@ -205,5 +208,37 @@ export const Settings: StoryObj = {
     canvasElement
       .querySelector("[data-testid=setting-1]")
       ?.setAttribute("data-capture", "");
+  },
+};
+
+export const FeatureStatusesInChinese: StoryObj = {
+  render: () => (
+    <LocaleProvider>
+      <div className="flex flex-col gap-4 w-[440px]">
+        <LocaleSwitcher />
+        <FeatureCard
+          icon={<ShieldCheck size={16} />}
+          title="SSO"
+          description="Okta"
+          action={<FeatureCardStatus enabled />}
+        />
+        <FeatureCard
+          icon={<KeyRound size={16} />}
+          title="MFA"
+          description="NetBird"
+          action={<FeatureCardStatus enabled={false} />}
+        />
+      </div>
+    </LocaleProvider>
+  ),
+  play: async () => {
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interface language" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "简体中文" }),
+    );
+    await expect(screen.getByText("已启用")).toBeVisible();
+    await expect(screen.getByText("已禁用")).toBeVisible();
   },
 };

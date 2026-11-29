@@ -630,7 +630,7 @@ export default function AccessControlTable({
               }
               learnMore={
                 <>
-                  Learn more about
+                  {translate("common.learnMoreAbout")}
                   <InlineLink
                     href={
                       "https://docs.netbird.io/how-to/manage-network-access"

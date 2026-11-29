@@ -31,7 +31,7 @@ export default function AndroidTab() {
               >
                 <Image
                   src={GooglePlayButton}
-                  alt={"Download NetBird from Google Play"}
+                  alt={t("setupNetbirdModal.googlePlayDownloadAria")}
                   height={50}
                 />
               </Link>
@@ -39,9 +39,7 @@ export default function AndroidTab() {
           </Steps.Step>
           {GRPC_API_ORIGIN && (
             <Steps.Step step={2}>
-              <p>
-                {t("setupNetbirdModal.changeServer")}
-              </p>
+              <p>{t("setupNetbirdModal.changeServer")}</p>
               <Code>
                 <Code.Line>{GRPC_API_ORIGIN}</Code.Line>
               </Code>
@@ -50,7 +48,7 @@ export default function AndroidTab() {
 
           <Steps.Step step={GRPC_API_ORIGIN ? 3 : 2}>
             <p>
-              {/* eslint-disable-next-line react/no-unescaped-entities */}
+              {}
               {t("setupNetbirdModal.clickConnectButton")}
             </p>
           </Steps.Step>

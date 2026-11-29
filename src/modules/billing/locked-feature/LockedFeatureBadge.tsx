@@ -1,4 +1,3 @@
-import { useTranslations } from "@/i18n/LocaleProvider";
 import { IconHelpCircle } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import { isNetBirdCloud } from "@utils/netbird";
@@ -8,6 +7,7 @@ import {
   PlanFeatureAvailability,
   useIsFeatureLocked,
 } from "@/cloud/cloud-hooks/useIsFeatureLocked";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { PLAN_TEXT } from "@/modules/billing/locked-feature/LockedFeatureContent";
 import { LockedFeatureInfoCardProps } from "@/modules/billing/locked-feature/LockedFeatureInfoCard";
 import { LockedFeatureTooltip } from "@/modules/billing/locked-feature/LockedFeatureTooltip";
@@ -66,10 +66,10 @@ export const LockedFeatureBadge = ({
           >
             <LockIcon size={12} className={"relative -top-[1px]"} />
             {isNetBirdCloud()
-              ? plan == t("billing.team2")
-                ? PLAN_TEXT.TEAM
-                : PLAN_TEXT.BUSINESS
-              : PLAN_TEXT.ENTERPRISE}
+              ? plan === "team"
+                ? t(PLAN_TEXT.TEAM)
+                : t(PLAN_TEXT.BUSINESS)
+              : t(PLAN_TEXT.ENTERPRISE)}
             <IconHelpCircle size={13} className={"relative -top-[1px]"} />
           </div>
         </LockedFeatureTooltip>

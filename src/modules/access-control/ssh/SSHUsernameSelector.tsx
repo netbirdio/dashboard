@@ -149,7 +149,9 @@ export function SSHUsernameSelector({
                   ref={searchRef}
                   value={search}
                   onValueChange={setSearch}
-                  placeholder={translate("accessControl.sshUsernamePlaceholder")}
+                  placeholder={translate(
+                    "accessControl.sshUsernamePlaceholder",
+                  )}
                 />
                 <div
                   className={
@@ -204,10 +206,13 @@ export function SSHUsernameSelector({
                         <div
                           className={"text-neutral-500 dark:text-nb-gray-300"}
                         >
-                          Add username by pressing{" "}
-                          <span className={"font-bold text-netbird"}>
-                            {"'Enter'"}
-                          </span>
+                          {translate.rich("accessControl.addSshUsernameHint", {
+                            key: (chunks) => (
+                              <span className={"font-bold text-netbird"}>
+                                {chunks}
+                              </span>
+                            ),
+                          })}
                         </div>
                       </CommandItem>
                     </div>

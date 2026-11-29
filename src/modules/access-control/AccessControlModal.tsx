@@ -336,10 +336,13 @@ export function AccessControlModalContent({
               <div className={"w-full"}>
                 <Label>{t("common.protocol")}</Label>
                 <HelpText className={"max-w-sm"}>
-                  Allow only specified network protocols. To change traffic
-                  direction and ports, select{" "}
-                  <b className={"text-nb-gray-100 dark:text-white"}>TCP</b> or{" "}
-                  <b className={"text-nb-gray-100 dark:text-white"}>UDP</b> protocol.
+                  {t.rich("accessControl.protocolHelp", {
+                    protocol: (chunks) => (
+                      <b className={"text-nb-gray-100 dark:text-white"}>
+                        {chunks}
+                      </b>
+                    ),
+                  })}
                 </HelpText>
               </div>
               <Select
@@ -355,11 +358,15 @@ export function AccessControlModalContent({
                     data-testid={"protocol-select-button"}
                   >
                     <Share2 size={15} className={"text-nb-gray-300"} />
-                    <SelectValue placeholder={t("accessControl.selectProtocol")} />
+                    <SelectValue
+                      placeholder={t("accessControl.selectProtocol")}
+                    />
                   </div>
                 </SelectTrigger>
                 <SelectContent data-testid={"protocol-selection"}>
-                  <SelectItem value="all">ALL</SelectItem>
+                  <SelectItem value="all">
+                    {t("accessControl.allProtocolsLabel")}
+                  </SelectItem>
                   <SelectItem value="tcp">TCP</SelectItem>
                   <SelectItem value="udp">UDP</SelectItem>
                   <SelectItem value="icmp">ICMP</SelectItem>
@@ -370,11 +377,7 @@ export function AccessControlModalContent({
                         triggerClassName={"ml-[0.01rem]"}
                         align={"center"}
                         side={"right"}
-                        content={
-                          <>
-                            {t("accessControl.netbirdSshHelp")}
-                          </>
-                        }
+                        content={<>{t("accessControl.netbirdSshHelp")}</>}
                       />
                     }
                   >
@@ -389,13 +392,7 @@ export function AccessControlModalContent({
                 <Label className={"mb-2"}>
                   <FolderDown size={15} />
                   {t("common.source")}
-                  <HelpTooltip
-                    content={
-                      <>
-                        {t("accessControl.sourceHelp")}
-                      </>
-                    }
-                  />
+                  <HelpTooltip content={<>{t("accessControl.sourceHelp")}</>} />
                 </Label>
                 <PeerGroupSelector
                   data-testid={"source-group-selector"}
@@ -432,11 +429,7 @@ export function AccessControlModalContent({
                   <FolderInput size={15} />
                   {t("common.destination")}
                   <HelpTooltip
-                    content={
-                      <>
-                        {t("accessControl.destinationHelp")}
-                      </>
-                    }
+                    content={<>{t("accessControl.destinationHelp")}</>}
                   />
                 </Label>
                 <PeerGroupSelector
@@ -510,9 +503,10 @@ export function AccessControlModalContent({
                       {t("accessControl.sshAccess")}
                     </Label>
                     <HelpText>
-                      {t("common.select") + " "}{`'Full Access'`} to allow SSH as any local user,
-                      or {`'Limited Access'`} to specify which local users each
-                      group is allowed to use.
+                      {t("accessControl.sshAccessHelp", {
+                        fullAccess: t("accessControl.sshFullAccess"),
+                        limitedAccess: t("accessControl.sshLimitedAccess"),
+                      })}
                     </HelpText>
                   </div>
                   <SSHAccessType
@@ -539,9 +533,7 @@ export function AccessControlModalContent({
                     <Shield size={14} />
                     {t("accessControl.ports")}
                   </Label>
-                  <HelpText>
-                    {t("accessControl.portsHelp")}
-                  </HelpText>
+                  <HelpText>{t("accessControl.portsHelp")}</HelpText>
                 </div>
                 <div className={""}>
                   <PortSelector
@@ -581,9 +573,7 @@ export function AccessControlModalContent({
           <div className={"flex flex-col gap-6"}>
             <div>
               <Label>{t("accessControl.ruleName")}</Label>
-              <HelpText>
-                {t("accessControl.ruleNameHelp")}
-              </HelpText>
+              <HelpText>{t("accessControl.ruleNameHelp")}</HelpText>
               <Input
                 autoFocus={true}
                 tabIndex={0}
@@ -598,9 +588,7 @@ export function AccessControlModalContent({
             </div>
             <div>
               <Label>{t("accessControl.policyDescriptionLabel")}</Label>
-              <HelpText>
-                {t("accessControl.policyDescriptionHelp")}
-              </HelpText>
+              <HelpText>{t("accessControl.policyDescriptionHelp")}</HelpText>
               <Textarea
                 value={description}
                 data-testid={"policy-description"}

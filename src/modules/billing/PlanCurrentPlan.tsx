@@ -46,7 +46,9 @@ export const PlanCurrentPlan = ({
 
   return (
     <div
-      className={"bg-white dark:bg-nb-gray-930/70 border border-nb-gray-900/70 rounded-md"}
+      className={
+        "bg-white dark:bg-nb-gray-930/70 border border-nb-gray-900/70 rounded-md"
+      }
     >
       <div
         className={
@@ -130,7 +132,7 @@ export const PlanCurrentPlan = ({
             className={"flex gap-2 items-center text-sm text-nb-gray-300 mb-4"}
           >
             {translate("billing.youCurrentlyHaveAccessToNetBirdSFullSetOf")}
-            {currentPlan.name == translate("billing.team") &&
+            {currentPlan.name === "Team" &&
               translate("billing.yourTeamPlanRemainsActiveDuringThisTrial")}
             {translate("billing.afterTheTrialYouWillReturnToYourNamePlan", {
               name: currentPlan.name,
@@ -186,7 +188,9 @@ export const PlanCurrentPlan = ({
             <div className={"flex gap-2 items-center text-sm"}>
               <CreditCardIcon size={18} />
               <div>
-                <span className={"font-medium text-neutral-900 dark:text-white"}>
+                <span
+                  className={"font-medium text-neutral-900 dark:text-white"}
+                >
                   {currentPlanPrice?.currency == Currency.USD && "$"}
                   {estimatedPrice}
                   {currentPlanPrice?.currency == Currency.EUR && "€"}

@@ -9,10 +9,11 @@ import Separator from "@components/Separator";
 import { LockIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
-import { useTranslations } from "@/i18n/LocaleProvider";
+import { useDashboardLocale, useTranslations } from "@/i18n/LocaleProvider";
 import {
   CertificateInfo,
   CertificatePromptInfo,
+  isUsableFingerprint,
 } from "./useRDPCertificateHandler";
 
 type Props = {
@@ -32,6 +33,12 @@ export const RDPCertificateModal = ({
   const [rememberCertificate, setRememberCertificate] = useState(false);
   if (!certificateInfo) return null;
   const { hostname, certificate, isChange } = certificateInfo;
+  const displayHostname = certificate.hostnameUnavailable
+    ? t("common.unknown")
+    : hostname;
+  const issuer = certificate.parseFailed
+    ? t("remoteAccess.certificateParseFailed")
+    : certificate.issuer?.replace("CN=", "") ?? "";
 
   return (
     <Modal open={open} onOpenChange={undefined}>
@@ -39,7 +46,7 @@ export const RDPCertificateModal = ({
         <ModalHeader
           icon={<LockIcon size={18} />}
           title={t("remoteAccess.rdpCertificate")}
-          description={hostname}
+          description={displayHostname}
           color={"netbird"}
         />
         <Separator />
@@ -68,10 +75,14 @@ export const RDPCertificateModal = ({
             />
             <div className={"font-normal text-sm text-nb-gray-200"}>
               {t.rich("remoteAccess.alwaysTrust", {
-                issuer: certificate?.issuer?.replace("CN=", "") ?? "",
-                host: hostname,
+                issuer,
+                host: displayHostname,
                 name: (chunks) => (
-                  <span className={"text-nb-gray-100 dark:text-white font-medium"}>{chunks}</span>
+                  <span
+                    className={"text-nb-gray-100 dark:text-white font-medium"}
+                  >
+                    {chunks}
+                  </span>
                 ),
               })}
             </div>
@@ -101,7 +112,7 @@ const CertificateDetailsList = ({
 }: {
   certificate: CertificateInfo;
 }) => {
-  const t = useTranslations();
+  const { t, locale } = useDashboardLocale();
   if (!certificate) return null;
 
   return (
@@ -112,17 +123,25 @@ const CertificateDetailsList = ({
     >
       <CertificateDetailsListItem
         label={t("remoteAccess.issuer")}
-        value={certificate.issuer || t("remoteAccess.notAvailable")}
+        value={
+          certificate.parseFailed
+            ? t("remoteAccess.certificateParseFailed")
+            : certificate.issuer || t("remoteAccess.notAvailable")
+        }
       />
       <CertificateDetailsListItem
         label={t("remoteAccess.subject")}
-        value={certificate.subject || t("remoteAccess.notAvailable")}
+        value={
+          certificate.parseFailed
+            ? t("remoteAccess.certificateParseFailed")
+            : certificate.subject || t("remoteAccess.notAvailable")
+        }
       />
       <CertificateDetailsListItem
         label={t("remoteAccess.validFrom")}
         value={
           certificate.validFrom
-            ? new Date(certificate.validFrom).toLocaleString()
+            ? new Date(certificate.validFrom).toLocaleString(locale)
             : t("remoteAccess.notAvailable")
         }
       />
@@ -130,7 +149,7 @@ const CertificateDetailsList = ({
         label={t("remoteAccess.validTo")}
         value={
           certificate.validTo
-            ? new Date(certificate.validTo).toLocaleString()
+            ? new Date(certificate.validTo).toLocaleString(locale)
             : t("remoteAccess.notAvailable")
         }
       />
@@ -148,7 +167,13 @@ const CertificateDetailsList = ({
       />
       <CertificateDetailsListItem
         label={t("remoteAccess.fingerprint")}
-        value={certificate.fingerprint || t("remoteAccess.notAvailable")}
+        value={
+          isUsableFingerprint(certificate.fingerprint)
+            ? certificate.fingerprint
+            : certificate.fingerprint
+            ? t("remoteAccess.fingerprintCalculationFailed")
+            : t("remoteAccess.notAvailable")
+        }
       />
     </div>
   );

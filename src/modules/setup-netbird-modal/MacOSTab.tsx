@@ -78,7 +78,7 @@ export default function MacOSTab({
 
           {GRPC_API_ORIGIN && (
             <Steps.Step step={baseMgmtStep}>
-              <ManagementUrlStep trayName={"menu bar"} />
+              <ManagementUrlStep trayName={t("setupNetbirdModal.menuBar")} />
             </Steps.Step>
           )}
 
@@ -103,7 +103,7 @@ export default function MacOSTab({
             <>
               <Steps.Step step={runStep}>
                 <p>
-                  {/* eslint-disable-next-line react/no-unescaped-entities */}
+                  {}
                   {t("setupNetbirdModal.clickConnectMenuBar")}
                 </p>
               </Steps.Step>
@@ -131,7 +131,11 @@ export default function MacOSTab({
                 </Steps.Step>
                 <Steps.Step step={2} line={false}>
                   <p>
-                    {t("setupNetbirdModal.runNetBird") + " "}{!usingSetupKeyParam && "and log in the browser"}
+                    {t(
+                      usingSetupKeyParam
+                        ? "setupNetbirdModal.runNetBird"
+                        : "setupNetbirdModal.runAndLogin",
+                    )}
                     {showSetupKeyInfo && <RoutingPeerSetupKeyInfo />}
                   </p>
                   <NetBirdUpCommand
@@ -150,7 +154,8 @@ export default function MacOSTab({
         <Accordion type="single" collapsible>
           <AccordionItem value="item-1">
             <AccordionTrigger>
-              <BeerIcon size={16} />{" " + t("setupNetbirdModal.installWithHomebrew")}
+              <BeerIcon size={16} />
+              {" " + t("setupNetbirdModal.installWithHomebrew")}
             </AccordionTrigger>
             <AccordionContent>
               <Steps>
@@ -173,9 +178,13 @@ export default function MacOSTab({
                       `brew install --cask netbirdio/tap/netbird-ui`,
                     ].join("\n")}
                   >
-                    <Code.Comment># for CLI only</Code.Comment>
+                    <Code.Comment>
+                      {t("setupNetbirdModal.cliOnlyComment")}
+                    </Code.Comment>
                     <Code.Line>brew install netbirdio/tap/netbird</Code.Line>
-                    <Code.Comment># for GUI package</Code.Comment>
+                    <Code.Comment>
+                      {t("setupNetbirdModal.desktopComment")}
+                    </Code.Comment>
                     <Code.Line>
                       brew install --cask netbirdio/tap/netbird-ui
                     </Code.Line>
@@ -190,7 +199,11 @@ export default function MacOSTab({
                 </Steps.Step>
                 <Steps.Step step={4} line={false}>
                   <p>
-                    {t("setupNetbirdModal.runNetBird") + " "}{!usingSetupKeyParam && "and log in the browser"}
+                    {t(
+                      usingSetupKeyParam
+                        ? "setupNetbirdModal.runNetBird"
+                        : "setupNetbirdModal.runAndLogin",
+                    )}
                     {showSetupKeyInfo && <RoutingPeerSetupKeyInfo />}
                   </p>
                   <NetBirdUpCommand

@@ -1,5 +1,16 @@
+import Badge from "@components/Badge";
+import Button from "@components/Button";
+import { Callout } from "@components/Callout";
 import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import FullTooltip from "@components/FullTooltip";
+import HelpText from "@components/HelpText";
+import InlineLink from "@components/InlineLink";
+import { Label } from "@components/Label";
+import { Modal } from "@components/modal/Modal";
+import useFetchApi from "@utils/api";
+import { cn, singularize } from "@utils/helpers";
+import { isNetbirdSSHProtocolSupported } from "@utils/version";
+import { orderBy } from "lodash";
 import {
   AlertCircleIcon,
   ArrowUpRightIcon,
@@ -12,28 +23,17 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { useMemo, useState } from "react";
+import CircleIcon from "@/assets/icons/CircleIcon";
+import { useDialog } from "@/contexts/DialogProvider";
 import { usePeer } from "@/contexts/PeerProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
-import { useTranslations } from "@/i18n/LocaleProvider";
-import { PeerSSHPolicyInfo } from "@/modules/peer/PeerSSHPolicyInfo";
-import { Label } from "@components/Label";
-import HelpText from "@components/HelpText";
-import Button from "@components/Button";
-import useFetchApi from "@utils/api";
-import { Policy } from "@/interfaces/Policy";
-import { Group } from "@/interfaces/Group";
-import { orderBy } from "lodash";
-import CircleIcon from "@/assets/icons/CircleIcon";
-import Badge from "@components/Badge";
-import { cn, singularize } from "@utils/helpers";
-import { Modal } from "@components/modal/Modal";
-import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
 import PoliciesProvider from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import { Group } from "@/interfaces/Group";
+import { Policy } from "@/interfaces/Policy";
+import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
+import { PeerSSHPolicyInfo } from "@/modules/peer/PeerSSHPolicyInfo";
 import { PeerSSHPolicyModal } from "@/modules/peer/PeerSSHPolicyModal";
-import { Callout } from "@components/Callout";
-import { useDialog } from "@/contexts/DialogProvider";
-import InlineLink from "@components/InlineLink";
-import { isNetbirdSSHProtocolSupported } from "@utils/version";
 
 export const PeerSSHToggle = () => {
   const translate = useTranslations();
@@ -110,9 +110,7 @@ export const PeerSSHToggle = () => {
         content={
           <div className={"flex gap-2 items-center !text-nb-gray-300 text-xs"}>
             <LockIcon size={14} />
-            <span>
-              {translate("peer.noPermissionToUpdateSetting")}
-            </span>
+            <span>{translate("peer.noPermissionToUpdateSetting")}</span>
           </div>
         }
         interactive={false}
@@ -142,9 +140,7 @@ export const PeerSSHToggle = () => {
         <Label>{translate("peer.sshAccess")}</Label>
       </div>
 
-      <HelpText>
-        {translate("peer.sshSetupHelp")}
-      </HelpText>
+      <HelpText>{translate("peer.sshSetupHelp")}</HelpText>
 
       {!isNetbirdSSHProtocolSupported(peer.version) &&
         enabledPolicies?.length > 0 &&
@@ -174,9 +170,7 @@ export const PeerSSHToggle = () => {
           }
           className="my-3"
         >
-          You have an SSH access policy configured, but the SSH server
-          isn&apos;t enabled on this client. Enable the SSH server to allow SSH
-          connections.
+          {translate("peer.sshServerRequired")}
         </Callout>
       )}
 
@@ -210,7 +204,8 @@ export const PeerSSHToggle = () => {
             variant={"secondary"}
             onClick={() => setSSHInstructionsModal(true)}
           >
-            {translate("peer.enableSSH") + " "}<ArrowUpRightIcon size={14} />
+            {translate("peer.enableSSH") + " "}
+            <ArrowUpRightIcon size={14} />
           </Button>
         )}
 
@@ -272,7 +267,9 @@ export const PeerSSHToggle = () => {
             <Badge
               variant={"gray"}
               useHover={false}
-              className={"select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910 px-4"}
+              className={
+                "select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910 px-4"
+              }
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

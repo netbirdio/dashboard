@@ -17,13 +17,13 @@ import {
   AGENT_NETWORK_SIGNUP_SOURCE,
   SIGNUP_SOURCE_LOCAL_STORAGE_KEY,
 } from "@/hooks/useSignupSource";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import type { Account } from "@/interfaces/Account";
 import type { Group } from "@/interfaces/Group";
 import { PlanTier } from "@/interfaces/Subscription";
 import { useAccount } from "@/modules/account/useAccount";
 import { requestAgentNetworkOnboarding } from "@/modules/onboarding/agent-network/existingAccountOnboarding";
 import { OnboardingProvider } from "@/modules/onboarding/OnboardingProvider";
-import { useTranslations } from "@/i18n/LocaleProvider";
 
 export const NetBirdCloudProvider = () => {
   const t = useTranslations();
@@ -95,8 +95,8 @@ export const NetBirdCloudProvider = () => {
       notify({
         title: t("common.agentNetwork"),
         description: isNewAccount
-          ? "Agent Network focused view enabled for your account."
-          : "Agent Network enabled for your account.",
+          ? t("onboarding.agentFocusEnabled")
+          : t("onboarding.agentNetworkEnabled"),
         promise: accountRequest(
           { id: account.id, settings },
           "/" + account.id,
@@ -111,11 +111,11 @@ export const NetBirdCloudProvider = () => {
           localStorage.removeItem(SIGNUP_SOURCE_LOCAL_STORAGE_KEY);
         }),
         loadingMessage: isNewAccount
-          ? "Enabling Agent Network focused view..."
-          : "Enabling Agent Network...",
+          ? t("onboarding.enablingAgentFocus")
+          : t("onboarding.enablingAgentNetwork"),
       });
     } catch (e) {}
-  }, [account]);
+  }, [account, t]);
 
   const hasFreeOrTrialAWSPlan =
     subscription?.plan_tier === PlanTier.FREE ||

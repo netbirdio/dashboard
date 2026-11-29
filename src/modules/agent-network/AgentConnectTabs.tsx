@@ -15,8 +15,8 @@ import OpenAIIcon from "@/assets/icons/OpenAIIcon";
 import OpenCodeIcon from "@/assets/icons/OpenCodeIcon";
 import PiIcon from "@/assets/icons/PiIcon";
 import ShellIcon from "@/assets/icons/ShellIcon";
-import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
 import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
+import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
 import {
   AIProvider,
   AIProviderId,
@@ -528,13 +528,9 @@ export function AgentConnectTabs({
 
             {claudeProvider === "vertex" && (
               <Snippet
-                title={
-                  rich("agentNetwork.addToConfig", {
-                    path: () => (
-                      <ConfigPath path={"~/.claude/settings.json"} />
-                    ),
-                  })
-                }
+                title={rich("agentNetwork.addToConfig", {
+                  path: () => <ConfigPath path={"~/.claude/settings.json"} />,
+                })}
                 lines={[
                   `{`,
                   `  "env": {`,
@@ -554,13 +550,9 @@ export function AgentConnectTabs({
 
             {claudeProvider === "bedrock" && (
               <Snippet
-                title={
-                  rich("agentNetwork.addToConfig", {
-                    path: () => (
-                      <ConfigPath path={"~/.claude/settings.json"} />
-                    ),
-                  })
-                }
+                title={rich("agentNetwork.addToConfig", {
+                  path: () => <ConfigPath path={"~/.claude/settings.json"} />,
+                })}
                 lines={[
                   `{`,
                   `  "env": {`,
@@ -654,11 +646,9 @@ export function AgentConnectTabs({
             ) : (
               <>
                 <Snippet
-                  title={
-                    rich("agentNetwork.addToConfig", {
-                      path: () => <ConfigPath path={"~/.codex/config.toml"} />,
-                    })
-                  }
+                  title={rich("agentNetwork.addToConfig", {
+                    path: () => <ConfigPath path={"~/.codex/config.toml"} />,
+                  })}
                   lines={[
                     ...(codexModel ? [`model = "${codexModel}"`] : []),
                     `model_provider = "netbird"`,
@@ -681,15 +671,11 @@ export function AgentConnectTabs({
             ) : (
               <>
                 <Snippet
-                  title={
-                    rich("agentNetwork.addToConfig", {
-                      path: () => (
-                        <ConfigPath
-                          path={"~/.config/opencode/opencode.json"}
-                        />
-                      ),
-                    })
-                  }
+                  title={rich("agentNetwork.addToConfig", {
+                    path: () => (
+                      <ConfigPath path={"~/.config/opencode/opencode.json"} />
+                    ),
+                  })}
                   lines={openCodeLines(picked, baseUrl)}
                 />
               </>
@@ -704,23 +690,17 @@ export function AgentConnectTabs({
             ) : (
               <>
                 <Snippet
-                  title={
-                    rich("agentNetwork.addToConfig", {
-                      path: () => (
-                        <ConfigPath path={"~/.pi/agent/models.json"} />
-                      ),
-                    })
-                  }
+                  title={rich("agentNetwork.addToConfig", {
+                    path: () => <ConfigPath path={"~/.pi/agent/models.json"} />,
+                  })}
                   lines={piModelsLines(picked, baseUrl)}
                 />
                 <Snippet
-                  title={
-                    rich("agentNetwork.addToConfig", {
-                      path: () => (
-                        <ConfigPath path={"~/.pi/agent/settings.json"} />
-                      ),
-                    })
-                  }
+                  title={rich("agentNetwork.addToConfig", {
+                    path: () => (
+                      <ConfigPath path={"~/.pi/agent/settings.json"} />
+                    ),
+                  })}
                   lines={json({
                     defaultProvider: "netbird",
                     defaultModel: model,
@@ -738,11 +718,9 @@ export function AgentConnectTabs({
               // Claude Code, its "anthropic" provider type needs the bare
               // endpoint — no /anthropic prefix in base_url; api_key is a
               // placeholder since NetBird injects the real key server-side.
-              title={
-                rich("agentNetwork.addToConfig", {
-                  path: () => <ConfigPath path={"~/.kimi/config.toml"} />,
-                })
-              }
+              title={rich("agentNetwork.addToConfig", {
+                path: () => <ConfigPath path={"~/.kimi/config.toml"} />,
+              })}
               lines={[
                 `default_model = "${kimiModel}"`,
                 ``,
@@ -763,10 +741,14 @@ export function AgentConnectTabs({
                   <code className={"font-mono"}>https://api.moonshot.ai</code>
                 ),
                 type: () => (
-                  <code className={"font-mono"}>type = "openai_legacy"</code>
+                  <code className={"font-mono"}>
+                    {'type = "openai_legacy"'}
+                  </code>
                 ),
                 base: () => (
-                  <code className={"font-mono"}>base_url = "{openaiBase}"</code>
+                  <code
+                    className={"font-mono"}
+                  >{`base_url = "${openaiBase}"`}</code>
                 ),
               })}
             </SmallParagraph>

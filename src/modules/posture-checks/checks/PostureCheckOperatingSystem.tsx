@@ -64,7 +64,9 @@ export const PostureCheckOperatingSystem = ({
       title={t("postureChecks.operatingSystem")}
       modalWidthClass={"max-w-xl"}
       description={t("postureChecks.operatingSystemHelp")}
-      iconClass={"bg-gradient-to-tr from-[#616E79] to-[#7C8994] dark:to-[#A3ADB5]"}
+      iconClass={
+        "bg-gradient-to-tr from-[#616E79] to-[#7C8994] dark:to-[#A3ADB5]"
+      }
       active={value !== undefined}
       onReset={() => onChange(undefined)}
     >
@@ -231,7 +233,7 @@ const CheckContent = ({ value, onChange, disabled }: Props) => {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/how-to/manage-posture-checks#operating-system-version-check"
@@ -376,9 +378,7 @@ export const OperatingSystemTab = ({
       <div className={"flex justify-between items-start gap-10 "}>
         <div>
           <Label>{t("postureChecks.allowOrBlock")}</Label>
-          <HelpText>
-            {t("postureChecks.allowOrBlockOSHelp")}
-          </HelpText>
+          <HelpText>{t("postureChecks.allowOrBlockOSHelp")}</HelpText>
         </div>
         <RadioGroup value={allow} onChange={changeAllow}>
           <RadioGroupItem value={"allow"} variant={"green"}>

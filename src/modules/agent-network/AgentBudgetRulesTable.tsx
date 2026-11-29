@@ -14,9 +14,9 @@ import InlineLink from "@components/InlineLink";
 import SquareIcon from "@components/SquareIcon";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
+import { ToggleSwitch } from "@components/ToggleSwitch";
 import GetStartedTest from "@components/ui/GetStartedTest";
 import MultipleGroups from "@components/ui/MultipleGroups";
-import { ToggleSwitch } from "@components/ToggleSwitch";
 import { IconCirclePlus } from "@tabler/icons-react";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { cn } from "@utils/helpers";
@@ -42,17 +42,17 @@ import { useUsers } from "@/contexts/UsersProvider";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDashboardLocale, useTranslations } from "@/i18n/LocaleProvider";
 import { defaultLocale } from "@/i18n/locales";
-import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import { Group } from "@/interfaces/Group";
-import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
-import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
-import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 import AgentBudgetRuleModal from "@/modules/agent-network/AgentBudgetRuleModal";
+import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
+import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
 import {
   AgentBudgetRule,
   PolicyBudgetLimit,
   PolicyTokenLimit,
 } from "@/modules/agent-network/data/mockData";
+import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
+import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 
 function NameCell({ rule }: { rule: AgentBudgetRule }) {
   return (
@@ -82,13 +82,14 @@ function EnabledCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function TargetGroupsCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
   const { tr } = useAgentNetworkText();
   const { groups: realGroups } = useGroups();
   if (rule.targetGroups.length === 0 && rule.targetUsers.length === 0) {
     return (
       <Badge variant={"blue"} className={"whitespace-nowrap"}>
         <Globe2 size={12} />
-        Account-wide
+        {t("agentNetwork.accountWide")}
       </Badge>
     );
   }
@@ -161,16 +162,32 @@ function TargetUsersCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function TokenCapCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
   const tl = rule.limits.tokenLimit;
   if (!tl.enabled) return <EmptyRow />;
   return (
     <FullTooltip
       content={
         <div className={"text-xs space-y-0.5"}>
-          <div className={"font-semibold"}>Token Limit</div>
-          <div>· Group: {capDisplay(tl.groupCap, false)}</div>
-          <div>· Individual: {capDisplay(tl.userCap, false)}</div>
-          <div>· Resets every {formatLimitWindow(tl.windowSeconds)}</div>
+          <div className={"font-semibold"}>{t("agentNetwork.tokenLimit")}</div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.groupCapValue", {
+              value: capDisplay(tl.groupCap, false),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.individualCapValue", {
+              value: capDisplay(tl.userCap, false),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.resetsEvery", {
+              window: formatLimitWindow(tl.windowSeconds, t),
+            })}
+          </div>
         </div>
       }
     >
@@ -183,16 +200,32 @@ function TokenCapCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function BudgetCapCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
   const bl = rule.limits.budgetLimit;
   if (!bl.enabled) return <EmptyRow />;
   return (
     <FullTooltip
       content={
         <div className={"text-xs space-y-0.5"}>
-          <div className={"font-semibold"}>Budget Limit</div>
-          <div>· Group: {capDisplay(bl.groupCapUsd, true)}</div>
-          <div>· Individual: {capDisplay(bl.userCapUsd, true)}</div>
-          <div>· Resets every {formatLimitWindow(bl.windowSeconds)}</div>
+          <div className={"font-semibold"}>{t("agentNetwork.budgetLimit")}</div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.groupCapValue", {
+              value: capDisplay(bl.groupCapUsd, true),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.individualCapValue", {
+              value: capDisplay(bl.userCapUsd, true),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.resetsEvery", {
+              window: formatLimitWindow(bl.windowSeconds, t),
+            })}
+          </div>
         </div>
       }
     >
@@ -218,7 +251,10 @@ function formatTokenLimit(l: PolicyTokenLimit): string {
 }
 
 function formatBudgetLimit(l: PolicyBudgetLimit): string {
-  return `${capDisplay(l.groupCapUsd, true)} · ${capDisplay(l.userCapUsd, true)}`;
+  return `${capDisplay(l.groupCapUsd, true)} · ${capDisplay(
+    l.userCapUsd,
+    true,
+  )}`;
 }
 
 function capDisplay(value: number, isUsd: boolean): string {
@@ -230,20 +266,23 @@ function capDisplay(value: number, isUsd: boolean): string {
   return isUsd ? `$${compact}` : compact;
 }
 
-function formatLimitWindow(seconds: number): string {
+function formatLimitWindow(
+  seconds: number,
+  t: ReturnType<typeof useTranslations>,
+): string {
   if (seconds <= 0) return "—";
   if (seconds < 3600) {
     const minutes = Math.round(seconds / 60);
-    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+    return t("agentNetwork.minuteCount", { count: minutes });
   }
   if (seconds < 86_400) {
     const hours = Math.round(seconds / 3600);
-    return `${hours} hour${hours === 1 ? "" : "s"}`;
+    return t("agentNetwork.hourCount", { count: hours });
   }
   const days = Math.floor(seconds / 86_400);
   const remHours = Math.round((seconds % 86_400) / 3600);
-  if (remHours === 0) return `${days} day${days === 1 ? "" : "s"}`;
-  return `${days}d ${remHours}h`;
+  if (remHours === 0) return t("agentNetwork.dayCount", { count: days });
+  return t("agentNetwork.daysAndHours", { days, hours: remHours });
 }
 
 function ActionsCell({
@@ -347,7 +386,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => (r.enabled ? 1 : 0),
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{t("common.enabled")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {t("common.enabled")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <EnabledCell rule={row.original} />,
       },
@@ -356,7 +397,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => r.targetGroups.length,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{tr("agentNetwork.targetGroups")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.targetGroups")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TargetGroupsCell rule={row.original} />,
       },
@@ -365,7 +408,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => r.targetUsers.length,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{tr("agentNetwork.targetUsers")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.targetUsers")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TargetUsersCell rule={row.original} />,
       },
@@ -375,7 +420,9 @@ export default function AgentBudgetRulesTable() {
           r.limits.tokenLimit.enabled ? r.limits.tokenLimit.groupCap : 0,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{tr("agentNetwork.tokenCap")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.tokenCap")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TokenCapCell rule={row.original} />,
       },
@@ -385,7 +432,9 @@ export default function AgentBudgetRulesTable() {
           r.limits.budgetLimit.enabled ? r.limits.budgetLimit.groupCapUsd : 0,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{tr("agentNetwork.budgetCap")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.budgetCap")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <BudgetCapCell rule={row.original} />,
       },
@@ -394,7 +443,9 @@ export default function AgentBudgetRulesTable() {
         accessorKey: "updatedAt",
         sortingFn: "datetime",
         header: ({ column }) => (
-          <DataTableHeader column={column}>{tr("agentNetwork.updated")}</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.updated")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <UpdatedCell rule={row.original} />,
       },
@@ -439,10 +490,7 @@ export default function AgentBudgetRulesTable() {
             icon={
               <SquareIcon
                 icon={
-                  <SlidersHorizontal
-                    className={"text-nb-gray-200"}
-                    size={20}
-                  />
+                  <SlidersHorizontal className={"text-nb-gray-200"} size={20} />
                 }
                 color={"gray"}
                 size={"large"}

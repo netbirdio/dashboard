@@ -43,9 +43,9 @@ export const OnboardingAgentPolicy = ({ onBack, onNext }: Props) => {
           <span>
             {t.rich("onboarding.authorizedAgentsCanNowReachTheProvider", {
               part0: () =>
-                policies.length > 1
-                  ? `${policies.length} policies created.`
-                  : "Policy created.",
+                t("onboarding.policiesCreatedCount", {
+                  count: policies.length,
+                }),
             })}
           </span>
         </div>

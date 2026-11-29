@@ -38,9 +38,9 @@ export const OnboardingTestResource = ({
       if (a.endsWith("/32")) a = a.slice(0, -3);
       else if (a.endsWith("/128")) a = a.slice(0, -4);
     }
-    if (isWildCard) return `(any subdomain of ${a})`;
-    return isSubnet ? `(resource ip in your subnet)` : a;
-  }, [isWildCard, isHost, isSubnet, resource?.address]);
+    if (isWildCard) return translate("onboarding.anySubdomain", { address: a });
+    return isSubnet ? translate("onboarding.resourceIpPlaceholder") : a;
+  }, [isWildCard, isHost, isSubnet, resource?.address, translate]);
 
   return (
     <div className={"relative flex flex-col h-full gap-4"}>
@@ -66,9 +66,13 @@ export const OnboardingTestResource = ({
               "onboarding.openYourCommandLineAndRunThisCommandFromTo",
               {
                 part0: (chunks) => (
-                  <span className={cn(device && "text-nb-gray-100 dark:text-white")}>{chunks}</span>
+                  <span
+                    className={cn(device && "text-nb-gray-100 dark:text-white")}
+                  >
+                    {chunks}
+                  </span>
                 ),
-                part1: () => device?.name || "your device",
+                part1: () => device?.name || translate("onboarding.yourDevice"),
               },
             )}
           </p>

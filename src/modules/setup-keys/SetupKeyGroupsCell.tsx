@@ -21,11 +21,11 @@ export default function SetupKeyGroupsCell({ setupKey }: Readonly<Props>) {
     const groups = await Promise.all(promises);
 
     notify({
-      title: setupKey?.name || "Setup Key",
+      title: setupKey?.name || t("common.setupKey"),
       description: t("setupKeys.groupsSavedDescription"),
       promise: request
         .put({
-          name: setupKey?.name || "Setup Key",
+          name: setupKey?.name || t("common.setupKey"),
           type: setupKey.type,
           expires_in: setupKey.expires_in,
           revoked: setupKey.revoked,

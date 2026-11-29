@@ -1,5 +1,6 @@
 import { cn } from "@utils/helpers";
 import React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Job } from "@/interfaces/Job";
 
 type Props = {
@@ -7,6 +8,7 @@ type Props = {
 };
 
 export default function JobStatusCell({ job }: Readonly<Props>) {
+  const t = useTranslations();
   const status = job.status;
 
   return (
@@ -22,9 +24,9 @@ export default function JobStatusCell({ job }: Readonly<Props>) {
           status == "succeeded" && "bg-green-500",
         )}
       ></span>
-      {status == "pending" && "Pending"}
-      {status == "failed" && "Failed"}
-      {status == "succeeded" && "Completed"}
+      {status == "pending" && t("common.pending")}
+      {status == "failed" && t("common.failed")}
+      {status == "succeeded" && t("tables.completed")}
     </div>
   );
 }

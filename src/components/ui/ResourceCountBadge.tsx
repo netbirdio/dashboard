@@ -1,8 +1,9 @@
 import Badge, { BadgeVariants } from "@components/Badge";
-import { cn, singularize } from "@utils/helpers";
+import { cn } from "@utils/helpers";
 import { LayersIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
 
 type Props = {
@@ -15,6 +16,7 @@ export default function ResourceCountBadge({
   group,
   disableRedirect = false,
 }: Props) {
+  const t = useTranslations();
   const router = useRouter();
   const hasId = !!group?.id;
 
@@ -32,7 +34,7 @@ export default function ResourceCountBadge({
       useHover={hasId}
     >
       <LayersIcon size={12} />
-      {singularize("Resources", group?.resources_count, true)}
+      {t("groups.resourcesCount", { count: group?.resources_count ?? 0 })}
     </Badge>
   );
 }

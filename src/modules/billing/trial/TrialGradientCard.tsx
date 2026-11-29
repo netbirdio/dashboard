@@ -3,15 +3,15 @@ import { cn } from "@utils/helpers";
 import { Sparkles } from "lucide-react";
 import * as React from "react";
 import { useBilling } from "@/contexts/BillingProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { PlanTier } from "@/interfaces/Subscription";
 import { TrialOrUpgradeButton } from "@/modules/billing/trial/TrialOrUpgradeButton";
-import { useTranslations } from "@/i18n/LocaleProvider";
 
 export const TrialGradientCard = () => {
   const t = useTranslations();
 
   const { currentPlan, canUpgrade, isTrialAvailable } = useBilling();
-  let planName = currentPlan?.name || "Free";
+  let planName = currentPlan?.name || t("billing.freePlan");
   if (!isTrialAvailable) return null;
 
   return (

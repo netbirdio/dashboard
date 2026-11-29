@@ -23,10 +23,9 @@ export const ExitNodeHelpTooltip = ({
         hoverButton={hoverButton}
         content={
           <div className={"text-xs max-w-xs"}>
-            An exit node is a network route that routes all your internet
-            traffic through one of your peers.
+            {t("routes.exitNodeTooltip")}
             <div className={"mt-2"}>
-              Learn more about{" "}
+              {t("common.learnMoreAbout")}{" "}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/configuring-default-routes-for-internet-traffic"
@@ -34,7 +33,7 @@ export const ExitNodeHelpTooltip = ({
                 target={"_blank"}
                 className={"mr-1"}
               >
-                Exit Nodes
+                {t("routes.exitNodes")}
                 <ExternalLinkIcon size={10} />
               </InlineLink>
               {t("exitNode.inOurDocumentation")}

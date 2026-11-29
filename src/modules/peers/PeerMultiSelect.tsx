@@ -25,13 +25,10 @@ import {
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
+import { useBypass, useBypassedPeers } from "@/cloud/edr/useBypass";
 import { useDialog } from "@/contexts/DialogProvider";
 import { usePeers } from "@/contexts/PeersProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
-import {
-  useBypass,
-  useBypassedPeers,
-} from "@/cloud/edr/useBypass";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group, GroupPeer } from "@/interfaces/Group";
 import { Peer } from "@/interfaces/Peer";
@@ -99,7 +96,9 @@ const PeerGroupMassAssignmentContent = ({
     if (replaceAllGroups) {
       const choice = await confirm({
         title: translate("peers.overwriteGroupsConfirm"),
-        description: `Are you sure you want to overwrite the existing groups of your ${peerCount} selected peer(s)? This action cannot be undone.`,
+        description: translate("peers.overwriteGroupsDescription", {
+          count: peerCount,
+        }),
         confirmText: translate("peers.overwrite"),
         cancelText: translate("common.cancel"),
         type: "warning",
@@ -387,7 +386,9 @@ const PeerGroupMassAssignmentContent = ({
                       {!isLoading && isSuccess && (
                         <>
                           <CheckCircle size={14} className={"text-green-400"} />
-                          <span>{translate("peers.groupsAssignedSuccess")}</span>
+                          <span>
+                            {translate("peers.groupsAssignedSuccess")}
+                          </span>
                         </>
                       )}
                     </motion.span>
@@ -414,11 +415,7 @@ const PeerGroupMassAssignmentContent = ({
                     {translate("peers.overwriteGroups")}
                   </div>
                 }
-                helpText={
-                  <div>
-                    {translate("peers.overwriteGroupsHelp")}
-                  </div>
-                }
+                helpText={<div>{translate("peers.overwriteGroupsHelp")}</div>}
               />
             </motion.div>
           )}
@@ -448,10 +445,12 @@ const PeerGroupMassAssignmentContent = ({
                 <div className={"flex gap-2 items-center"}>
                   <MonitorSmartphoneIcon size={16} className={""} />
                   <span>
-                    <span className={"font-medium text-nb-gray-100 dark:text-white"}>
+                    <span
+                      className={"font-medium text-nb-gray-100 dark:text-white"}
+                    >
                       {peerCount}
                     </span>{" "}
-                    Peer(s) selected
+                    {translate("groups.peersSelected")}
                   </span>
                 </div>
                 <div className={"flex gap-2 items-center"}>
@@ -459,7 +458,9 @@ const PeerGroupMassAssignmentContent = ({
                     <>
                       <FullTooltip
                         content={
-                          <span className={"text-xs"}>{translate("peers.assignGroups")}</span>
+                          <span className={"text-xs"}>
+                            {translate("peers.assignGroups")}
+                          </span>
                         }
                       >
                         <Button
@@ -481,8 +482,9 @@ const PeerGroupMassAssignmentContent = ({
                           <FullTooltip
                             content={
                               <span className={"text-xs"}>
-                                Bypass Compliance ({peersNeedingBypass.length}
-                                )
+                                {translate("peers.bypassComplianceCount", {
+                                  count: peersNeedingBypass.length,
+                                })}
                               </span>
                             }
                           >
@@ -502,8 +504,10 @@ const PeerGroupMassAssignmentContent = ({
                           <FullTooltip
                             content={
                               <span className={"text-xs"}>
-                                Revoke Compliance Bypass (
-                                {bypassedSelectedPeers.length})
+                                {translate(
+                                  "peers.revokeComplianceBypassCount",
+                                  { count: bypassedSelectedPeers.length },
+                                )}
                               </span>
                             }
                           >
@@ -519,7 +523,11 @@ const PeerGroupMassAssignmentContent = ({
                           </FullTooltip>
                         )}
                       <FullTooltip
-                        content={<span className={"text-xs"}>{translate("peers.deleteAll")}</span>}
+                        content={
+                          <span className={"text-xs"}>
+                            {translate("peers.deleteAll")}
+                          </span>
+                        }
                       >
                         <Button
                           variant={"danger-outline"}
@@ -532,7 +540,11 @@ const PeerGroupMassAssignmentContent = ({
                         </Button>
                       </FullTooltip>
                       <FullTooltip
-                        content={<span className={"text-xs"}>{translate("common.cancel")}</span>}
+                        content={
+                          <span className={"text-xs"}>
+                            {translate("common.cancel")}
+                          </span>
+                        }
                       >
                         <Button
                           onClick={onCanceled}
@@ -570,7 +582,10 @@ const PeerGroupMassAssignmentContent = ({
                         ) : (
                           <CirclePlus size={14} />
                         )}
-                        {replaceAllGroups ? translate("peers.overwrite") : translate("common.add")}{" " + translate("common.groups")}
+                        {replaceAllGroups
+                          ? translate("peers.overwrite")
+                          : translate("common.add")}
+                        {" " + translate("common.groups")}
                       </Button>
                     </>
                   )}

@@ -226,7 +226,7 @@ export function NameserverModalContent({
   const nameLengthError = useMemo(() => {
     if (name.length > 40) return t("dns.nameTooLong");
     return "";
-  }, [name]);
+  }, [name, t]);
 
   const canContinueToDomains = useMemo(() => {
     return !(
@@ -262,7 +262,10 @@ export function NameserverModalContent({
 
       <Tabs defaultValue={tab} onValueChange={(v) => setTab(v)} value={tab}>
         <TabsList justify={"start"} className={"px-8"}>
-          <TabsTrigger value={"nameserver"} data-testid="nameserver-tab-nameserver">
+          <TabsTrigger
+            value={"nameserver"}
+            data-testid="nameserver-tab-nameserver"
+          >
             <ServerIcon
               size={16}
               className={
@@ -342,9 +345,7 @@ export function NameserverModalContent({
 
             <div>
               <Label>{t("dns.distributionGroups")}</Label>
-              <HelpText>
-                {t("dns.advertiseToGroups")}
-              </HelpText>
+              <HelpText>{t("dns.advertiseToGroups")}</HelpText>
               <PeerGroupSelector
                 onChange={setGroups}
                 values={groups}
@@ -372,9 +373,7 @@ export function NameserverModalContent({
           <div className={"px-8 flex flex-col gap-6"}>
             <div>
               <Label>{t("dns.matchDomains")}</Label>
-              <HelpText>
-                {t("dns.addDomainHelp")}
-              </HelpText>
+              <HelpText>{t("dns.addDomainHelp")}</HelpText>
               <div>
                 {domains.length > 0 && (
                   <div className={"flex gap-3 w-full mb-3"}>
@@ -455,9 +454,7 @@ export function NameserverModalContent({
             </div>
             <div>
               <Label>{t("dns.descriptionOptional")}</Label>
-              <HelpText>
-                {t("dns.writeDescription")}
-              </HelpText>
+              <HelpText>{t("dns.writeDescription")}</HelpText>
               <Textarea
                 placeholder={t("dns.descriptionPlaceholder")}
                 value={description}
@@ -474,7 +471,7 @@ export function NameserverModalContent({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={"https://docs.netbird.io/how-to/manage-dns-in-your-network"}
               target={"_blank"}
@@ -629,7 +626,7 @@ function NameserverInput({
 
       <Input
         maxWidthClass={"min-w-[150px] max-w-[150px]"}
-        customPrefix={"Port"}
+        customPrefix={t("common.port")}
         placeholder={"53"}
         value={port}
         type={"number"}

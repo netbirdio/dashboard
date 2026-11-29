@@ -13,6 +13,7 @@ import TabsContentPadding, { TabsContent } from "@components/Tabs";
 import { PackageIcon, TerminalSquareIcon } from "lucide-react";
 import React, { useState } from "react";
 import { useTranslations } from "@/i18n/LocaleProvider";
+import type { MessageId } from "@/i18n/translate";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import {
   NetBirdUpCommand,
@@ -40,7 +41,7 @@ type Distro = {
    * in which case only the CLI is offered.
    */
   desktopApp?: string[];
-  note: string;
+  note: MessageId;
 };
 
 const YUM_REPOSITORY = [
@@ -73,7 +74,7 @@ const DISTROS: Distro[] = [
     desktopApp: [
       "sudo apt-get install netbird-ui libgtk-4-1 libwebkitgtk-6.0-4 xdg-utils",
     ],
-    note: "The desktop app needs Ubuntu 24.04 or Debian 13 and newer. On earlier releases install the CLI only.",
+    note: "setupNetbirdModal.aptDesktopNote",
   },
   {
     label: "Fedora (DNF)",
@@ -81,7 +82,7 @@ const DISTROS: Distro[] = [
     repository: YUM_REPOSITORY,
     cli: "sudo dnf install netbird",
     desktopApp: ["sudo dnf install netbird-ui gtk4 webkitgtk6.0 xdg-utils"],
-    note: "The desktop app needs Fedora 43 and newer. On earlier releases install the CLI only.",
+    note: "setupNetbirdModal.fedoraDesktopNote",
   },
   {
     label: "RHEL / AlmaLinux / Rocky (DNF)",
@@ -94,7 +95,7 @@ const DISTROS: Distro[] = [
       "sudo dnf install epel-release -y",
       "sudo dnf install netbird-ui gtk4 webkitgtk6.0 xdg-utils",
     ],
-    note: "The desktop app needs version 10 or newer with EPEL enabled, which provides WebKitGTK 6.0. On version 9 install the CLI only.",
+    note: "setupNetbirdModal.rhelDesktopNote",
   },
   {
     label: "openSUSE (Zypper)",
@@ -109,14 +110,14 @@ const DISTROS: Distro[] = [
     desktopApp: [
       "sudo zypper install netbird-ui libgtk-4-1 libwebkitgtk-6_0-4 xdg-utils",
     ],
-    note: "The desktop app needs Tumbleweed or Leap 15.6 and newer. On earlier releases install the CLI only.",
+    note: "setupNetbirdModal.suseDesktopNote",
   },
   {
     label: "Amazon Linux (YUM)",
     value: "amazon",
     repository: YUM_REPOSITORY,
     cli: "sudo yum install netbird",
-    note: "Amazon Linux does not ship GTK 4 or WebKitGTK 6.0, so only the CLI is available.",
+    note: "setupNetbirdModal.amazonDesktopNote",
   },
 ];
 
@@ -158,7 +159,11 @@ export default function LinuxTab({
           )}
           <Steps.Step step={runStep} line={false}>
             <p>
-              {t("setupNetbirdModal.runNetBird") + " "}{!usingSetupKey && "and log in the browser"}
+              {t(
+                usingSetupKey
+                  ? "setupNetbirdModal.runNetBird"
+                  : "setupNetbirdModal.runAndLogin",
+              )}
               {showSetupKeyInfo && <RoutingPeerSetupKeyInfo />}
             </p>
             <NetBirdUpCommand
@@ -183,7 +188,7 @@ export default function LinuxTab({
                   value={distroValue}
                   className={"w-[280px]"}
                   onChange={setDistroValue}
-                  placeholder={"Select distribution"}
+                  placeholder={t("setupNetbirdModal.selectDistribution")}
                   options={DISTROS.map(({ label, value }) => ({
                     label,
                     value,
@@ -207,12 +212,16 @@ export default function LinuxTab({
                       <Code.Line key={line}>{line}</Code.Line>
                     ))}
                     {hasDesktopApp && (
-                      <Code.Comment># for CLI only</Code.Comment>
+                      <Code.Comment>
+                        {t("setupNetbirdModal.cliOnlyComment")}
+                      </Code.Comment>
                     )}
                     <Code.Line>{distro.cli}</Code.Line>
                     {hasDesktopApp && (
                       <>
-                        <Code.Comment># for the desktop app</Code.Comment>
+                        <Code.Comment>
+                          {t("setupNetbirdModal.desktopComment")}
+                        </Code.Comment>
                         {distro.desktopApp?.map((line) => (
                           <Code.Line key={line}>{line}</Code.Line>
                         ))}
@@ -220,14 +229,18 @@ export default function LinuxTab({
                     )}
                   </Code>
                   <Callout variant={"info"} className={"mt-1"}>
-                    {distro.note}
+                    {t(distro.note)}
                     {hasDesktopApp &&
-                      " Desktop app packages are available for x86_64 only."}
+                      t("setupNetbirdModal.desktopArchitectureNote")}
                   </Callout>
                 </Steps.Step>
                 <Steps.Step step={3} line={false}>
                   <p>
-                    {t("setupNetbirdModal.runNetBird") + " "}{!usingSetupKey && "and log in the browser"}
+                    {t(
+                      usingSetupKey
+                        ? "setupNetbirdModal.runNetBird"
+                        : "setupNetbirdModal.runAndLogin",
+                    )}
                     {showSetupKeyInfo && <RoutingPeerSetupKeyInfo />}
                   </p>
                   <NetBirdUpCommand

@@ -273,7 +273,7 @@ const TestRequestStatus = ({
             ? t("onboarding.yourLastRequestForModelWasDeniedValue", {
                 forModel: forModel,
                 value:
-                  formatDenyReason(entry.deny_reason) ||
+                  formatDenyReason(entry.deny_reason, t) ||
                   t("onboarding.noReasonGiven"),
               })
             : t(

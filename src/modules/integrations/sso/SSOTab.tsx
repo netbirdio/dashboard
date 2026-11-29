@@ -32,7 +32,7 @@ export default function SSOTab() {
         </Paragraph>
 
         <LockedFeatureInfoCard
-          featureText={"Identity Provider (IdP) Sync"}
+          featureText={t("integrations.idpTabTitle")}
           feature={"IDP_SYNC"}
         />
 

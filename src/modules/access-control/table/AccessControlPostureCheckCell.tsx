@@ -20,7 +20,7 @@ export default function AccessControlPostureCheckCell({ policy }: Props) {
     <div className={"flex"}>
       <Badge variant={"gray"} useHover={true}>
         <ShieldCheck size={14} className={"text-green-500"} />
-        {policy.source_posture_checks.length} Posture Check(s)
+        {policy.source_posture_checks.length} {t("common.postureChecks")}
       </Badge>
     </div>
   ) : (

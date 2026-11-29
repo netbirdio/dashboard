@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { locales } from "@/i18n/locales";
+import { createTranslations } from "@/i18n/translate";
 import { RDCleanPathProxyWebSocket } from "./websocket-proxy";
 
 const response = {
@@ -41,5 +43,15 @@ describe("RDCleanPathProxyWebSocket certificate check", () => {
     const socket = createSocket();
 
     await expect(socket.onCertificateRequest!(response)).resolves.toBe(false);
+  });
+
+  it("localizes local socket errors without changing the proxy identifier", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = createTranslations("zh-Hans", locales["zh-Hans"].messages);
+    const socket = new RDCleanPathProxyWebSocket(
+      "ws://rdcleanpath.proxy.local/test",
+      t,
+    );
+    expect(() => socket.send("hello")).toThrow("WebSocket 尚未打开");
   });
 });

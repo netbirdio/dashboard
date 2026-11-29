@@ -12,6 +12,10 @@ import { useMemo, useState } from "react";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { ActivityEvent } from "@/interfaces/ActivityEvent";
+import {
+  getActivityCategory,
+  getActivityLabel,
+} from "@/modules/activity/activity-labels";
 import ActivityTypeIcon from "@/modules/activity/ActivityTypeIcon";
 
 interface MultiSelectProps {
@@ -52,7 +56,7 @@ export function ActivityEventCodeSelector({
         activity_code: event.activity_code,
         activity: event.activity,
         group: event.activity_code.startsWith("service.user")
-          ? "Service User"
+          ? "service.user"
           : event.activity_code.split(".")[0],
       };
     });
@@ -154,7 +158,7 @@ export function ActivityEventCodeSelector({
                           "!text-nb-gray-400 text-xs uppercase font-medium tracking-wider pb-1 pl-2 mb-.5"
                         }
                       >
-                        {group}
+                        {getActivityCategory(group, translate)}
                       </p>
                       <div className={"grid grid-cols-1 pl-1 gap-1"}>
                         {groupItems.map((event: any) => {
@@ -166,7 +170,11 @@ export function ActivityEventCodeSelector({
                           return (
                             <CommandItem
                               key={code}
-                              value={code}
+                              value={`${code} ${option} ${getActivityLabel(
+                                code,
+                                option,
+                                translate,
+                              )}`}
                               className={"p-1"}
                               onSelect={() => {
                                 toggle(code);
@@ -186,7 +194,7 @@ export function ActivityEventCodeSelector({
                                   }
                                 >
                                   <ActivityTypeIcon code={code} size={14} />
-                                  {option}
+                                  {getActivityLabel(code, option, translate)}
                                 </div>
                               </div>
                             </CommandItem>

@@ -1,3 +1,4 @@
+import FullTooltip from "@components/FullTooltip";
 import InlineLink from "@components/InlineLink";
 import {
   Tooltip,
@@ -7,8 +8,8 @@ import {
 } from "@components/Tooltip";
 import MemoizedNetBirdIcon from "@components/ui/MemoizedNetBirdIcon";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
-import { useOverflowTooltip } from "@hooks/useOverflowTooltip";
 import { getOperatingSystem } from "@hooks/useOperatingSystem";
+import { useOverflowTooltip } from "@hooks/useOverflowTooltip";
 import { compareVersions } from "@utils/version";
 import { ArrowRightIcon, ArrowUpCircleIcon } from "lucide-react";
 import * as React from "react";
@@ -17,7 +18,6 @@ import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import { PeerOperatingSystemIcon } from "@/modules/peers/PeerOperatingSystemIcon";
-import FullTooltip from "@components/FullTooltip";
 
 type Props = {
   version: string;
@@ -87,7 +87,9 @@ export default function PeerVersionCell({
                 <ArrowRightIcon size={16} className={"text-netbird"} />
                 <span className={"text-netbird"}>{latestVersion}</span>
               </div>
-              <p className={"font-medium"}>{t("peers.updateAvailable") + " "}</p>
+              <p className={"font-medium"}>
+                {t("peers.updateAvailable") + " "}
+              </p>
 
               <div
                 className={
@@ -126,7 +128,7 @@ export default function PeerVersionCell({
               {hasSerial && (
                 <div>
                   <span className={"text-nb-gray-100 font-medium"}>
-                    Serial:{" "}
+                    {t("peers.serialLabel")}{" "}
                   </span>
                   {serial}
                 </div>

@@ -77,15 +77,15 @@ export default function ErrorPage() {
   }
 
   const getTitle = () => {
-    if (isBlockedUser) return "User Account Blocked";
-    return "Access Error";
+    if (isBlockedUser) return t("error.accountBlocked");
+    return t("error.accessError");
   };
 
   const getDescription = () => {
     if (isBlockedUser) {
-      return "Your access has been blocked by the NetBird account administrator, possibly due to new user approval requirements or security policies. Please contact your administrator to regain access.";
+      return t("error.accountBlockedDescription");
     }
-    return "An error occurred while trying to access the dashboard. Please try again or contact your administrator.";
+    return t("error.accessErrorDescription");
   };
 
   return (
@@ -121,7 +121,7 @@ export default function ErrorPage() {
         )}
 
         <Button variant="primary" size="sm" onClick={handleLogout}>
-          {isBlockedUser ? t("error.signOut") : "Logout"}
+          {isBlockedUser ? t("error.signOut") : t("error.logout")}
           <ArrowRightIcon size={16} />
         </Button>
       </div>

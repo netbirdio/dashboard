@@ -391,7 +391,7 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
           <Steps>
             <Steps.Step step={1}>
               <p className={"font-normal"}>
-                Navigate to{" "}
+                {translate("integrations.navigateTo")}{" "}
                 <InlineLink
                   target={"_blank"}
                   className={"inline"}
@@ -476,7 +476,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
               }
             >
               <HelpText className={"max-w-lg"}>
-                {translate("integrations.edrSyncWindowHelp", { name: "Intune" })}
+                {translate("integrations.edrSyncWindowHelp", {
+                  name: "Intune",
+                })}
                 <IconInfoCircle
                   size={14}
                   className={"relative inline ml-1 -top-[1px]"}

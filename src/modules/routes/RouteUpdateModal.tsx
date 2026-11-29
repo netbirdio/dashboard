@@ -196,7 +196,9 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
   const [masquerade, setMasquerade] = useState<boolean>(
     route?.masquerade ?? true,
   );
-  const [isForced, setIsForced] = useState<boolean>(route?.skip_auto_apply === false);
+  const [isForced, setIsForced] = useState<boolean>(
+    route?.skip_auto_apply === false,
+  );
 
   // Refs to manage focus on tab change
   const networkRangeRef = useRef<HTMLInputElement>(null);
@@ -288,7 +290,7 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
     return parseInt(metric.toString()) < 1 || parseInt(metric.toString()) > 9999
       ? t("routes.metricRangeError")
       : "";
-  }, [metric]);
+  }, [metric, t]);
 
   // Is button disabled
   const isDisabled = useMemo(() => {
@@ -326,7 +328,7 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
     <ModalContent flow="route_update" maxWidthClass={"max-w-2xl"}>
       <ModalHeader
         icon={<NetworkRoutesIcon className={"fill-current"} />}
-        title={"Update " + route.network_id}
+        title={t("routes.updateNamedTitle", { name: route.network_id })}
         description={routeInfo}
         color={"netbird"}
         truncate={true}
@@ -383,8 +385,11 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
               <div>
                 <Label>{t("routes.routingPeer")}</Label>
                 <HelpText>
-                  {t("routes.routingPeerHelp")}
-                  {isExitNode ? " exit node." : " network route."}
+                  {t(
+                    isExitNode
+                      ? "routes.assignPeerExitNode"
+                      : "routes.assignPeerNetworkRoute",
+                  )}
                 </HelpText>
                 <PeerSelector
                   onChange={setRoutingPeer}
@@ -396,8 +401,11 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
               <div>
                 <Label>{t("routes.peerGroup")}</Label>
                 <HelpText>
-                  Assign a peer group with machines to be used as
-                  {isExitNode ? " exit nodes." : " routing peers."}
+                  {t(
+                    isExitNode
+                      ? "routes.assignGroupExitNodes"
+                      : "routes.assignGroupRoutingPeers",
+                  )}
                 </HelpText>
                 <PeerGroupSelector
                   max={1}
@@ -409,17 +417,13 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
 
             <div>
               <Label>{t("routes.colDistributionGroups")}</Label>
-              <HelpText>
-                {t("routes.advertiseRouteToGroups")}
-              </HelpText>
+              <HelpText>{t("routes.advertiseRouteToGroups")}</HelpText>
               <PeerGroupSelector onChange={setGroups} values={groups} />
             </div>
 
             <div>
               <Label>{t("routes.accessControlGroupsOptional")}</Label>
-              <HelpText>
-                {t("routes.accessControlGroupsHelpUpdate")}
-              </HelpText>
+              <HelpText>{t("routes.accessControlGroupsHelpUpdate")}</HelpText>
               <PeerGroupSelector
                 onChange={setAccessControlGroups}
                 values={accessControlGroups}
@@ -431,9 +435,7 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
           <div className={"flex flex-col gap-6"}>
             <div>
               <Label>{t("routes.policyDescriptionLabel")}</Label>
-              <HelpText>
-                {t("routes.descriptionHelp")}
-              </HelpText>
+              <HelpText>{t("routes.descriptionHelp")}</HelpText>
               <Textarea
                 placeholder={t("routes.descriptionPlaceholder")}
                 value={description}
@@ -458,17 +460,17 @@ function RouteUpdateModalContent({ onSuccess, route, cell }: ModalProps) {
             />
 
             {isExitNode && (
-                              <FancyToggleSwitch
-                  value={isForced}
-                  onChange={setIsForced}
-                  label={
-                    <>
-                      <IconDirectionSign size={15} />
-                      {t("routes.autoApplyRoute")}
-                    </>
-                  }
-                  helpText={t("routes.autoApplyExitNodeHelp")}
-                />
+              <FancyToggleSwitch
+                value={isForced}
+                onChange={setIsForced}
+                label={
+                  <>
+                    <IconDirectionSign size={15} />
+                    {t("routes.autoApplyRoute")}
+                  </>
+                }
+                helpText={t("routes.autoApplyExitNodeHelp")}
+              />
             )}
 
             {!isExitNode && (

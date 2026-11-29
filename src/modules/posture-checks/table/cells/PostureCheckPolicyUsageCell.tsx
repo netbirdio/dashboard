@@ -85,7 +85,9 @@ export const PostureCheckPolicyUsageCell = ({ check }: Props) => {
           <Badge
             variant={"gray"}
             useHover={false}
-            className={"select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910"}
+            className={
+              "select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910"
+            }
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -102,8 +104,7 @@ export const PostureCheckPolicyUsageCell = ({ check }: Props) => {
       <FullTooltip
         content={
           <div className={"text-xs max-w-[260px]"}>
-            To assign this posture check to your policies, visit the Policies
-            page.
+            {t("postureChecks.assignPoliciesHelp")}
           </div>
         }
         interactive={false}

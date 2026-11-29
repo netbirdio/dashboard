@@ -125,6 +125,7 @@ function NameserverTemplate({
   hrefTitle?: string;
   "data-testid"?: string;
 }>) {
+  const t = useTranslations();
   return (
     <button
       className={
@@ -159,7 +160,7 @@ function NameserverTemplate({
                 e.stopPropagation();
               }}
             >
-              {hrefTitle || "Learn more"}
+              {hrefTitle || t("common.learnMore")}
               <ExternalLinkIcon size={12} />
             </InlineLink>
           </div>

@@ -33,8 +33,7 @@ export default function AccessControlPage() {
         <div className={"p-default py-6"}>
           <h1 ref={headingRef}>{t("accessControl.tableHeading")}</h1>
           <Paragraph>
-            Policies connect users and agents to your network resources,
-            controlling what each identity can reach.{" "}
+            {t("accessControl.pageDescription")}{" "}
             <InlineLink
               href={"https://docs.netbird.io/how-to/manage-network-access"}
               target={"_blank"}

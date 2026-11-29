@@ -66,9 +66,7 @@ export const RoutingPeerMasqueradeTooltip = ({
   return (
     <FullTooltip
       content={
-        <div className={"text-xs"}>
-          {t("networks.masqueradeTooltip")}
-        </div>
+        <div className={"text-xs"}>{t("networks.masqueradeTooltip")}</div>
       }
       delayDuration={250}
       skipDelayDuration={350}
@@ -101,7 +99,7 @@ const RoutingPeerGroupNonLinuxWarning = ({
     } catch (e) {
       return false;
     }
-  }, [group?.peers, peers]);
+  }, [group, peers]);
 
   return (
     hasNonLinuxPeer && (
@@ -114,10 +112,13 @@ const RoutingPeerGroupNonLinuxWarning = ({
           />
         }
       >
-        {t("common.group") + " "}<span className={"text-netbird font-normal"}>{group?.name}</span>{" "}
-        contains at least one non-Linux peer.
-        <br /> Disabled Masquerade will have no effect on non-Linux routing
-        peers.
+        {t.rich("networks.nonLinuxMasqueradeWarning", {
+          name: group?.name ?? "",
+          group: (chunks) => (
+            <span className={"text-netbird font-normal"}>{chunks}</span>
+          ),
+          br: () => <br />,
+        })}
       </Callout>
     )
   );

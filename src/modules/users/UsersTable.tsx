@@ -422,7 +422,7 @@ export default function UsersTable({
             }
             learnMore={
               <>
-                Learn more about
+                {translate("common.learnMoreAbout")}
                 <InlineLink
                   href={
                     "https://docs.netbird.io/how-to/add-users-to-your-network"

@@ -57,7 +57,7 @@ export default function WindowsTab({
                 placeholder={t("setupNetbirdModal.selectArchitecture")}
                 options={[
                   {
-                    label: "64-Bit",
+                    label: t("setupNetbirdModal.x64"),
                     value: pkgsDownloadUrl("windows/x64"),
                   },
                   {
@@ -65,7 +65,7 @@ export default function WindowsTab({
                     value: pkgsDownloadUrl("windows/arm64"),
                   },
                   {
-                    label: "64-Bit (MSI)",
+                    label: t("setupNetbirdModal.x64Msi"),
                     value: pkgsDownloadUrl("windows/msi/x64"),
                   },
                   {
@@ -90,7 +90,7 @@ export default function WindowsTab({
 
           {GRPC_API_ORIGIN && (
             <Steps.Step step={baseMgmtStep}>
-              <ManagementUrlStep trayName={"system tray"} />
+              <ManagementUrlStep trayName={t("setupNetbirdModal.systemTray")} />
             </Steps.Step>
           )}
 
@@ -116,7 +116,7 @@ export default function WindowsTab({
             <>
               <Steps.Step step={runStep}>
                 <p>
-                  {/* eslint-disable-next-line react/no-unescaped-entities */}
+                  {}
                   {t("setupNetbirdModal.clickConnectTray")}
                 </p>
               </Steps.Step>

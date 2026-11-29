@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { locales } from "@/i18n/locales";
+import { createTranslations } from "@/i18n/translate";
 import {
   managedProxyPollInterval,
   provisionOutcome,
@@ -107,5 +109,22 @@ describe("provisionOutcome", () => {
       kind: "error",
       message: "Request failed with status code 500",
     });
+  });
+});
+
+it("localizes a status fallback without altering server diagnostics", () => {
+  const t = createTranslations("zh-Hans", locales["zh-Hans"].messages);
+  expect(provisionOutcome({ code: 500, body: undefined }, t)).toEqual({
+    kind: "error",
+    message: "请求失败，状态码为 500",
+  });
+  expect(
+    provisionOutcome(
+      { code: 500, body: { message: "upstream unavailable" } },
+      t,
+    ),
+  ).toEqual({
+    kind: "error",
+    message: "upstream unavailable",
   });
 });

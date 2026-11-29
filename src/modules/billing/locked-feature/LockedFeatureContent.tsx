@@ -13,15 +13,15 @@ import { LockedFeatureInfoCardProps } from "@/modules/billing/locked-feature/Loc
 import { TrialOrUpgradeButton } from "@/modules/billing/trial/TrialOrUpgradeButton";
 
 export enum PLAN_TEXT {
-  TEAM = "Available on Team",
-  BUSINESS = "Available on Business",
-  ENTERPRISE = "Available with an Enterprise license",
+  TEAM = "billing.availableTeam",
+  BUSINESS = "billing.availableBusiness",
+  ENTERPRISE = "billing.availableEnterprise",
 }
 
 export const LockedFeatureContent = ({
   feature,
   isTooltip = false,
-  featureText = "This",
+  featureText,
   isCard = false,
   offerTrial = true,
 }: LockedFeatureInfoCardProps) => {
@@ -46,9 +46,9 @@ export const LockedFeatureContent = ({
           />
           {isNetBirdCloud()
             ? plan == PlanTier.TEAM
-              ? PLAN_TEXT.TEAM
-              : PLAN_TEXT.BUSINESS
-            : PLAN_TEXT.ENTERPRISE}
+              ? t(PLAN_TEXT.TEAM)
+              : t(PLAN_TEXT.BUSINESS)
+            : t(PLAN_TEXT.ENTERPRISE)}
         </div>
         <div
           className={cn(
@@ -56,7 +56,11 @@ export const LockedFeatureContent = ({
             isTooltip ? "text-xs" : "",
           )}
         >
-          <AvailableOnPlanText featureText={featureText} plan={plan} />
+          <AvailableOnPlanText
+            featureText={featureText ?? t("billing.thisFeature")}
+            plan={plan}
+            plural={feature === "POSTURE_CHECKS" && !!featureText}
+          />
           {isCard && <br />}
           <UpgradeOrTrialText offerTrial={offerTrial} />
         </div>
@@ -82,25 +86,27 @@ export const LockedFeatureContent = ({
 const AvailableOnPlanText = ({
   featureText,
   plan,
+  plural,
 }: {
   featureText: string;
   plan: PlanTier;
+  plural: boolean;
 }) => {
   const t = useTranslations();
 
-  const isOrAre = featureText.includes("Posture Checks") ? "are" : "is";
-  const teamOrBusiness =
-    plan == "team" ? "Team plan or higher. " : "Business plan. ";
+  const planName = t(
+    plan === PlanTier.TEAM
+      ? "billing.teamOrHigherPlan"
+      : "billing.businessPlan",
+  );
   if (!isNetBirdCloud()) {
     return (
       <>
-        {t.rich(
-          "billing.availableWithANetBirdEnterpriseCommercialLicenseOrOnNetBird",
-          {
-            part0: () => featureText,
-            part1: () => isOrAre,
-            part2: () => teamOrBusiness,
-          },
+        {t(
+          plural
+            ? "billing.featuresAvailableEnterprise"
+            : "billing.featureAvailableEnterprise",
+          { feature: featureText, plan: planName },
         )}
       </>
     );
@@ -108,11 +114,12 @@ const AvailableOnPlanText = ({
 
   return (
     <>
-      {t.rich("billing.availableOnThe", {
-        part0: () => featureText,
-        part1: () => isOrAre,
-        part2: () => teamOrBusiness,
-      })}
+      {t(
+        plural
+          ? "billing.featuresAvailableCloud"
+          : "billing.featureAvailableCloud",
+        { feature: featureText, plan: planName },
+      )}
     </>
   );
 };
@@ -160,9 +167,11 @@ const UpgradeOrTrialText = ({
   if (isTrialAvailable && offerTrial)
     return t("billing.upgradeOrStartA14DayFreeTrialToAccess");
 
-  return `Upgrade your ${
-    isMSPInTenantContext ? "tenants" : "current"
-  } plan to access this feature.`;
+  return t(
+    isMSPInTenantContext
+      ? "billing.upgradeTenantFeature"
+      : "billing.upgradeCurrentFeature",
+  );
 };
 
 const GetMSPSupportButton = () => {

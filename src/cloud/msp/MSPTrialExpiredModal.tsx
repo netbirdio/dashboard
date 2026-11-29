@@ -93,10 +93,7 @@ export const MSPTrialExpiredModal = () => {
               variant={"secondary"}
               onClick={() => loginAs(undefined)}
             >
-              {t.rich("msp.switchTo", {
-                part0: () => mspAccount?.name + "'s",
-                part1: () => " " + t("common.account"),
-              })}
+              {t("msp.switchToAccount", { name: mspAccount?.name ?? "" })}
             </Button>
           </ModalFooter>
         ) : (
@@ -137,7 +134,8 @@ const TenantName = ({
 }: {
   currentAccount?: TenantListItem;
 }) => {
-  if (!currentAccount) return "This tenant ";
+  const t = useTranslations();
+  if (!currentAccount) return t("msp.thisTenant");
   return (
     <span className={"text-nb-gray-100"}>
       {currentAccount?.name} ({currentAccount?.domain}){" "}

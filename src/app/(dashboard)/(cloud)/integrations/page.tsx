@@ -2,6 +2,7 @@
 
 import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import { VerticalTabs } from "@components/VerticalTabs";
+import { isNetBirdCloud } from "@utils/netbird";
 import {
   FileText,
   FingerprintIcon,
@@ -18,7 +19,6 @@ import EDRTab from "@/modules/integrations/edr/EDRTab";
 import EventStreamingTab from "@/modules/integrations/event-streaming/EventStreamingTab";
 import IdentityProviderTab from "@/modules/integrations/idp-sync/IdentityProviderTab";
 import SSOTab from "@/modules/integrations/sso/SSOTab";
-import { isNetBirdCloud } from "@utils/netbird";
 
 export default function Integrations() {
   const t = useTranslations();
@@ -50,7 +50,7 @@ export default function Integrations() {
           </VerticalTabs.Trigger>
           <VerticalTabs.Trigger value="edr">
             <ShieldCheckIcon size={15} />
-            MDM & EDR
+            {t("integrations.edrTabTitle")}
           </VerticalTabs.Trigger>
         </VerticalTabs.List>
         <RestrictedAccess

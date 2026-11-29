@@ -83,8 +83,7 @@ export default function RouteModal({
 
     const choice = await confirm({
       title: t("routes.createPolicyForRouteTitle", { name: r.network_id }),
-      description:
-        t("routes.createPolicyDescription"),
+      description: t("routes.createPolicyDescription"),
       confirmText: t("routes.createPolicyConfirmText"),
       cancelText: t("routes.createPolicyCancelText"),
       type: "default",
@@ -311,7 +310,10 @@ export function RouteModalContent({
         enabled: enabled,
         peer: useSinglePeer ? routingPeer?.id : undefined,
         peer_groups: useSinglePeer ? undefined : peerGroups || undefined,
-        network: routeType === "ip-range" ? normalizeHostCIDR(networkRange) : undefined,
+        network:
+          routeType === "ip-range"
+            ? normalizeHostCIDR(networkRange)
+            : undefined,
         domains: domainRouteNames,
         keep_route: useKeepRoute,
         metric: Number(metric) || 9999,
@@ -471,9 +473,7 @@ export function RouteModalContent({
           <div className={"px-8 flex-col flex gap-4"}>
             <div className={cn(exitNode && "hidden")}>
               <Label>{t("routes.routeType")}</Label>
-              <HelpText>
-                {t("routes.routeTypeHelp")}
-              </HelpText>
+              <HelpText>{t("routes.routeTypeHelp")}</HelpText>
               <div className={"flex justify-between items-center w-full"}>
                 <ButtonGroup className={"w-full"}>
                   <ButtonGroup.Button
@@ -521,8 +521,7 @@ export function RouteModalContent({
               >
                 <Label>{t("common.domains")}</Label>
                 <HelpText>
-                  Add domains that dynamically resolve to one or more IPv4
-                  addresses. <br /> A maximum of 32 domains can be added.
+                  {t.rich("routes.domainRoutesHelp", { br: () => <br /> })}
                 </HelpText>
                 <div>
                   {domainRoutes.length > 0 && (
@@ -591,11 +590,7 @@ export function RouteModalContent({
                           </div>
                         </>
                       }
-                      helpText={
-                        <div>
-                          {t("routes.keepRoutesHelp")}
-                        </div>
-                      }
+                      helpText={<div>{t("routes.keepRoutesHelp")}</div>}
                     />
                   </FullTooltip>
                 </div>
@@ -634,8 +629,11 @@ export function RouteModalContent({
                 <SegmentedTabs.Content value={"routing-peer"}>
                   <div>
                     <HelpText>
-                      {t("routes.routingPeerHelp")}
-                      {exitNode ? " exit node." : " network route."}
+                      {t(
+                        exitNode
+                          ? "routes.assignPeerExitNode"
+                          : "routes.assignPeerNetworkRoute",
+                      )}
                     </HelpText>
                     <PeerSelector
                       onChange={setRoutingPeer}
@@ -647,8 +645,11 @@ export function RouteModalContent({
                 <SegmentedTabs.Content value={"peer-group"}>
                   <div>
                     <HelpText>
-                      Assign a peer group with machines to be used as
-                      {exitNode ? " exit nodes." : " routing peers."}
+                      {t(
+                        exitNode
+                          ? "routes.assignGroupExitNodes"
+                          : "routes.assignGroupRoutingPeers",
+                      )}
                     </HelpText>
                     <PeerGroupSelector
                       data-testid={"routing-peer-groups-selector"}
@@ -681,9 +682,7 @@ export function RouteModalContent({
             </div>
             <div>
               <Label>{t("routes.accessControlGroupsOptional")}</Label>
-              <HelpText>
-                {t("routes.accessControlGroupsHelpCreate")}
-              </HelpText>
+              <HelpText>{t("routes.accessControlGroupsHelpCreate")}</HelpText>
               <PeerGroupSelector
                 data-testid={"access-control-groups-selector"}
                 onChange={setAccessControlGroups}
@@ -696,9 +695,7 @@ export function RouteModalContent({
           <div className={"flex flex-col gap-6"}>
             <div>
               <Label>{t("routes.networkIdentifier")}</Label>
-              <HelpText>
-                {t("routes.networkIdentifierHelp")}
-              </HelpText>
+              <HelpText>{t("routes.networkIdentifierHelp")}</HelpText>
               <Input
                 error={networkIdentifierError}
                 autoFocus={true}
@@ -712,9 +709,7 @@ export function RouteModalContent({
             </div>
             <div>
               <Label>{t("routes.policyDescriptionLabel")}</Label>
-              <HelpText>
-                {t("routes.descriptionHelp")}
-              </HelpText>
+              <HelpText>{t("routes.descriptionHelp")}</HelpText>
               <Textarea
                 data-testid={"description"}
                 placeholder={t("routes.descriptionPlaceholder")}

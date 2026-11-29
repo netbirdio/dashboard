@@ -307,7 +307,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            {tab === translate("distributor.plan2") ? (
+            {tab === "plan" ? (
               <>
                 {translate("trafficEvents.learnMoreAbout")}
                 <InlineLink
@@ -324,7 +324,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
           </Paragraph>
         </div>
         <div className={"flex gap-3 w-full justify-end"}>
-          {tab === translate("msp.general2") && !tenant && (
+          {tab === "general" && !tenant && (
             <>
               <ModalClose asChild={true}>
                 <Button variant={"secondary"}>
@@ -340,7 +340,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
               </Button>
             </>
           )}
-          {tab === translate("msp.permissions") && !tenant && (
+          {tab === "permissions" && !tenant && (
             <>
               <Button variant={"secondary"} onClick={() => setTab("general")}>
                 {translate("common.back")}
@@ -362,7 +362,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                   {translate("common.cancel")}
                 </Button>
               </ModalClose>
-              {tab !== translate("distributor.plan2") && (
+              {tab !== "plan" && (
                 <Button
                   variant={"primary"}
                   disabled={!hasChanges || !canContinue}

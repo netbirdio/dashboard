@@ -2,6 +2,10 @@
 
 import { PageNotFound } from "@components/ui/PageNotFound";
 import useFetchApi, { ErrorResponse } from "@utils/api";
+import {
+  isNativeSSHSupported,
+  isNetbirdSSHProtocolSupported,
+} from "@utils/version";
 import { CircleXIcon, InfoIcon, Loader2Icon } from "lucide-react";
 import React, { useEffect, useRef } from "react";
 import { useTranslations } from "@/i18n/LocaleProvider";
@@ -13,10 +17,6 @@ import {
   NetBirdStatus,
   useNetBirdClient,
 } from "@/modules/remote-access/useNetBirdClient";
-import {
-  isNativeSSHSupported,
-  isNetbirdSSHProtocolSupported,
-} from "@utils/version";
 
 export default function SSHPage() {
   const t = useTranslations();
@@ -180,7 +180,9 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
     <>
       {session && <Terminal session={session} onClose={disconnect} />}
       {!isSSHConnected && (
-        <LoadingMessage message={`Connecting to ${username}@${peer.ip}...`} />
+        <LoadingMessage
+          message={t("remoteAccess.connectingSsh", { username, ip: peer.ip })}
+        />
       )}
     </>
   );

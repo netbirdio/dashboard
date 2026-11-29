@@ -281,7 +281,7 @@ export const TrafficEventGroupsSetting = ({
         hideAllGroup={true}
         showResources={false}
         showResourceCounter={false}
-        placeholderForSearch={"Select groups to log traffic events for..."}
+        placeholderForSearch={t("trafficEvents.selectGroupsToLog")}
         data-testid="traffic-events-groups-selector"
       />
       <Button

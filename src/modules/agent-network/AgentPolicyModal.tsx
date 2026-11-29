@@ -45,8 +45,8 @@ import { useGroups } from "@/contexts/GroupsProvider";
 import { useUsers } from "@/contexts/UsersProvider";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useTranslations } from "@/i18n/LocaleProvider";
-import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import { Group } from "@/interfaces/Group";
+import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import AgentPolicyGuardrailsTab from "@/modules/agent-network/AgentPolicyGuardrailsTab";
 import AgentPolicyLimitsTab from "@/modules/agent-network/AgentPolicyLimitsTab";
 import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
@@ -326,9 +326,7 @@ function AgentPolicyModalContent({
                 <Label className={"mb-2"}>
                   <FolderDown size={15} />
                   {t("common.source")}
-                  <HelpTooltip
-                    content={tr("agentNetwork.sourceTooltip")}
-                  />
+                  <HelpTooltip content={tr("agentNetwork.sourceTooltip")} />
                 </Label>
                 <SourceGroupsSelector
                   value={sourceGroups}
@@ -361,9 +359,7 @@ function AgentPolicyModalContent({
 
             <div>
               <Label>{tr("agentNetwork.policyName")}</Label>
-              <HelpText>
-                {t("agentNetwork.ruleNameHelp")}
-              </HelpText>
+              <HelpText>{t("agentNetwork.ruleNameHelp")}</HelpText>
               <Input
                 value={name}
                 onChange={(e) => {
@@ -375,9 +371,7 @@ function AgentPolicyModalContent({
             </div>
             <div>
               <Label>{t("agentNetwork.policyDescriptionLabel")}</Label>
-              <HelpText>
-                {t("agentNetwork.policyDescriptionHelp")}
-              </HelpText>
+              <HelpText>{t("agentNetwork.policyDescriptionHelp")}</HelpText>
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -400,7 +394,7 @@ function AgentPolicyModalContent({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={"https://docs.netbird.io/agent-network"}
               target={"_blank"}

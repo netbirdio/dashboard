@@ -4,6 +4,7 @@ import { getBrowserInfo } from "@utils/helpers";
 import { generateKeypair } from "@utils/wireguard";
 import { trim } from "lodash";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { IronRDPWASMBridge } from "@/modules/remote-access/rdp/ironrdp-wasm-bridge";
 import { installWebSocketProxy } from "@/modules/remote-access/rdp/websocket-proxy";
 
@@ -60,6 +61,11 @@ class NetBirdStore {
 const netBirdStore = new NetBirdStore();
 
 export const useNetBirdClient = () => {
+  const t = useTranslations();
+  const translateRef = useRef(t);
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
   const netBirdClient = useRef<any>(null);
   const state = useSyncExternalStore(
     netBirdStore.subscribe,
@@ -82,7 +88,10 @@ export const useNetBirdClient = () => {
       const script = document.createElement("script");
       script.src = WASM_CONFIG.SCRIPT_PATH;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load WASM runtime"));
+      script.onerror = () =>
+        reject(
+          new Error(translateRef.current("remoteAccess.wasmRuntimeLoadFailed")),
+        );
       document.head.appendChild(script);
     });
   }, []);
@@ -104,15 +113,15 @@ export const useNetBirdClient = () => {
         setTimeout(resolve, WASM_CONFIG.RETRY_DELAY),
       );
     }
-    throw new Error("NetBird WASM failed to initialize in time");
+    throw new Error(translateRef.current("remoteAccess.wasmInitTimeout"));
   }, []);
 
   const initIronRDP = useCallback(() => {
     if (rdpComponents.current.bridge) return;
 
-    installWebSocketProxy();
+    installWebSocketProxy((...args) => translateRef.current(...args));
     rdpComponents.current = {
-      bridge: new IronRDPWASMBridge(),
+      bridge: new IronRDPWASMBridge((...args) => translateRef.current(...args)),
     };
   }, []);
 
@@ -126,7 +135,7 @@ export const useNetBirdClient = () => {
       }
       const finalStatus = netBirdStore.getState().wasmStatus;
       if (finalStatus === WASMStatus.INITIALIZED) return finalStatus;
-      throw new Error("WASM initialization failed");
+      throw new Error(translateRef.current("remoteAccess.wasmInitFailed"));
     }
 
     netBirdStore.setState({ wasmStatus: WASMStatus.INITIALIZING });
@@ -140,7 +149,9 @@ export const useNetBirdClient = () => {
       netBirdStore.setState({
         wasmStatus: WASMStatus.UNINITIALIZED,
         error:
-          error instanceof Error ? error.message : "Failed to initialize WASM",
+          error instanceof Error
+            ? error.message
+            : translateRef.current("remoteAccess.wasmInitializeFailed"),
       });
       throw error;
     }
@@ -163,7 +174,7 @@ export const useNetBirdClient = () => {
       if (typeof (window as any).NetBirdClient !== "function") {
         netBirdStore.setState({
           status: NetBirdStatus.DISCONNECTED,
-          error: "NetBirdClient is not available or not a function",
+          error: translateRef.current("remoteAccess.netbirdClientUnavailable"),
         });
         return false;
       }
@@ -184,7 +195,10 @@ export const useNetBirdClient = () => {
       } catch (error) {
         netBirdStore.setState({
           status: NetBirdStatus.DISCONNECTED,
-          error: error instanceof Error ? error.message : "Connection failed",
+          error:
+            error instanceof Error
+              ? error.message
+              : translateRef.current("remoteAccess.clientConnectionFailed"),
         });
         console.log(error);
         return false;
@@ -195,7 +209,7 @@ export const useNetBirdClient = () => {
 
   const disconnect = useCallback(async (): Promise<void> => {
     if (!netBirdClient.current?.stop) {
-      throw new Error("Go client not ready");
+      throw new Error(translateRef.current("remoteAccess.goClientNotReady"));
     }
 
     netBirdStore.setState({ status: NetBirdStatus.DISCONNECTED });
@@ -208,7 +222,9 @@ export const useNetBirdClient = () => {
   const detectSSHServerType = useCallback(
     async (host: string, port: number, timeoutMs: number): Promise<boolean> => {
       if (!netBirdClient.current?.detectSSHServerType) {
-        throw new Error("NetBird client not ready");
+        throw new Error(
+          translateRef.current("remoteAccess.netbirdClientNotReady"),
+        );
       }
       return netBirdClient.current.detectSSHServerType(host, port, timeoutMs);
     },
@@ -224,7 +240,7 @@ export const useNetBirdClient = () => {
       ipVersion?: string,
     ): Promise<any> => {
       if (!netBirdClient.current?.createSSHConnection) {
-        throw new Error("Go client not ready");
+        throw new Error(translateRef.current("remoteAccess.goClientNotReady"));
       }
       return netBirdClient.current.createSSHConnection(
         host,
@@ -239,14 +255,14 @@ export const useNetBirdClient = () => {
 
   const makeRequest = useCallback(async (url: string): Promise<any> => {
     if (!netBirdClient.current?.makeRequest) {
-      throw new Error("Go client not ready");
+      throw new Error(translateRef.current("remoteAccess.goClientNotReady"));
     }
     return netBirdClient.current.makeRequest(url);
   }, []);
 
   const proxyRequest = useCallback(async (request: any): Promise<any> => {
     if (!netBirdClient.current?.proxyRequest) {
-      throw new Error("Go client not ready");
+      throw new Error(translateRef.current("remoteAccess.goClientNotReady"));
     }
     return netBirdClient.current.proxyRequest(request);
   }, []);
@@ -254,7 +270,7 @@ export const useNetBirdClient = () => {
   const setupRDPProxy = useCallback(
     async (hostname: string, port: string): Promise<string> => {
       if (!netBirdClient.current?.setupRDPProxy) {
-        throw new Error("Go client not ready");
+        throw new Error(translateRef.current("remoteAccess.goClientNotReady"));
       }
       return netBirdClient.current.setupRDPProxy(hostname, port);
     },
@@ -286,7 +302,12 @@ export const useNetBirdClient = () => {
           {
             name,
             wg_pub_key: keyPairs.publicKey,
-            rules: rules ?? ["tcp/22022", "tcp/3389", "tcp/44338", "netbird-ssh/22"],
+            rules: rules ?? [
+              "tcp/22022",
+              "tcp/3389",
+              "tcp/44338",
+              "netbird-ssh/22",
+            ],
           },
           `/${peerId}/temporary-access`,
         );

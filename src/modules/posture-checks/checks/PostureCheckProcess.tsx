@@ -41,7 +41,9 @@ export const PostureCheckProcess = ({ value, onChange, disabled }: Props) => {
       title={t("postureChecks.process")}
       description={t("postureChecks.processHelp")}
       icon={<ServerCogIcon size={18} />}
-      iconClass={"bg-gradient-to-tr from-[#616E79] to-[#7C8994] dark:to-[#A3ADB5]"}
+      iconClass={
+        "bg-gradient-to-tr from-[#616E79] to-[#7C8994] dark:to-[#A3ADB5]"
+      }
       modalWidthClass={"max-w-xl"}
       onReset={() => onChange(undefined)}
     >
@@ -273,7 +275,7 @@ const CheckContent = ({ value, onChange, disabled }: Props) => {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/how-to/manage-posture-checks#process-check"

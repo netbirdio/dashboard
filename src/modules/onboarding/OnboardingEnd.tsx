@@ -14,8 +14,6 @@ type Props = {
 };
 
 export const OnboardingEnd = ({ onFinish }: Props) => {
-  const t = useTranslations();
-
   const translate = useTranslations();
   const { oidcUser: user } = useOidcUser();
   const name = user?.given_name || user?.name || user?.preferred_username;
@@ -26,7 +24,7 @@ export const OnboardingEnd = ({ onFinish }: Props) => {
     <div className={"relative flex flex-col h-full justify-between"}>
       <div>
         <h1 className={"text-xl text-center max-w-sm mx-auto"}>
-          {title} <br />
+          {title ?? translate("onboarding.videoAccessControlTitle")} <br />
           {translate("onboarding.completedOnboarding")}
         </h1>
         <div
@@ -80,10 +78,11 @@ type VideoGuideProps = {
 
 const VideoGuide = ({
   src = ACLImage,
-  title = "Access Control in Under 5 Minutes",
-  description = "Learn how to manage access for your network resources effectively. Whether you want to restrict access to specific machines or allow certain users to connect.",
+  title,
+  description,
   href = "#",
 }: VideoGuideProps) => {
+  const t = useTranslations();
   return (
     <div
       className={
@@ -112,16 +111,18 @@ const VideoGuide = ({
         </span>
         <Image
           src={src}
-          alt={title}
+          alt={title ?? t("onboarding.videoAccessControlTitle")}
           className={"border border-nb-gray-900 rounded-md"}
         />
       </Link>
       <div>
-        <div className={"text-md"}>{title}</div>
+        <div className={"text-md"}>
+          {title ?? t("onboarding.videoAccessControlTitle")}
+        </div>
         <div
           className={"text-[0.8rem] text-nb-gray-300 font-light mt-1.5 block"}
         >
-          {description}
+          {description ?? t("onboarding.videoAccessControlDescription")}
         </div>
       </div>
     </div>

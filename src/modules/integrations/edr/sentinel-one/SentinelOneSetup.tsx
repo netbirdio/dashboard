@@ -12,7 +12,11 @@ import { GradientFadedBackground } from "@components/ui/GradientFadedBackground"
 import { Lightbox } from "@components/ui/Lightbox";
 import { Mark } from "@components/ui/Mark";
 import { MinimalList } from "@components/ui/MinimalList";
-import { IconArrowLeft, IconArrowRight, IconInfoCircle } from "@tabler/icons-react";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconInfoCircle,
+} from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
 import { cn, validator } from "@utils/helpers";
 import { isEmpty } from "lodash";
@@ -28,7 +32,7 @@ import {
   Repeat,
   Settings2,
   Shield,
-  ShieldCheckIcon
+  ShieldCheckIcon,
 } from "lucide-react";
 import React, { useMemo, useReducer, useState } from "react";
 import { useSWRConfig } from "swr";
@@ -37,14 +41,20 @@ import HelpText from "@/components/HelpText";
 import { PeerGroupSelector } from "@/components/PeerGroupSelector";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Account } from "@/interfaces/Account";
-import { DEFAULT_SENTINELONE_MATCH_ATTRIBUTES, SentinelOneIntegration } from "@/interfaces/EDR";
+import {
+  DEFAULT_SENTINELONE_MATCH_ATTRIBUTES,
+  SentinelOneIntegration,
+} from "@/interfaces/EDR";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 import {
   DEFAULT_SYNC_INTERVAL,
   EDRSyncIntervalInput,
   isValidSyncInterval,
 } from "@/modules/integrations/edr/EDRSyncIntervalInput";
-import { isValidSentinelOneApiUrl, matchAttributesReducer } from "@/modules/integrations/edr/sentinel-one/SentinelOne";
+import {
+  isValidSentinelOneApiUrl,
+  matchAttributesReducer,
+} from "@/modules/integrations/edr/sentinel-one/SentinelOne";
 import { SentinelOneMatchSettings } from "@/modules/integrations/edr/sentinel-one/SentinelOneMatchSettings";
 import SentinelOneUrlInput from "@/modules/integrations/edr/sentinel-one/SentinelOneUrlInput";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
@@ -140,7 +150,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
     const savedGroups = await saveGroups();
 
     notify({
-      title: translate("integrations.edrIntegrationTitle", { name: "SentinelOne" }),
+      title: translate("integrations.edrIntegrationTitle", {
+        name: "SentinelOne",
+      }),
       description: translate("integrations.edrConnectedDescription", {
         name: "SentinelOne",
       }),
@@ -218,7 +230,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
 
       <IntegrationModalHeader
         image={integrationImage}
-        title={translate("integrations.edrConnectTitle", { name: "SentinelOne" })}
+        title={translate("integrations.edrConnectTitle", {
+          name: "SentinelOne",
+        })}
         description={translate("integrations.edrSentinelOneConnectDescription")}
       />
 
@@ -272,17 +286,25 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
         <div className={"px-8 py-3 flex flex-col gap-0 mt-4"}>
           <p className={"font-medium flex gap-3 items-center text-base"}>
             <GlobeIcon size={18} />
-            {translate("integrations.edrGetConsoleUrl", { name: "SentinelOne" })}
+            {translate("integrations.edrGetConsoleUrl", {
+              name: "SentinelOne",
+            })}
           </p>
 
           <Steps>
             <Steps.Step step={1}>
-              <p>{translate("integrations.edrNavigateConsole", { name: "SentinelOne" })}</p>
+              <p>
+                {translate("integrations.edrNavigateConsole", {
+                  name: "SentinelOne",
+                })}
+              </p>
             </Steps.Step>
 
             <Steps.Step step={2} line={false}>
               <p>
-                {translate("integrations.edrCopyConsoleUrl", { name: "SentinelOne" })}
+                {translate("integrations.edrCopyConsoleUrl", {
+                  name: "SentinelOne",
+                })}
               </p>
             </Steps.Step>
           </Steps>
@@ -297,12 +319,14 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
         <div className={"px-8 py-3 flex flex-col gap-0 mt-4"}>
           <p className={"font-medium flex gap-3 items-center text-base"}>
             <Box size={20} />
-            {translate("integrations.edrCreateApiToken", { name: "SentinelOne" })}
+            {translate("integrations.edrCreateApiToken", {
+              name: "SentinelOne",
+            })}
           </p>
           <Steps>
             <Steps.Step step={1}>
               <p className={"font-normal"}>
-                Navigate to{" "}
+                {translate("integrations.navigateTo")}{" "}
                 {sentinelOneServiceUsersUrl ? (
                   <InlineLink
                     href={sentinelOneServiceUsersUrl}
@@ -370,7 +394,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
           </p>
 
           <HelpText className={"max-w-lg mt-2"}>
-            {translate("integrations.edrSelectGroupsFor", { name: "SentinelOne" })}
+            {translate("integrations.edrSelectGroupsFor", {
+              name: "SentinelOne",
+            })}
           </HelpText>
 
           <PeerGroupSelector values={groups} onChange={setGroups} />
@@ -398,7 +424,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
         <div className={"px-8 py-3 flex flex-col gap-0 mt-4 mb-3"}>
           <p className={"font-medium flex gap-3 items-center text-base"}>
             <RefreshCcw size={16} />
-            {translate("integrations.edrSyncWindowTitle", { name: "SentinelOne" })}
+            {translate("integrations.edrSyncWindowTitle", {
+              name: "SentinelOne",
+            })}
           </p>
           <div className={"mt-2 flex flex-row gap-3"}>
             <FullTooltip
@@ -488,7 +516,9 @@ export function SetupContent({ onSuccess, account }: Readonly<ModalProps>) {
             {translate("integrations.edrEstimatedSetupTime")}
             <span className={"font-medium"}>
               {" "}
-              {translate("integrations.edrSetupDuration", { duration: "10-20" })}
+              {translate("integrations.edrSetupDuration", {
+                duration: "10-20",
+              })}
             </span>
           </div>
         </div>

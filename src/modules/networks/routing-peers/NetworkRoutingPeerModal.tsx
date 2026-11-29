@@ -379,7 +379,7 @@ export function RoutingPeerModalContent({
               <div>
                 <Label>{translate("networks.metric")}</Label>
                 <HelpText className={"max-w-[200px]"}>
-                  A lower metric indicates higher priority routing peers.
+                  {translate("routes.lowerMetricHelp")}
                 </HelpText>
               </div>
 
@@ -407,7 +407,7 @@ export function RoutingPeerModalContent({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {translate("common.learnMoreAbout")}
             <InlineLink
               href={"https://docs.netbird.io/how-to/networks#routing-peers"}
               target={"_blank"}
@@ -421,7 +421,9 @@ export function RoutingPeerModalContent({
           {tab == "router" && (
             <>
               <ModalClose asChild={true}>
-                <Button variant={"secondary"}>{translate("common.cancel")}</Button>
+                <Button variant={"secondary"}>
+                  {translate("common.cancel")}
+                </Button>
               </ModalClose>
               <Button
                 variant={"primary"}

@@ -29,9 +29,9 @@ export const HorizontalUsersStack = ({
   let usersToDisplay = orderBy(users?.slice(0, max) || [], ["name"]);
 
   const userCountText = useMemo(() => {
-    if (isAllGroup) return "All Users";
-    return `${users?.length || 0} User(s)`;
-  }, [users, isAllGroup]);
+    if (isAllGroup) return t("activity.allUsers");
+    return t("users.userCount", { count: users?.length || 0 });
+  }, [users, isAllGroup, t]);
 
   return (
     <FullTooltip

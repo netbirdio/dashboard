@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useIronRDPInputHandler } from "./useIronRDPInputHandler";
 import {
   CertificatePromptInfo,
@@ -45,6 +46,11 @@ export enum RDPStatus {
 export const RDP_DOCS_LINK = "https://docs.netbird.io/how-to/browser-client";
 
 export const useRemoteDesktop = (client: any) => {
+  const t = useTranslations();
+  const translateRef = useRef(t);
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
   const [status, setStatus] = useState(RDPStatus.DISCONNECTED);
   const [config, setConfig] = useState<RDPConfig | null>(null);
   const [error, setError] = useState("");
@@ -178,11 +184,15 @@ export const useRemoteDesktop = (client: any) => {
 
       try {
         if (!canvasRef.current) {
-          throw new Error("Canvas not available for RDP rendering");
+          throw new Error(
+            translateRef.current("remoteAccess.rdpCanvasUnavailable"),
+          );
         }
 
         if (!client?.ironRDPBridge || !client?.initializeIronRDP) {
-          throw new Error("IronRDP components not available from client");
+          throw new Error(
+            translateRef.current("remoteAccess.ironRdpComponentsUnavailable"),
+          );
         }
 
         const canvas = canvasRef.current;
@@ -197,7 +207,9 @@ export const useRemoteDesktop = (client: any) => {
 
         const initialized = await client.initializeIronRDP();
         if (!initialized) {
-          throw new Error("Failed to initialize IronRDP");
+          throw new Error(
+            translateRef.current("remoteAccess.ironRdpInitFailed"),
+          );
         }
 
         const removeCertificateHandler = setupCertificateHandler(
@@ -251,7 +263,7 @@ export const useRemoteDesktop = (client: any) => {
           const errorMessage =
             err instanceof Error && err.message
               ? err.message
-              : "RDP connection failed";
+              : translateRef.current("remoteAccess.rdpConnectionFailed");
           setError(errorMessage);
           resetState();
           throw Error(errorMessage);
@@ -260,7 +272,9 @@ export const useRemoteDesktop = (client: any) => {
         }
       } catch (err) {
         const errorMessage =
-          err instanceof Error ? err.message : "RDP connection failed";
+          err instanceof Error
+            ? err.message
+            : translateRef.current("remoteAccess.rdpConnectionFailed");
         setError(errorMessage);
         resetState();
         throw Error(errorMessage);

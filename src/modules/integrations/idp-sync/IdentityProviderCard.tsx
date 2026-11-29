@@ -60,7 +60,7 @@ export const IdentityProviderCard = () => {
         enabled && idpLogo ? (
           <Image
             src={idpLogo as StaticImageData}
-            alt={"Identity Provider"}
+            alt={t("integrations.idpIdentityProvider")}
             className={"rounded-[4px]"}
           />
         ) : (

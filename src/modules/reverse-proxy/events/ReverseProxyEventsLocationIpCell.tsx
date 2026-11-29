@@ -39,7 +39,7 @@ export const ReverseProxyEventsLocationIpCell = ({ event }: Props) => {
       interactive={true}
       delayDuration={250}
       skipDelayDuration={100}
-      disabled={!region || region === "Unknown"}
+      disabled={!region || region === t("common.unknown")}
       contentClassName={"p-0"}
       content={
         <div

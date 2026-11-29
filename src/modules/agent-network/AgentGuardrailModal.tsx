@@ -167,11 +167,15 @@ export default function AgentGuardrailModal({
               </div>
               <div>
                 <Label>{t("agentNetwork.policyDescriptionLabel")}</Label>
-                <HelpText>{tr("agentNetwork.guardrailDescriptionHelp")}</HelpText>
+                <HelpText>
+                  {tr("agentNetwork.guardrailDescriptionHelp")}
+                </HelpText>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={tr("agentNetwork.guardrailDescriptionPlaceholder")}
+                  placeholder={tr(
+                    "agentNetwork.guardrailDescriptionPlaceholder",
+                  )}
                   rows={3}
                 />
               </div>
@@ -423,7 +427,7 @@ function ModelAllowlistContent({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {translate("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/agent-network/policies/guardrails#model-allowlist"
@@ -497,7 +501,7 @@ function PromptCaptureContent({ onConfirm }: { onConfirm: () => void }) {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/agent-network/policies/guardrails#prompt-capture"

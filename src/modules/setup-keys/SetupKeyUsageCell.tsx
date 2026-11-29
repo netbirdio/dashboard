@@ -13,13 +13,19 @@ export default function SetupKeyUsageCell({ current, limit, reusable }: Props) {
     <div className={"flex items-center text-[13px] text-nb-gray-300 gap-2"}>
       <IconRepeat size={14} className={"text-green-400"} />
       <span>
-        <span className={"font-medium text-nb-gray-200"}> {current} </span> of{" "}
-        {limit == 0 ? <>{t("setupKeys.unlimited")}</> : limit}{" " + t("common.peers")}
+        {t.rich("setupKeys.usageCount", {
+          current,
+          limit: limit === 0 ? t("setupKeys.unlimited") : limit,
+          count: (chunks) => (
+            <span className={"font-medium text-nb-gray-200"}>{chunks}</span>
+          ),
+        })}
       </span>
     </div>
   ) : (
     <div className={"flex items-center text-[13px] text-nb-gray-300 gap-2"}>
-      <Repeat1 size={14} />{" " + t("setupKeys.oneOff")}
+      <Repeat1 size={14} />
+      {" " + t("setupKeys.oneOff")}
     </div>
   );
 }

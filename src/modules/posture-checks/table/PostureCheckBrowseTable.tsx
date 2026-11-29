@@ -71,7 +71,9 @@ export default function PostureCheckBrowseTable({ onAdd }: Readonly<Props>) {
                 }
                 disabled={table.getSelectedRowModel().rows.length <= 0}
               >
-                Add Posture Checks ({table.getSelectedRowModel().rows.length})
+                {t("postureChecks.addSelectedCount", {
+                  count: table.getSelectedRowModel().rows.length,
+                })}
               </Button>
             )}
           </>

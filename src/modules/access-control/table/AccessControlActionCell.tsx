@@ -24,8 +24,12 @@ export default function AccessControlActionCell({ policy }: Readonly<Props>) {
   const t = useTranslations();
   const { confirm } = useDialog();
   const { permission } = usePermissions();
-  const { deletePolicy, updatePolicy, serializeRules, openDuplicatePolicyModal } =
-    usePolicies();
+  const {
+    deletePolicy,
+    updatePolicy,
+    serializeRules,
+    openDuplicatePolicyModal,
+  } = usePolicies();
   const [open, setOpen] = useState(false);
 
   const canCreate = permission.policies.create;
@@ -36,7 +40,10 @@ export default function AccessControlActionCell({ policy }: Readonly<Props>) {
     const nextEnabled = !policy.enabled;
     updatePolicy(
       policy,
-      { enabled: nextEnabled, rules: serializeRules(policy.rules, nextEnabled) },
+      {
+        enabled: nextEnabled,
+        rules: serializeRules(policy.rules, nextEnabled),
+      },
       () => {
         mutate("/policies");
       },
@@ -49,8 +56,7 @@ export default function AccessControlActionCell({ policy }: Readonly<Props>) {
   const handleDelete = async () => {
     const choice = await confirm({
       title: t("accessControl.deleteNamedTitle", { name: policy.name }),
-      description:
-        t("accessControl.confirmDeleteDescription"),
+      description: t("accessControl.confirmDeleteDescription"),
       confirmText: t("common.delete"),
       cancelText: t("common.cancel"),
       type: "danger",
@@ -89,7 +95,7 @@ export default function AccessControlActionCell({ policy }: Readonly<Props>) {
           >
             <div className={"flex gap-3 items-center"}>
               <Copy size={14} className={"shrink-0"} />
-              Duplicate
+              {t("common.duplicate")}
             </div>
           </DropdownMenuItem>
           <DropdownMenuItem

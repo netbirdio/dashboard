@@ -45,7 +45,7 @@ export default function AgentAccessLogExpandedRow({
   const hasPrompt = Boolean(entry.prompt);
   const hasCompletion = Boolean(entry.completion);
   const hasBody = hasPrompt || hasCompletion;
-  const denyReason = formatDenyReason(entry.denyReason);
+  const denyReason = formatDenyReason(entry.denyReason, tr);
   const isFailed = entry.status >= 400;
   const errorSource = isFailed ? entry.errorSource : undefined;
   const errorDetail = isFailed ? entry.errorDetail : undefined;
@@ -135,9 +135,9 @@ export default function AgentAccessLogExpandedRow({
         <Section heading={tr("agentNetwork.errorSource")}>
           <div className={"flex items-center gap-2 text-xs text-nb-gray-300"}>
             <Badge variant={"red"} size={"xs"} className={"shrink-0"}>
-              {ERROR_SOURCE_INFO[errorSource].label}
+              {tr(ERROR_SOURCE_INFO[errorSource].label)}
             </Badge>
-            {ERROR_SOURCE_INFO[errorSource].description}
+            {tr(ERROR_SOURCE_INFO[errorSource].description)}
           </div>
         </Section>
       )}

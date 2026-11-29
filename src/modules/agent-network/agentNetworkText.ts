@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import type { MessageId } from "@/i18n/translate";
 
@@ -11,13 +11,19 @@ type RichValues = Record<
 export function useAgentNetworkText() {
   const translate = useTranslations();
 
-  const tr = (id: MessageId | (string & {}), values?: Values) =>
-    values
-      ? translate(id as MessageId, values as never)
-      : translate(id as MessageId);
+  const tr = useCallback(
+    (id: MessageId | (string & {}), values?: Values) =>
+      values
+        ? translate(id as MessageId, values as never)
+        : translate(id as MessageId),
+    [translate],
+  );
 
-  const rich = (id: MessageId | (string & {}), values: RichValues) =>
-    translate.rich(id as MessageId, values as never);
+  const rich = useCallback(
+    (id: MessageId | (string & {}), values: RichValues) =>
+      translate.rich(id as MessageId, values as never),
+    [translate],
+  );
 
   return { tr, rich };
 }

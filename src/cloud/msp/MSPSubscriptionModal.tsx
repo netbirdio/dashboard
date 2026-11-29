@@ -6,8 +6,8 @@ import { CreditCardIcon } from "lucide-react";
 import * as React from "react";
 import { useTenantPlan } from "@/cloud/msp/hooks/useTenantPlan";
 import { Tenant } from "@/cloud/msp/interfaces/Tenant";
-import { PlanCard, PlanLoadingSkeleton } from "@/modules/billing/PlanCard";
 import { useTranslations } from "@/i18n/LocaleProvider";
+import { PlanCard, PlanLoadingSkeleton } from "@/modules/billing/PlanCard";
 
 type Props = {
   open: boolean;
@@ -54,7 +54,7 @@ const MSPSubscriptionModalContent = ({
     >
       <ModalHeader
         icon={<CreditCardIcon size={18} />}
-        title={`NetBird Plan for ${tenant.name}`}
+        title={t("billing.netbirdPlanFor", { name: tenant.name })}
         description={t("msp.selectThePlanThatBestFitsYourTenantSNeeds")}
         color={"netbird"}
       />

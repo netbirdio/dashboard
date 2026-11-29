@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, userEvent } from "storybook/test";
 import UsagePage from "@/app/(dashboard)/agent-network/usage/page";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import { MOCK_ERROR_ACCESS_LOGS } from "@/modules/agent-network/data/mockData";
 import { currentUser, USER } from "@/storybook/fixtures";
@@ -156,5 +157,32 @@ export const SelfScopedPolicyBlockExpanded: Story = {
     await expect(section?.textContent).toContain("anpol-contractors");
     await expect(section?.querySelector("a")).toBeNull();
     await expect(document.body.textContent).not.toContain("Error detail");
+  },
+};
+
+export const PolicyBlockInChinese: Story = {
+  parameters: errorLogs,
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async () => {
+    await errorLogsLoaded();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interface language" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "简体中文" }),
+    );
+    await click(
+      (await findText(/^已超出预算限额$/)).closest("tr")?.querySelector("td"),
+    );
+    await expect(
+      await findText("NetBird 策略、限额、防护规则或路由规则拒绝了此请求。"),
+    ).toBeVisible();
+    await settle(500);
   },
 };

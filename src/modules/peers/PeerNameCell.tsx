@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useMemo } from "react";
 import { useLoggedInUser, useUsers } from "@/contexts/UsersProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Peer } from "@/interfaces/Peer";
 import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 import { ExitNodePeerIndicator } from "@/modules/exit-node/ExitNodePeerIndicator";
@@ -20,6 +21,7 @@ export default function PeerNameCell({
   linkToPeer = true,
   fluid = false,
 }: Props) {
+  const t = useTranslations();
   const { users } = useUsers();
   const router = useRouter();
   const { isOwnerOrAdmin } = useLoggedInUser();
@@ -42,7 +44,7 @@ export default function PeerNameCell({
             "hover:text-nb-gray-100 dark:hover:text-neutral-100 hover:bg-nb-gray-900/60 cursor-pointer",
         )}
         data-testid="peer-name-cell"
-        aria-label={`View details of peer ${peer.name}`}
+        aria-label={t("peers.viewDetailsAria", { name: peer.name })}
         onClick={(e) => {
           if (!linkToPeer) return;
           e.preventDefault();
@@ -66,7 +68,7 @@ export default function PeerNameCell({
         >
           <div className={"text-nb-gray-400 font-light truncate"}>
             {displayUserEmailOrName ||
-              (displayUserId && `user: ${displayUserId}`)}
+              (displayUserId && t("peers.userIdLabel", { id: displayUserId }))}
           </div>
         </ActiveInactiveRow>
         {isOwnerOrAdmin && (!fluid || issueIcon) && (

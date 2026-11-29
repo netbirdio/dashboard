@@ -52,8 +52,8 @@ import { useGroups } from "@/contexts/GroupsProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useTranslations } from "@/i18n/LocaleProvider";
-import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import { Group } from "@/interfaces/Group";
+import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import { duplicateAgentPolicy } from "@/modules/agent-network/agentPolicyDuplicate";
 import AgentPolicyModal from "@/modules/agent-network/AgentPolicyModal";
 import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
@@ -212,7 +212,9 @@ function ModelsCell({
       <FullTooltip
         content={
           <div className={"text-xs space-y-0.5"}>
-            <div className={"font-semibold"}>{tr("agentNetwork.modelAllowlist")}</div>
+            <div className={"font-semibold"}>
+              {tr("agentNetwork.modelAllowlist")}
+            </div>
             {listed.map((model) => (
               <div key={model}>· {model}</div>
             ))}
@@ -227,7 +229,8 @@ function ModelsCell({
           useHover={true}
           className={"px-3 gap-2 whitespace-nowrap"}
         >
-          {models.length}{" " + t("common.models")}
+          {models.length}
+          {" " + t("common.models")}
         </Badge>
       </FullTooltip>
     </div>
@@ -270,19 +273,24 @@ function LimitsCell({
         <FullTooltip
           content={
             <div className={"text-xs space-y-0.5"}>
-              <div className={"font-semibold"}>{tr("agentNetwork.tokenLimit")}</div>
+              <div className={"font-semibold"}>
+                {tr("agentNetwork.tokenLimit")}
+              </div>
               <div>
-                · {tr("agentNetwork.groupCapValue", {
+                ·{" "}
+                {tr("agentNetwork.groupCapValue", {
                   value: capDisplay(tl.groupCap, false),
                 })}
               </div>
               <div>
-                · {tr("agentNetwork.individualCapValue", {
+                ·{" "}
+                {tr("agentNetwork.individualCapValue", {
                   value: capDisplay(tl.userCap, false),
                 })}
               </div>
               <div>
-                · {tr("agentNetwork.resetsEvery", {
+                ·{" "}
+                {tr("agentNetwork.resetsEvery", {
                   window: formatLimitWindow(tl.windowSeconds, tr),
                 })}
               </div>
@@ -299,19 +307,24 @@ function LimitsCell({
         <FullTooltip
           content={
             <div className={"text-xs space-y-0.5"}>
-              <div className={"font-semibold"}>{tr("agentNetwork.budgetLimit")}</div>
+              <div className={"font-semibold"}>
+                {tr("agentNetwork.budgetLimit")}
+              </div>
               <div>
-                · {tr("agentNetwork.groupCapValue", {
+                ·{" "}
+                {tr("agentNetwork.groupCapValue", {
                   value: capDisplay(bl.groupCapUsd, true),
                 })}
               </div>
               <div>
-                · {tr("agentNetwork.individualCapValue", {
+                ·{" "}
+                {tr("agentNetwork.individualCapValue", {
                   value: capDisplay(bl.userCapUsd, true),
                 })}
               </div>
               <div>
-                · {tr("agentNetwork.resetsEvery", {
+                ·{" "}
+                {tr("agentNetwork.resetsEvery", {
                   window: formatLimitWindow(bl.windowSeconds, tr),
                 })}
               </div>
@@ -364,7 +377,7 @@ function formatLimitWindow(
   const days = Math.floor(seconds / 86_400);
   const remHours = Math.round((seconds % 86_400) / 3600);
   if (remHours === 0) return tr("agentNetwork.dayCount", { count: days });
-  return `${days}d ${remHours}h`;
+  return tr("agentNetwork.daysAndHours", { days, hours: remHours });
 }
 
 function ActionsCell({
@@ -386,8 +399,7 @@ function ActionsCell({
   const onDelete = async () => {
     const ok = await confirm({
       title: tr("agentNetwork.deleteNamed", { name: policy.name }),
-      description:
-        t("agentNetwork.deletePolicyDesc"),
+      description: t("agentNetwork.deletePolicyDesc"),
       confirmText: t("common.delete"),
       cancelText: t("common.cancel"),
       type: "danger",
@@ -569,7 +581,9 @@ export default function AgentPoliciesTable({ headingTarget }: Readonly<Props>) {
       accessorFn: (p) => p.destinationProviderIds.length,
       sortingFn: "basic",
       header: ({ column }) => (
-        <DataTableHeader column={column}>{t("common.provider")}</DataTableHeader>
+        <DataTableHeader column={column}>
+          {t("common.provider")}
+        </DataTableHeader>
       ),
       cell: ({ row }) => <ProviderCell policy={row.original} />,
     },
@@ -605,7 +619,9 @@ export default function AgentPoliciesTable({ headingTarget }: Readonly<Props>) {
         (p.limits.budgetLimit.enabled ? 1 : 0),
       sortingFn: "basic",
       header: ({ column }) => (
-        <DataTableHeader column={column}>{tr("agentNetwork.limits")}</DataTableHeader>
+        <DataTableHeader column={column}>
+          {tr("agentNetwork.limits")}
+        </DataTableHeader>
       ),
       cell: ({ row }) => (
         <LimitsCell

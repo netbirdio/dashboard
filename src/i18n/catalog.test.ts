@@ -3,6 +3,8 @@ import {
   parse,
   TYPE,
 } from "@formatjs/icu-messageformat-parser";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import type { AbstractIntlMessages } from "use-intl/core";
 import { describe, expect, it } from "vitest";
 import { defaultLocale, isLocale, localeIds, locales } from "./locales";
@@ -42,9 +44,118 @@ function signature(message: string) {
   return Array.from(argumentsAndTags).sort();
 }
 
+// JSON.parse silently overwrites duplicate properties, so inspect the source too.
+function validateCatalogJson(raw: string) {
+  const parsed: unknown = JSON.parse(raw);
+  function validateValues(value: unknown): void {
+    if (typeof value === "string") return;
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw new Error("Catalog values must be strings or message objects");
+    Object.values(value).forEach(validateValues);
+  }
+  validateValues(parsed);
+  const source = ts.parseJsonText("catalog.json", raw);
+  function visit(node: ts.Node) {
+    if (ts.isObjectLiteralExpression(node)) {
+      const keys = new Set<string>();
+      for (const property of node.properties) {
+        if (
+          !ts.isPropertyAssignment(property) ||
+          !ts.isStringLiteral(property.name)
+        )
+          continue;
+        const key = property.name.text;
+        if (keys.has(key)) throw new Error(`Duplicate catalog key: ${key}`);
+        keys.add(key);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+}
+
+// Product names and literal labels from third-party consoles stay verbatim.
+const untranslatedNames = new Set([
+  "agentNetwork.anthropicSdk",
+  "agentNetwork.claudeCode",
+  "agentNetwork.codex",
+  "agentNetwork.kimiCli",
+  "agentNetwork.openaiSdk",
+  "agentNetwork.shell",
+  "agentNetwork.tokens",
+  "dns.cloudflareDns",
+  "dns.googleDns",
+  "dns.quad9Dns",
+  "integrations.edrAzureActiveDirectory",
+  "integrations.idpAzureActiveDirectory",
+  "integrations.idpEntraId",
+  "integrations.idpEntraIdApi",
+  "integrations.idpEntraScimName",
+  "integrations.idpGoogleGroupsLabel",
+  "integrations.idpGoogleRead",
+  "integrations.idpGoogleReadOnlyRole",
+  "integrations.idpGoogleUsersLabel",
+  "integrations.idpGoogleWorkspace",
+  "integrations.idpJumpcloud",
+  "integrations.idpOkta",
+  "mfa.netBirdMFA",
+  "notifications.webhookURL",
+  "onboarding.newProxy",
+  "onboarding.notPrivate",
+  "onboarding.privateCluster",
+  "peers.netbirdIp",
+  "peers.netbirdIpv6",
+  "webhooks.httpsApiExampleComWebhook",
+]);
+
+function literalText(message: string): string {
+  function visit(elements: MessageFormatElement[]): string {
+    return elements
+      .map((element) => {
+        if (element.type === TYPE.literal) return element.value;
+        if (element.type === TYPE.tag) return visit(element.children);
+        if (element.type === TYPE.select || element.type === TYPE.plural)
+          return Object.values(element.options)
+            .map((option) => visit(option.value))
+            .join(" ");
+        return "";
+      })
+      .join("");
+  }
+  return visit(parse(message));
+}
+
 const sourceMessages = new Map(flatten(locales[defaultLocale].messages));
 
 describe("Dashboard catalogs", () => {
+  it("loads valid source JSON without duplicate keys or non-message values", () => {
+    for (const locale of localeIds) {
+      const raw = readFileSync(`src/i18n/messages/${locale}.json`, "utf8");
+      expect(() => validateCatalogJson(raw), locale).not.toThrow();
+    }
+  });
+
+  it("rejects duplicate keys even when JSON escapes spell the same property", () => {
+    expect(() =>
+      validateCatalogJson('{"common":{"ok":"OK","ok":"Again"}}'),
+    ).toThrow("Duplicate catalog key");
+    expect(() =>
+      validateCatalogJson(String.raw`{"common":{"ok":"OK","\u006fk":"Again"}}`),
+    ).toThrow("Duplicate catalog key");
+    expect(() => validateCatalogJson('{"common":{"ok":true}}')).toThrow(
+      "Catalog values",
+    );
+    expect(() => validateCatalogJson('{"common":')).toThrow();
+  });
+
+  it("keeps Chinese messages translated except documented product and external field names", () => {
+    for (const [key, message] of flatten(locales["zh-Hans"].messages)) {
+      const prose = literalText(message);
+      if (/[a-zA-Z]{3}/.test(prose) && !/\p{Script=Han}/u.test(prose))
+        expect(untranslatedNames.has(key), `${key}: ${message}`).toBe(true);
+    }
+  });
+
   it("registers canonical locale IDs with safe lookup", () => {
     expect(Intl.getCanonicalLocales(localeIds)).toEqual(localeIds);
     expect(isLocale("zh-Hans")).toBe(true);
@@ -74,6 +185,16 @@ describe("Dashboard catalogs", () => {
         );
       }
     }
+  });
+
+  it("detects missing variables and rich tags while allowing Chinese plural simplification", () => {
+    expect(signature("{count, plural, one {# peer} other {# peers}}")).toEqual(
+      signature("{count} 个节点"),
+    );
+    expect(signature("<link>Open {name}</link>")).not.toEqual(
+      signature("打开 {name}"),
+    );
+    expect(signature("{name} {count}")).not.toEqual(signature("{name}"));
   });
 
   it("falls back to English per message for a partial locale", () => {

@@ -190,10 +190,9 @@ export function DataTableFilter<TData>({
         <Button variant={"secondary"} disabled={disabled}>
           <FilterIcon size={15} className={"shrink-0"} />
           <span>
-            <span className={"text-nb-gray-100 dark:text-white"}>
-              {activeFiltersCount > 0 && activeFiltersCount}
-            </span>
-            {activeFiltersCount > 0 ? ` Filter(s)` : t("common.filter")}
+            {activeFiltersCount > 0
+              ? t("tables.selectedFilters", { count: activeFiltersCount })
+              : t("common.filter")}
           </span>
         </Button>
       </PopoverTrigger>

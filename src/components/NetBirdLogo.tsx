@@ -4,6 +4,7 @@ import * as React from "react";
 import NetBirdLogoMark from "@/assets/netbird.svg";
 import NetBirdLogoFull from "@/assets/netbird-full.svg";
 import NetBirdLogoFullLight from "@/assets/netbird-full-light.svg";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   size?: "default" | "large";
@@ -22,6 +23,7 @@ const sizes = {
 };
 
 export const NetBirdLogo = ({ size = "default", mobile = true }: Props) => {
+  const t = useTranslations();
   return (
     <>
       {/* Full wordmark — hidden on mobile screens when `mobile` is set.
@@ -31,13 +33,13 @@ export const NetBirdLogo = ({ size = "default", mobile = true }: Props) => {
         <Image
           src={NetBirdLogoFullLight}
           height={sizes[size].desktop}
-          alt={"NetBird Logo"}
+          alt={t("components.netbirdLogoAria")}
           className={"block dark:hidden"}
         />
         <Image
           src={NetBirdLogoFull}
           height={sizes[size].desktop}
-          alt={"NetBird Logo"}
+          alt={t("components.netbirdLogoAria")}
           className={"hidden dark:block"}
         />
       </span>
@@ -45,7 +47,7 @@ export const NetBirdLogo = ({ size = "default", mobile = true }: Props) => {
         <Image
           src={NetBirdLogoMark}
           width={sizes[size].mobile}
-          alt={"NetBird Logo"}
+          alt={t("components.netbirdLogoAria")}
           className={cn("md:hidden ml-4")}
         />
       )}

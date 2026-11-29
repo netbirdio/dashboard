@@ -15,13 +15,16 @@ import {
   getICMPv6CodeDescription,
   getICMPv6TypeName,
 } from "@/cloud/traffic-events/interfaces/TrafficEventICMPv6";
+import { localizeICMPLabel } from "@/cloud/traffic-events/utils/icmp-labels";
 import { parseAddressPort } from "@/cloud/traffic-events/utils/parseAddress";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   event: TrafficEvent;
 };
 
 export const TrafficEventsPortCell = ({ event }: Props) => {
+  const t = useTranslations();
   const { port: destinationPort } = parseAddressPort(
     event?.destination.address,
   );
@@ -29,12 +32,18 @@ export const TrafficEventsPortCell = ({ event }: Props) => {
   const isICMPv4 = event.protocol === 1;
   const isICMPv6 = event.protocol === 58;
   const isICMP = isICMPv4 || isICMPv6;
-  const ICMPType = isICMPv6
-    ? getICMPv6TypeName(event.icmp.type)
-    : getICMPTypeName(event.icmp.type);
-  const ICMPCode = isICMPv6
-    ? getICMPv6CodeDescription(event.icmp.type, event.icmp.code)
-    : getICMPCodeDescription(event.icmp.type, event.icmp.code);
+  const ICMPType = localizeICMPLabel(
+    isICMPv6
+      ? getICMPv6TypeName(event.icmp.type)
+      : getICMPTypeName(event.icmp.type),
+    t,
+  );
+  const ICMPCode = localizeICMPLabel(
+    isICMPv6
+      ? getICMPv6CodeDescription(event.icmp.type, event.icmp.code)
+      : getICMPCodeDescription(event.icmp.type, event.icmp.code),
+    t,
+  );
   const protocolName = getTrafficEventProtocol(event.protocol);
 
   return (
@@ -71,12 +80,12 @@ export const TrafficEventsPortCell = ({ event }: Props) => {
             >
               <ListItem
                 icon={<TagIcon size={14} />}
-                label={`Type ${event.icmp.type}`}
+                label={t("trafficEvents.icmpType", { value: event.icmp.type })}
                 value={ICMPType}
               />
               <ListItem
                 icon={<HashIcon size={14} />}
-                label={`Code ${event.icmp.code}`}
+                label={t("trafficEvents.icmpCode", { value: event.icmp.code })}
                 value={ICMPCode}
               />
             </div>

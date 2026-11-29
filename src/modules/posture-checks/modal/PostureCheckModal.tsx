@@ -79,7 +79,9 @@ export default function PostureCheckModal({
           <ModalHeader
             icon={<ShieldCheck size={19} />}
             title={
-              postureCheck ? t("postureChecks.updatePostureCheck") : t("postureChecks.createPostureCheck")
+              postureCheck
+                ? t("postureChecks.updatePostureCheck")
+                : t("postureChecks.createPostureCheck")
             }
             description={t("postureChecks.usePostureChecks")}
             color={"netbird"}
@@ -186,9 +188,7 @@ export default function PostureCheckModal({
               <div className={"flex flex-col gap-6"}>
                 <div>
                   <Label>{t("postureChecks.postureCheckName")}</Label>
-                  <HelpText>
-                    {t("postureChecks.postureCheckNameHelp")}
-                  </HelpText>
+                  <HelpText>{t("postureChecks.postureCheckNameHelp")}</HelpText>
                   <Input
                     autoFocus={true}
                     tabIndex={0}
@@ -199,7 +199,7 @@ export default function PostureCheckModal({
                         payload: e.target.value,
                       })
                     }
-                    placeholder={"e.g., NetBird Version > 0.25.0"}
+                    placeholder={t("postureChecks.namePlaceholder")}
                     disabled={
                       !permission.policies.create || !permission.policies.update
                     }
@@ -218,7 +218,9 @@ export default function PostureCheckModal({
                         payload: e.target.value,
                       })
                     }
-                    placeholder={t("postureChecks.postureCheckDescriptionPlaceholder")}
+                    placeholder={t(
+                      "postureChecks.postureCheckDescriptionPlaceholder",
+                    )}
                     rows={3}
                     disabled={
                       !permission.policies.create || !permission.policies.update
@@ -232,7 +234,7 @@ export default function PostureCheckModal({
           <ModalFooter className={"items-center"}>
             <div className={"w-full"}>
               <Paragraph className={"text-sm mt-auto"}>
-                Learn more about
+                {t("common.learnMoreAbout")}
                 <InlineLink
                   href={"https://docs.netbird.io/how-to/manage-posture-checks"}
                   target={"_blank"}
@@ -284,7 +286,9 @@ export default function PostureCheckModal({
                       }
                     }}
                   >
-                    {postureCheck ? t("common.saveChanges") : t("postureChecks.createPostureCheck")}
+                    {postureCheck
+                      ? t("common.saveChanges")
+                      : t("postureChecks.createPostureCheck")}
                   </Button>
                 )}
               </>

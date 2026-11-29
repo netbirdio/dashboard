@@ -82,13 +82,13 @@ export const MSPDomainVerificationModal = ({
             <Card.List>
               <Card.ListItem
                 copy
-                copyText={"TXT Host"}
+                copyText={translate("msp.txtHost")}
                 label={translate("common.host")}
                 value={domain}
               />
               <Card.ListItem
                 copy
-                copyText={"TXT Value"}
+                copyText={translate("msp.txtValue")}
                 label={translate("msp.headerValue")}
                 value={`nb-verification=${token}`}
               />

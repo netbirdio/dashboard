@@ -1,13 +1,15 @@
 import { ClockIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { DNSRecord } from "@/interfaces/DNS";
-import { getTTLLabel } from "@/modules/dns/zones/DNSRecordModal";
+import { getTTLLabel } from "@/modules/dns/zones/ttl";
 
 type Props = {
   record: DNSRecord;
 };
 
 export const DNSRecordTimeToLiveCell = ({ record }: Props) => {
+  const t = useTranslations();
   return (
     <div
       className={
@@ -15,7 +17,7 @@ export const DNSRecordTimeToLiveCell = ({ record }: Props) => {
       }
     >
       <ClockIcon size={14} />
-      {getTTLLabel(record.ttl)}
+      {getTTLLabel(record.ttl, t)}
     </div>
   );
 };

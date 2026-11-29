@@ -5,6 +5,7 @@ import { Modal, ModalContent, ModalFooter } from "@components/modal/Modal";
 import { notify } from "@components/Notification";
 import Steps from "@components/Steps";
 import { GradientFadedBackground } from "@components/ui/GradientFadedBackground";
+import { Lightbox } from "@components/ui/Lightbox";
 import { Mark } from "@components/ui/Mark";
 import { MinimalList } from "@components/ui/MinimalList";
 import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
@@ -21,25 +22,24 @@ import {
   Shield,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { useEmbeddedIdentityProviders } from "@/hooks/useEmbeddedIdentityProviders";
 import Skeleton from "react-loading-skeleton";
 import { useSWRConfig } from "swr";
 import integrationImage from "@/assets/integrations/generic-scim.png";
+import { useEmbeddedIdentityProviders } from "@/hooks/useEmbeddedIdentityProviders";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   IdentityProvider,
   ScimIntegration,
 } from "@/interfaces/IdentityProvider";
 import { EmbeddedIdentityProviderSelect } from "@/modules/integrations/idp-sync/EmbeddedIdentityProviderSelect";
-import { GenericSCIMProps } from "@/modules/integrations/idp-sync/generic-scim/GenericSCIM";
-import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
-import { useSSOConnections } from "@/modules/integrations/sso/useSSOConnections";
-import entraGetStarted from "@/modules/integrations/idp-sync/entra-scim/images/entra-provisioning-get-started.png";
-import entraStartProvisioning from "@/modules/integrations/idp-sync/entra-scim/images/entra-provisioning-started.png";
 import entraAssignUsers from "@/modules/integrations/idp-sync/entra-scim/images/entra-assign-users-groups.png";
 import entraEditExternalId from "@/modules/integrations/idp-sync/entra-scim/images/entra-edit-externalid.png";
 import entraGroupMapping from "@/modules/integrations/idp-sync/entra-scim/images/entra-group-attribute-mapping.png";
-import { Lightbox } from "@components/ui/Lightbox";
+import entraGetStarted from "@/modules/integrations/idp-sync/entra-scim/images/entra-provisioning-get-started.png";
+import entraStartProvisioning from "@/modules/integrations/idp-sync/entra-scim/images/entra-provisioning-started.png";
+import { GenericSCIMProps } from "@/modules/integrations/idp-sync/generic-scim/GenericSCIM";
+import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
+import { useSSOConnections } from "@/modules/integrations/sso/useSSOConnections";
 
 interface Props extends GenericSCIMProps {
   open: boolean;
@@ -359,7 +359,8 @@ export function SetupContent({
             </Steps.Step>
             <Steps.Step step={5} line={false}>
               <p className={"font-normal"}>
-                Click <Mark>{translate("common.create")}</Mark>
+                {translate("integrations.clickAction")}{" "}
+                <Mark>{translate("common.create")}</Mark>
               </p>
             </Steps.Step>
           </Steps>
@@ -390,8 +391,12 @@ export function SetupContent({
               <MinimalList
                 data={[
                   {
-                    label: translate("integrations.idpEntraAuthenticationMethod"),
-                    value: translate("integrations.idpEntraBearerAuthentication"),
+                    label: translate(
+                      "integrations.idpEntraAuthenticationMethod",
+                    ),
+                    value: translate(
+                      "integrations.idpEntraBearerAuthentication",
+                    ),
                     noCopy: true,
                   },
                   {
@@ -501,7 +506,7 @@ export function SetupContent({
                 <Mark>userName</Mark>
                 <Mark>active</Mark>
                 <Mark>displayName</Mark>
-                <Mark>emails[type eq "work"].value</Mark>
+                <Mark>{'emails[type eq "work"].value'}</Mark>
                 <Mark>name.givenName</Mark>
                 <Mark>name.familyName</Mark>
                 <Mark>externalId</Mark>
@@ -590,9 +595,7 @@ export function SetupContent({
               <p className={"font-normal"}>
                 {translate.rich("integrations.idpEntraFinishProvisioning", {
                   br: () => <br />,
-                  finish: () => (
-                    <Mark>{translate("common.finishSetup")}</Mark>
-                  ),
+                  finish: () => <Mark>{translate("common.finishSetup")}</Mark>,
                 })}
               </p>
             </Steps.Step>

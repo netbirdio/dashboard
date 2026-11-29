@@ -176,9 +176,7 @@ function Content({ onSuccess, groupedRoute, peer }: ModalProps) {
       <div className={"flex flex-col gap-6 px-8 py-6"}>
         <div>
           <Label>{t("routes.networkIdentifier")}</Label>
-          <HelpText>
-            {t("routes.routeSelectorHelp")}
-          </HelpText>
+          <HelpText>{t("routes.routeSelectorHelp")}</HelpText>
           <NetworkRouteSelector
             disabled={groupedRoute != undefined}
             value={routeNetwork}
@@ -187,9 +185,7 @@ function Content({ onSuccess, groupedRoute, peer }: ModalProps) {
         </div>
         <div>
           <Label>{t("routes.routingPeer")}</Label>
-          <HelpText>
-            {t("routes.assignSinglePeerRoute")}
-          </HelpText>
+          <HelpText>{t("routes.assignSinglePeerRoute")}</HelpText>
           <PeerSelector
             onChange={setRoutingPeer}
             value={routingPeer}
@@ -199,16 +195,12 @@ function Content({ onSuccess, groupedRoute, peer }: ModalProps) {
         </div>
         <div>
           <Label>{t("routes.colDistributionGroups")}</Label>
-          <HelpText>
-            {t("routes.advertiseRouteToGroups")}
-          </HelpText>
+          <HelpText>{t("routes.advertiseRouteToGroups")}</HelpText>
           <PeerGroupSelector onChange={setGroups} values={groups} />
         </div>
         <div>
           <Label>{t("routes.accessControlGroupsOptional")}</Label>
-          <HelpText>
-            {t("routes.accessControlGroupsHelpUpdate")}
-          </HelpText>
+          <HelpText>{t("routes.accessControlGroupsHelpUpdate")}</HelpText>
           <PeerGroupSelector
             onChange={setAccessControlGroups}
             values={accessControlGroups}
@@ -218,7 +210,7 @@ function Content({ onSuccess, groupedRoute, peer }: ModalProps) {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/how-to/routing-traffic-to-private-networks"

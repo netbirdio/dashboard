@@ -1,6 +1,6 @@
 "use client";
-
 import Badge from "@components/Badge";
+import ButtonGroup from "@components/ButtonGroup";
 import { DatePickerWithRange } from "@components/DatePickerWithRange";
 import FullTooltip from "@components/FullTooltip";
 import InlineLink from "@components/InlineLink";
@@ -17,14 +17,14 @@ import {
   GroupsPicker,
 } from "@components/table/filters/GroupsPicker";
 import {
+  formatTextChip,
+  TextInputPicker,
+} from "@components/table/filters/TextInputPicker";
+import {
   formatUsersChip,
   UserOption,
   UsersPicker,
 } from "@components/table/filters/UsersPicker";
-import {
-  formatTextChip,
-  TextInputPicker,
-} from "@components/table/filters/TextInputPicker";
 import {
   TableFilterChips,
   TableFilterDef,
@@ -32,10 +32,9 @@ import {
 } from "@components/table/TableFilters";
 import GetStartedTest from "@components/ui/GetStartedTest";
 import MultipleGroups from "@components/ui/MultipleGroups";
-import ButtonGroup from "@components/ButtonGroup";
+import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { getAvatarStyle } from "@utils/avatar";
 import { cn, formatDuration } from "@utils/helpers";
-import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import {
   ArrowDownIcon,
@@ -53,10 +52,19 @@ import { useGroups } from "@/contexts/GroupsProvider";
 import { usePeers } from "@/contexts/PeersProvider";
 import { useServerPagination } from "@/contexts/ServerPaginationProvider";
 import { useUsers } from "@/contexts/UsersProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import { defaultLocale } from "@/i18n/locales";
-import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
 import { Group } from "@/interfaces/Group";
+import { formatDateChip } from "@/modules/agent-network/AccessLogFilters";
+import {
+  accessLogFromAgentAPI,
+  accessLogSessionFromAgentAPI,
+  APIAgentNetworkAccessLog,
+  APIAgentNetworkAccessLogSession,
+} from "@/modules/agent-network/agentAccessLogApi";
+import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
+import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
 import {
   AIAccessLogEntry,
   AIAccessLogSession,
@@ -67,14 +75,6 @@ import {
   resolveBlockedBy,
   sessionReasonEntry,
 } from "@/modules/agent-network/data/mockData";
-import { formatDateChip } from "@/modules/agent-network/AccessLogFilters";
-import {
-  accessLogFromAgentAPI,
-  accessLogSessionFromAgentAPI,
-  APIAgentNetworkAccessLog,
-  APIAgentNetworkAccessLogSession,
-} from "@/modules/agent-network/agentAccessLogApi";
-import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
 
 // Self-scoped callers keep the non-identity filters: the server pins
 // user/group to the caller regardless, while the provider and model
@@ -85,14 +85,14 @@ const SELF_SCOPED_LOG_FILTER_IDS = new Set([
   "provider",
   "model",
 ]);
-import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
-import { useProviderCatalog } from "@/modules/agent-network/useProviderCatalog";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
+import { generateColorFromUser } from "@utils/helpers";
 import AgentAccessLogExpandedRow, {
   BlockedByLink,
 } from "@/modules/agent-network/AgentAccessLogExpandedRow";
+import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
+import { useProviderCatalog } from "@/modules/agent-network/useProviderCatalog";
 import EmptyRow from "@/modules/common-table-rows/EmptyRow";
-import TextWithTooltip from "@components/ui/TextWithTooltip";
-import { generateColorFromUser } from "@utils/helpers";
 
 type Props = {
   headingTarget?: HTMLHeadingElement | null;
@@ -119,6 +119,7 @@ export default function AgentAccessLogTable({
   onGroupedChange,
   selfScoped = false,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const { locale, t: translate } = useDashboardLocale();
   const { tr } = useAgentNetworkText();
   const { providers } = useAIProviders();
@@ -353,7 +354,7 @@ export default function AgentAccessLogTable({
         enableGlobalFilter: false,
       },
     ],
-    [providerDisplay, principalSearchById, selfScoped],
+    [providerDisplay, principalSearchById, selfScoped, tr, translate],
   );
 
   // Session-grouped columns. Filter ids (timestamp / user / group / provider /
@@ -509,7 +510,7 @@ export default function AgentAccessLogTable({
         enableGlobalFilter: false,
       },
     ],
-    [providerDisplay, principalSearchById, selfScoped],
+    [providerDisplay, principalSearchById, selfScoped, tr, translate],
   );
 
   const [sorting, setSorting] = useState<SortingState>([
@@ -552,7 +553,7 @@ export default function AgentAccessLogTable({
         // Backed by the real "timestamp" column so the shared filter adapter can
         // read/write its value; maps to the start_date/end_date query params.
         id: "timestamp",
-        label: "Date",
+        label: tr("common.date"),
         renderPicker: (p) => (
           <div className={"p-1"}>
             <DatePickerWithRange
@@ -575,11 +576,12 @@ export default function AgentAccessLogTable({
             />
           </div>
         ),
-        formatChip: (v) => formatDateChip(v as DateRange | undefined),
+        formatChip: (v) =>
+          formatDateChip(v as DateRange | undefined, translate, locale),
       },
       {
         id: "user",
-        label: "User",
+        label: tr("common.user"),
         renderPicker: (p) => (
           <UsersPicker
             value={p.value as string | undefined}
@@ -601,7 +603,7 @@ export default function AgentAccessLogTable({
       },
       {
         id: "group",
-        label: "Group",
+        label: tr("common.group"),
         renderPicker: (p) => (
           <GroupsPicker
             value={p.value as string[] | undefined}
@@ -620,7 +622,7 @@ export default function AgentAccessLogTable({
       },
       {
         id: "provider",
-        label: "Provider",
+        label: tr("common.provider"),
         renderPicker: (p) => (
           <CheckboxListPicker
             value={p.value as string[] | undefined}
@@ -641,7 +643,7 @@ export default function AgentAccessLogTable({
       },
       {
         id: "model",
-        label: "Model",
+        label: tr("common.model"),
         renderPicker: (p) => (
           <CheckboxListPicker
             value={p.value as string[] | undefined}
@@ -682,6 +684,8 @@ export default function AgentAccessLogTable({
       groupIdByName,
       setFilter,
       tr,
+      translate,
+      locale,
     ],
   );
 
@@ -768,7 +772,7 @@ export default function AgentAccessLogTable({
         )
       }
       searchPlaceholder={tr("agentNetwork.searchAccessLog")}
-      text={grouped ? "Sessions" : "Requests"}
+      text={grouped ? tr("agentNetwork.sessions") : tr("agentNetwork.requests")}
       uniqueKey={
         grouped
           ? "agent-network-access-log-sessions"
@@ -789,7 +793,7 @@ export default function AgentAccessLogTable({
           description={tr("agentNetwork.noAccessLogEntriesDesc")}
           learnMore={
             <>
-              Learn more about
+              {t("common.learnMoreAbout")}
               <InlineLink
                 href={"https://docs.netbird.io/agent-network"}
                 target={"_blank"}
@@ -858,7 +862,9 @@ function TimeCell({ timestamp }: { timestamp: string }) {
         </span>
         <span className={"text-nb-gray-400"}>
           {localized
-            ? new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(stamp)
+            ? new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(
+                stamp,
+              )
             : dayjs(timestamp).format("h:mm:ss A")}
         </span>
       </div>
@@ -880,7 +886,7 @@ function ReasonCell({
   const { tr } = useAgentNetworkText();
   const { policies, budgetRules } = useAIProviders();
 
-  const errorReason = formatErrorReason(entry);
+  const errorReason = formatErrorReason(entry, tr);
   if (errorReason) {
     const blocked = resolveBlockedBy(entry, policies, budgetRules);
     return (
@@ -898,7 +904,7 @@ function ReasonCell({
   if (entry.decision === "deny") {
     return (
       <span className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 text-left"}>
-        {formatDenyReason(entry.denyReason) || "-"}
+        {formatDenyReason(entry.denyReason, tr) || "-"}
       </span>
     );
   }
@@ -1121,7 +1127,7 @@ function resolveProviderDisplay(
     logoId: entry.providerId,
     name: unmappedVendor
       ? entry.providerVendor
-      : (catalogNameById.get(entry.providerId) ?? entry.providerVendor),
+      : catalogNameById.get(entry.providerId) ?? entry.providerVendor,
     resolved: false,
     hint: tr("agentNetwork.unconfiguredProviderHint"),
   };
@@ -1190,11 +1196,15 @@ function TokenBreakdown({ entry }: { entry: AIAccessLogEntry }) {
       </div>
       <div className={"flex items-center gap-2 whitespace-nowrap"}>
         <span className={"font-medium"}>{cacheRead.toLocaleString()}</span>
-        <span className={"text-nb-gray-400"}>{tr("agentNetwork.cacheRead")}</span>
+        <span className={"text-nb-gray-400"}>
+          {tr("agentNetwork.cacheRead")}
+        </span>
       </div>
       <div className={"flex items-center gap-2 whitespace-nowrap"}>
         <span className={"font-medium"}>{cacheWrite.toLocaleString()}</span>
-        <span className={"text-nb-gray-400"}>{tr("agentNetwork.cacheWrite")}</span>
+        <span className={"text-nb-gray-400"}>
+          {tr("agentNetwork.cacheWrite")}
+        </span>
       </div>
       <div
         className={
@@ -1300,8 +1310,14 @@ function CostBreakdown({
           {/* All four buckets, including zeros: a zero cache-read line is
               information (the request missed the cache), and a fixed set of
               rows keeps the hover comparable between requests. */}
-          <CostRow amount={inputCostUsd ?? 0} label={tr("agentNetwork.input")} />
-          <CostRow amount={outputCostUsd ?? 0} label={tr("agentNetwork.output")} />
+          <CostRow
+            amount={inputCostUsd ?? 0}
+            label={tr("agentNetwork.input")}
+          />
+          <CostRow
+            amount={outputCostUsd ?? 0}
+            label={tr("agentNetwork.output")}
+          />
           <CostRow amount={cacheRead} label={tr("agentNetwork.cacheRead")} />
           <CostRow amount={cacheWrite} label={tr("agentNetwork.cacheWrite")} />
         </>
@@ -1661,8 +1677,8 @@ function SessionEntriesRow({
                       "text-[11px] text-red-300 truncate max-w-[180px] shrink-0"
                     }
                   >
-                    {formatErrorReason(entry) ||
-                      formatDenyReason(entry.denyReason) ||
+                    {formatErrorReason(entry, tr) ||
+                      formatDenyReason(entry.denyReason, tr) ||
                       tr("common.failed")}
                   </span>
                 )}

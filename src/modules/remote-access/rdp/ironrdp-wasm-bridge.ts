@@ -1,3 +1,11 @@
+import { englishTranslations } from "@/i18n/translate";
+import {
+  formatRDCleanPathError,
+  getRDPErrorMessage,
+  IRON_ERROR_KIND_NAMES,
+  type RDPTranslator,
+} from "./rdp-errors";
+
 export interface IronRDPModule {
   SessionBuilder: new () => SessionBuilder;
   DesktopSize: new (width: number, height: number) => DesktopSize;
@@ -80,36 +88,14 @@ declare global {
 
 const IRON_RDP_PKG = "/ironrdp-pkg/ironrdp_web.js";
 
-// IronErrorKind values as exposed by the IronRDP wasm module's kind() method,
-// indexed by the enum's numeric value.
-const IRON_ERROR_KIND_NAMES = [
-  "General",
-  "WrongPassword",
-  "LogonFailure",
-  "AccessDenied",
-  "RDCleanPath",
-  "ProxyConnect",
-  "NegotiationFailure",
-] as const;
-
-// User-facing message per error kind. "General" is intentionally absent: it
-// carries no structured detail, so its reason is read from the backtrace.
-const IRON_ERROR_KIND_MESSAGES: Record<string, string> = {
-  WrongPassword: "Incorrect username or password.",
-  LogonFailure: "Login failed. Check your username and password.",
-  AccessDenied: "The remote host denied access.",
-  RDCleanPath: "Could not establish the RDP connection to the host.",
-  ProxyConnect: "Could not reach the remote host.",
-  NegotiationFailure:
-    "RDP negotiation failed. The host may not support the required security protocol.",
-};
-
 export class IronRDPWASMBridge {
   private ironrdp: IronRDPModule | null = null;
   private initialized = false;
   private sessions = new Map<string, RDPSession>();
   private lastClipboardContent = "";
   private clipboardEventListeners: (() => void)[] = [];
+
+  constructor(private readonly t: RDPTranslator = englishTranslations) {}
 
   // Expose clipboard sync method for input handler
   async initialize(): Promise<void> {
@@ -163,7 +149,7 @@ export class IronRDPWASMBridge {
       await this.initialize();
     }
     if (!this.ironrdp) {
-      throw new Error("IronRDP module not loaded");
+      throw new Error(this.t("remoteAccess.ironRdpModuleNotLoaded"));
     }
     const sessionId = `${hostname}:${port}_${Date.now()}`;
     try {
@@ -195,9 +181,7 @@ export class IronRDPWASMBridge {
       // resized in-session (Session.resize) instead of reconnecting. Gated to
       // hosts known to handle it (Windows); xrdp mishandles the reactivation.
       if (enableDisplayControl && this.ironrdp.Extension) {
-        builder.extension(
-          new this.ironrdp.Extension("display_control", true),
-        );
+        builder.extension(new this.ironrdp.Extension("display_control", true));
       }
       if (canvas) {
         const ctx = canvas.getContext("2d");
@@ -214,7 +198,7 @@ export class IronRDPWASMBridge {
       }
       // RDCleanPath proxy is required for IronRDP
       if (!netbirdClient || !netbirdClient.createRDPProxy) {
-        throw new Error("NetBird client with RDP proxy support is required");
+        throw new Error(this.t("remoteAccess.rdpProxySupportRequired"));
       }
       const proxyURL = await netbirdClient.createRDPProxy(
         hostname,
@@ -232,7 +216,7 @@ export class IronRDPWASMBridge {
     } catch (error) {
       console.error(`IronRDP connection failed:`, error);
       this.logIronError(error);
-      throw new Error(this.getReadableError(error));
+      throw new Error(getRDPErrorMessage(error, this.t));
     }
   }
   private setupClipboard(builder: SessionBuilder): void {
@@ -263,7 +247,7 @@ export class IronRDPWASMBridge {
         console.error("IronRDP session error:", err);
         this.logIronError(err);
         this.cleanupSession(session, sessionId);
-        onSessionEnd?.(this.getReadableError(err), sessionId);
+        onSessionEnd?.(getRDPErrorMessage(err, this.t), sessionId);
       });
   }
   private cleanupSession(session: RDPSession, sessionId: string): void {
@@ -274,124 +258,13 @@ export class IronRDPWASMBridge {
       this.stopClipboardEventListeners();
     }
   }
-  private formatWSAError(wsaCode: number): string {
-    const wsaDescriptions: Record<number, string> = {
-      10004: "interrupted system call",
-      10009: "bad file descriptor",
-      10013: "permission denied",
-      10014: "bad address",
-      10022: "invalid argument",
-      10024: "too many open files",
-      10035: "resource temporarily unavailable",
-      10036: "operation now in progress",
-      10037: "operation already in progress",
-      10038: "socket operation on nonsocket",
-      10039: "destination address required",
-      10040: "message too long",
-      10041: "protocol wrong type for socket",
-      10042: "bad protocol option",
-      10043: "protocol not supported",
-      10044: "socket type not supported",
-      10045: "operation not supported",
-      10046: "protocol family not supported",
-      10047: "address family not supported by protocol family",
-      10048: "address already in use",
-      10049: "cannot assign requested address",
-      10050: "network is down",
-      10051: "network is unreachable",
-      10052: "network dropped connection on reset",
-      10053: "software caused connection abort",
-      10054: "connection reset by peer",
-      10055: "no buffer space available",
-      10056: "socket is already connected",
-      10057: "socket is not connected",
-      10058: "cannot send after socket shutdown",
-      10060: "connection timed out",
-      10061: "connection refused",
-      10064: "host is down",
-      10065: "no route to host",
-      10067: "too many processes",
-      10091: "network subsystem is unavailable",
-      10092: "Winsock version not supported",
-      10093: "successful WSAStartup not yet performed",
-      10101: "graceful shutdown in progress",
-      10109: "class type not found",
-      11001: "host not found",
-      11002: "nonauthoritative host not found",
-      11003: "this is a nonrecoverable error",
-      11004: "valid name, no data record of requested type",
-    };
-
-    return wsaDescriptions[wsaCode] || "unknown error";
-  }
-
-  private formatRDCleanPathError(backtraceMsg: string): string {
-    const wsaMatch = backtraceMsg.match(/WSA last error = (\d+)/);
-    if (wsaMatch) {
-      const wsaCode = parseInt(wsaMatch[1], 10);
-      const description = this.formatWSAError(wsaCode);
-      return `Connection failed: ${description} (WSA ${wsaCode})`;
-    }
-
-    const httpMatch = backtraceMsg.match(/HTTP status code = (\d+)/);
-    if (httpMatch) {
-      return `Connection failed: HTTP ${httpMatch[1]}`;
-    }
-
-    return backtraceMsg;
-  }
-
-  private getReadableError(error: unknown): string {
-    const ironError = error as any;
-    if (ironError && ironError.__wbg_ptr) {
-      try {
-        if (typeof ironError.kind === "function") {
-          const kindName = IRON_ERROR_KIND_NAMES[ironError.kind()];
-          if (kindName && IRON_ERROR_KIND_MESSAGES[kindName]) {
-            return IRON_ERROR_KIND_MESSAGES[kindName];
-          }
-        }
-        if (typeof ironError.backtrace === "function") {
-          const backtrace = ironError.backtrace();
-          const formatted = this.formatRDCleanPathError(backtrace);
-          if (formatted.startsWith("Connection failed:")) {
-            return formatted;
-          }
-          const reason = this.extractIronReason(backtrace);
-          if (reason) {
-            return `RDP session error: ${reason}`;
-          }
-        }
-      } catch {
-        // Fall through to generic handling below.
-      }
-    }
-    if (error instanceof Error && error.message) {
-      return error.message;
-    }
-    return "RDP connection failed";
-  }
-
-  // extractIronReason pulls the human-readable reason out of an IronRDP
-  // backtrace like `[IO channel] reason: unhandled PDU: "Update PDU"`. The
-  // wasm error has no structured field for this, so General-kind errors can
-  // only expose it as free text.
-  private extractIronReason(backtrace: string): string {
-    if (!backtrace) return "";
-    const reasonMatch = backtrace.match(/reason:\s*(.+)/);
-    if (reasonMatch) {
-      return reasonMatch[1].trim();
-    }
-    return backtrace.replace(/^\[[^\]]*\]\s*/, "").trim();
-  }
-
   private logIronError(error: unknown): void {
     const ironError = error as any;
     if (!ironError || !ironError.__wbg_ptr) return;
     try {
       if (ironError.backtrace) {
         const backtraceMsg = ironError.backtrace();
-        const formattedMsg = this.formatRDCleanPathError(backtraceMsg);
+        const formattedMsg = formatRDCleanPathError(backtraceMsg);
         console.error("IronRDP error:", formattedMsg);
         console.debug("IronRDP backtrace:", backtraceMsg);
       }

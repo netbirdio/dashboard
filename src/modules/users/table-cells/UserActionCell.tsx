@@ -34,9 +34,9 @@ export default function UserActionCell({
   const { mutate } = useSWRConfig();
 
   const deleteUser = async () => {
-    const name = user.name || "User";
+    const name = user.name || t("common.user");
     notify({
-      title: `'${name}' deleted`,
+      title: t("users.namedDeleted", { name }),
       description: t("users.userDeletedDesc"),
       promise: userRequest.del("", `/${user.id}`).then(() => {
         mutate(`/users?service_user=${serviceUser}`);
@@ -46,9 +46,9 @@ export default function UserActionCell({
   };
 
   const approveUser = async () => {
-    const name = user.name || "User";
+    const name = user.name || t("common.user");
     notify({
-      title: `'${name}' approved`,
+      title: t("users.namedApproved", { name }),
       description: t("users.userApprovedDesc"),
       promise: userRequest.post({}, `/${user.id}/approve`).then(() => {
         mutate(`/users?service_user=${serviceUser}`);
@@ -61,8 +61,7 @@ export default function UserActionCell({
     const name = user.name || t("common.user");
     const choice = await confirm({
       title: t("users.rejectNamedTitle", { name }),
-      description:
-        t("users.rejectUserDesc"),
+      description: t("users.rejectUserDesc"),
       confirmText: t("users.reject"),
       cancelText: t("common.cancel"),
       type: "danger",
@@ -71,7 +70,7 @@ export default function UserActionCell({
     if (!choice) return;
 
     notify({
-      title: `'${name}' rejected`,
+      title: t("users.namedRejected", { name }),
       description: t("users.userRejectedDesc"),
       promise: userRequest.del("", `/${user.id}/reject`).then(() => {
         mutate(`/users?service_user=${serviceUser}`);
@@ -85,8 +84,7 @@ export default function UserActionCell({
     const name = user.name || t("common.user");
     const choice = await confirm({
       title: t("users.deleteNamedTitle", { name }),
-      description:
-        t("users.deleteUserDesc"),
+      description: t("users.deleteUserDesc"),
       confirmText: t("common.delete"),
       cancelText: t("common.cancel"),
       maxWidthClass: "max-w-md",
@@ -103,8 +101,7 @@ export default function UserActionCell({
     if (blocked) {
       const choice = await confirm({
         title: t("users.blockNamedTitle", { name }),
-        description:
-          t("users.blockUserDesc"),
+        description: t("users.blockUserDesc"),
         confirmText: t("users.block"),
         cancelText: t("common.cancel"),
         type: "danger",
@@ -113,9 +110,12 @@ export default function UserActionCell({
     }
 
     notify({
-      title: blocked ? t("users.userBlockedNotify") : t("users.userUnblockedNotify"),
-      description:
-        name + " was successfully " + (blocked ? "blocked." : "unblocked."),
+      title: blocked
+        ? t("users.userBlockedNotify")
+        : t("users.userUnblockedNotify"),
+      description: t(blocked ? "users.namedBlocked" : "users.namedUnblocked", {
+        name,
+      }),
       promise: userRequest
         .put(
           {

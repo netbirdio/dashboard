@@ -109,9 +109,7 @@ export const NetworkModalContent = ({
         icon={<NetworkRoutesIcon className={"fill-current"} />}
         title={network ? t("networks.updateNetwork") : t("common.addNetwork")}
         description={
-          network
-            ? network.name
-            : t("networks.modalAccessDescription")
+          network ? network.name : t("networks.modalAccessDescription")
         }
         color={"netbird"}
       />
@@ -130,9 +128,7 @@ export const NetworkModalContent = ({
         </div>
         <div>
           <Label>{t("networks.networkDescriptionLabel")}</Label>
-          <HelpText>
-            {t("networks.networkDescriptionHelp")}
-          </HelpText>
+          <HelpText>{t("networks.networkDescriptionHelp")}</HelpText>
           <Textarea
             data-testid="network-description-input"
             placeholder={t("networks.networkDescriptionPlaceholder") + " "}
@@ -146,7 +142,7 @@ export const NetworkModalContent = ({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={"https://docs.netbird.io/how-to/networks"}
               target={"_blank"}
@@ -174,7 +170,7 @@ export const NetworkModalContent = ({
             }
           >
             {network ? (
-              "Save Changes"
+              t("common.saveChanges")
             ) : (
               <>
                 <PlusCircle size={16} />

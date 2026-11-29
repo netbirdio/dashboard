@@ -1,10 +1,10 @@
 import TruncatedText from "@components/ui/TruncatedText";
 import { cn } from "@utils/helpers";
 import * as React from "react";
-import { useMemo } from "react";
 import RoundedFlag from "@/assets/countries/RoundedFlag";
 import { PeerOSIcon } from "@/assets/icons/PeerOSIcon";
 import { ResourceIcon } from "@/assets/icons/ResourceIcon";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { NetworkResource } from "@/interfaces/Network";
 import type { Peer } from "@/interfaces/Peer";
 
@@ -23,13 +23,13 @@ export const DeviceCard = ({
   address,
   description,
 }: DeviceCardProps) => {
+  const t = useTranslations();
   if (!device && !resource) return null;
 
-  const descriptionText = useMemo(() => {
-    return description !== undefined
+  const descriptionText =
+    description !== undefined
       ? description
       : address || device?.ip || resource?.address;
-  }, [description, address, device, resource]);
 
   return (
     <div
@@ -75,7 +75,7 @@ export const DeviceCard = ({
           }
         >
           <TruncatedText
-            text={device?.name || resource?.name || "Unknown"}
+            text={device?.name || resource?.name || t("common.unknown")}
             maxWidth={"150px"}
             hideTooltip={true}
           />

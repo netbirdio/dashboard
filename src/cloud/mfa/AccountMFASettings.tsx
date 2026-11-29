@@ -76,13 +76,15 @@ export const AccountMFASettings = () => {
 
     const timer = setTimeout(() => setIsLoading(true), 800);
 
-    const rememberBrowserDescription = `Option to remember browser is now ${
-      rememberBrowser ? "enabled" : "disabled"
-    }`;
+    const rememberBrowserDescription = t(
+      rememberBrowser
+        ? "mfa.rememberBrowserEnabled"
+        : "mfa.rememberBrowserDisabled",
+    );
 
-    const mfaDescription = `MFA is now ${
-      enable ? "enabled" : "disabled"
-    } for your account`;
+    const mfaDescription = t(
+      enable ? "mfa.accountEnabled" : "mfa.accountDisabled",
+    );
 
     notify({
       title: t("common.mfa"),

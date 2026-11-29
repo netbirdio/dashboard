@@ -32,7 +32,7 @@ export default function DNSZonePage() {
       <div className={"p-default py-6"}>
         <h1 ref={headingRef}>{t("common.zones")}</h1>
         <Paragraph>
-          Manage DNS zones to control domain name resolution for your network.{" "}
+          {t("dns.zonesDescription")}{" "}
           <InlineLink href={DNS_ZONE_DOCS_LINK} target={"_blank"}>
             {t("common.learnMore")}
             <ExternalLinkIcon size={12} />
@@ -40,7 +40,10 @@ export default function DNSZonePage() {
         </Paragraph>
       </div>
 
-      <RestrictedAccess page={t("dns.dnsZones")} hasAccess={permission?.dns?.read}>
+      <RestrictedAccess
+        page={t("dns.dnsZones")}
+        hasAccess={permission?.dns?.read}
+      >
         <Suspense fallback={<SkeletonTable />}>
           <DNSZonesProvider>
             <DNSZonesTable

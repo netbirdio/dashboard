@@ -77,9 +77,7 @@ const CheckContent = ({ value, onChange, disabled }: Props) => {
       <div className={"flex flex-col px-8 gap-3 pb-6"}>
         <div>
           <Label>{t("postureChecks.minimumRequiredVersion")}</Label>
-          <HelpText>
-            {t("postureChecks.minimumRequiredVersionHelp")}
-          </HelpText>
+          <HelpText>{t("postureChecks.minimumRequiredVersionHelp")}</HelpText>
           <div>
             <Input
               className={"max-w-[200px]"}
@@ -87,7 +85,7 @@ const CheckContent = ({ value, onChange, disabled }: Props) => {
               onChange={(e) => setVersion(e.target.value)}
               placeholder={"e.g., 0.25.0"}
               error={versionError}
-              customPrefix={"Version"}
+              customPrefix={t("common.version")}
               disabled={disabled}
             />
           </div>
@@ -96,7 +94,7 @@ const CheckContent = ({ value, onChange, disabled }: Props) => {
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink
               href={
                 "https://docs.netbird.io/how-to/manage-posture-checks#net-bird-client-version-check"

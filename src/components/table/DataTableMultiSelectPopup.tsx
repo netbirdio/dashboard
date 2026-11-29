@@ -17,7 +17,7 @@ type Props<T> = {
 
 export function DataTableMultiSelectPopup<T>({
   onCanceled,
-  label = "Peer(s) selected",
+  label,
   selectedItems,
   rightSide,
   icon,
@@ -62,16 +62,24 @@ export function DataTableMultiSelectPopup<T>({
                         <MonitorSmartphoneIcon size={16} className={""} />
                       )}
                       <span>
-                        <span className={"font-medium text-nb-gray-100 dark:text-white"}>
+                        <span
+                          className={
+                            "font-medium text-nb-gray-100 dark:text-white"
+                          }
+                        >
                           {count}
                         </span>{" "}
-                        {label}
+                        {label ?? translate("groups.peersSelected")}
                       </span>
                     </div>
                     <div className={"flex gap-2 items-center"}>
                       {rightSide}
                       <FullTooltip
-                        content={<span className={"text-xs"}>{translate("common.cancel")}</span>}
+                        content={
+                          <span className={"text-xs"}>
+                            {translate("common.cancel")}
+                          </span>
+                        }
                       >
                         <Button
                           onClick={onCanceled}

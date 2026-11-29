@@ -32,6 +32,9 @@ import {
   DNSZone,
 } from "@/interfaces/DNS";
 import { useDNSZones } from "@/modules/dns/zones/DNSZonesProvider";
+import { getTTLLabel } from "./ttl";
+
+export { getTTLLabel } from "./ttl";
 
 type Props = {
   children?: React.ReactNode;
@@ -109,25 +112,25 @@ export function DNSRecordModalContent({
       allowOnlyTld: true,
     });
     if (!valid) {
-      return "Please enter a valid domain, e.g. example.com or intra.example.com";
+      return t("components.invalidDomain");
     }
-  }, [domain]);
+  }, [domain, t]);
 
   const ipv4Error = useMemo(() => {
     if (recordValue === "" || type !== "A") return "";
     const valid = Address4.isValid(recordValue);
     if (!valid) {
-      return "Please enter a valid IPv4 address, e.g. 192.168.1.1";
+      return t("dns.invalidIpv4");
     }
-  }, [recordValue, type]);
+  }, [recordValue, type, t]);
 
   const ipv6Error = useMemo(() => {
     if (recordValue === "" || type !== "AAAA") return "";
     const valid = Address6.isValid(recordValue);
     if (!valid) {
-      return "Please enter a valid IPv6 address, e.g. 2001:0db8:85a3::8a2e:0370:7334";
+      return t("dns.invalidIpv6");
     }
-  }, [recordValue, type]);
+  }, [recordValue, type, t]);
 
   const cnameError = useMemo(() => {
     if (recordValue === "" || type !== "CNAME") return "";
@@ -136,9 +139,9 @@ export function DNSRecordModalContent({
       allowOnlyTld: false,
     });
     if (!valid) {
-      return "Please enter a valid domain, e.g. example.com or server.example.com";
+      return t("dns.invalidCname");
     }
-  }, [recordValue, type]);
+  }, [recordValue, type, t]);
 
   const handleAddRecord = async () => {
     const name = domain !== "" ? `${domain}.${zone.domain}` : zone.domain;
@@ -174,8 +177,8 @@ export function DNSRecordModalContent({
         title={record ? t("dns.updateDNSRecord") : t("dns.addDNSRecord")}
         description={
           record
-            ? `Update record of '${zone.domain}' zone`
-            : `Add new record to the '${zone.domain}' zone`
+            ? t("dns.updateRecordInZone", { domain: zone.domain })
+            : t("dns.addRecordToZone", { domain: zone.domain })
         }
         icon={<GlobeIcon size={16} />}
       />
@@ -212,9 +215,7 @@ export function DNSRecordModalContent({
         </div>
         <div className={"w-full mb-3"}>
           <Label>{t("common.hostname")}</Label>
-          <HelpText>
-            {t("dns.hostnameHelp")}
-          </HelpText>
+          <HelpText>{t("dns.hostnameHelp")}</HelpText>
           <div className={"flex w-full"}>
             <Input
               autoFocus={true}
@@ -304,16 +305,16 @@ export function DNSRecordModalContent({
                   </div>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="60">{getTTLLabel(60)}</SelectItem>
-                  <SelectItem value="120">{getTTLLabel(120)}</SelectItem>
-                  <SelectItem value="300">{getTTLLabel(300)}</SelectItem>
-                  <SelectItem value="600">{getTTLLabel(600)}</SelectItem>
-                  <SelectItem value="900">{getTTLLabel(900)}</SelectItem>
-                  <SelectItem value="1800">{getTTLLabel(1800)}</SelectItem>
-                  <SelectItem value="3600">{getTTLLabel(3600)}</SelectItem>
-                  <SelectItem value="7200">{getTTLLabel(7200)}</SelectItem>
-                  <SelectItem value="43200">{getTTLLabel(43200)}</SelectItem>
-                  <SelectItem value="86400">{getTTLLabel(86400)}</SelectItem>
+                  <SelectItem value="60">{getTTLLabel(60, t)}</SelectItem>
+                  <SelectItem value="120">{getTTLLabel(120, t)}</SelectItem>
+                  <SelectItem value="300">{getTTLLabel(300, t)}</SelectItem>
+                  <SelectItem value="600">{getTTLLabel(600, t)}</SelectItem>
+                  <SelectItem value="900">{getTTLLabel(900, t)}</SelectItem>
+                  <SelectItem value="1800">{getTTLLabel(1800, t)}</SelectItem>
+                  <SelectItem value="3600">{getTTLLabel(3600, t)}</SelectItem>
+                  <SelectItem value="7200">{getTTLLabel(7200, t)}</SelectItem>
+                  <SelectItem value="43200">{getTTLLabel(43200, t)}</SelectItem>
+                  <SelectItem value="86400">{getTTLLabel(86400, t)}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -324,7 +325,7 @@ export function DNSRecordModalContent({
       <ModalFooter className={"items-center"}>
         <div className={"w-full"}>
           <Paragraph className={"text-sm mt-auto"}>
-            Learn more about
+            {t("common.learnMoreAbout")}
             <InlineLink href={DNS_RECORDS_DOCS_LINK} target={"_blank"}>
               {t("dns.dnsRecords")}
               <ExternalLinkIcon size={12} />
@@ -343,7 +344,7 @@ export function DNSRecordModalContent({
               disabled={!canUpdateOrCreate}
               data-testid="submit-dns-record"
             >
-              {record ? t("common.saveChanges") : "Add Record"}
+              {record ? t("common.saveChanges") : t("dns.addRecord")}
             </Button>
           </>
         </div>
@@ -351,17 +352,3 @@ export function DNSRecordModalContent({
     </ModalContent>
   );
 }
-
-export const getTTLLabel = (seconds: number): string => {
-  if (seconds < 60) return `${seconds} Sec.`;
-  if (seconds < 3600) {
-    const minutes = seconds / 60;
-    return minutes === 1 ? "1 Min." : `${minutes} Min.`;
-  }
-  if (seconds < 86400) {
-    const hours = seconds / 3600;
-    return hours === 1 ? "1 Hour" : `${hours} Hours`;
-  }
-  const days = seconds / 86400;
-  return days === 1 ? "1 Day" : `${days} Days`;
-};

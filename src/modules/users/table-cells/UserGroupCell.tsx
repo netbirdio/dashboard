@@ -49,7 +49,7 @@ export default function UserGroupCell({ user }: Readonly<Props>) {
       groups?.map((group) => group?.id).filter((id) => id !== undefined) || [];
 
     notify({
-      title: user?.name || user?.email || "User",
+      title: user?.name || user?.email || t("common.user"),
       description: t("users.groupsSaved"),
       promise: userRequest
         .put(

@@ -18,8 +18,6 @@ import useFetchApi, { useApiCall } from "@utils/api";
 import { getAvatarStyle } from "@utils/avatar";
 import { cn, generateColorFromString } from "@utils/helpers";
 import dayjs from "dayjs";
-import { formatDateTooltip, formatRelativeDate } from "@/i18n/date-time";
-import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import {
   Ban,
   GalleryHorizontalEnd,
@@ -36,6 +34,8 @@ import { UserMfaListItem } from "@/cloud/mfa/UserMFAListItem";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
 import { useHasChanges } from "@/hooks/useHasChanges";
+import { formatDateTooltip, formatRelativeDate } from "@/i18n/date-time";
+import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
 import { Role, User } from "@/interfaces/User";
@@ -184,11 +184,13 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
                 style={
                   isServiceUser
                     ? undefined
-                    : getAvatarStyle(user?.name
+                    : getAvatarStyle(
+                        user?.name
                           ? generateColorFromString(
                               user?.name || user?.id || "System User",
                             )
-                          : "#808080")
+                          : "#808080",
+                      )
                 }
               >
                 {isServiceUser ? (
@@ -235,9 +237,7 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
             {!isServiceUser && isOwnerOrAdmin && (
               <div>
                 <Label>{translate("common.autoAssignedGroups")}</Label>
-                <HelpText>
-                  {translate("team.autoAssignedGroupsHelp")}
-                </HelpText>
+                <HelpText>{translate("team.autoAssignedGroupsHelp")}</HelpText>
                 <PeerGroupSelector
                   disabled={isUser}
                   onChange={setSelectedGroups}
@@ -367,7 +367,7 @@ function UserInformationCard({ user }: Readonly<{ user: User }>) {
             label={
               <>
                 <Mail size={16} />
-                E-Mail
+                {t("common.email")}
               </>
             }
             value={user.email || "-"}

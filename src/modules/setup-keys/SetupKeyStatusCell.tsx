@@ -1,6 +1,7 @@
 import FullTooltip from "@components/FullTooltip";
 import { PowerOffIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { SetupKey } from "@/interfaces/SetupKey";
 
 type Props = {
@@ -16,13 +17,13 @@ export default function SetupKeyStatusCell({ setupKey }: Readonly<Props>) {
 }
 
 export const AllowExtraDNSLabels = () => {
+  const t = useTranslations();
   return (
     <FullTooltip
       interactive={false}
       content={
         <div className="max-w-xs text-xs">
-          Allow multiple DNS labels in the peer name (e.g. <br />
-          host.europe.netbird.io.)
+          {t.rich("setupKeys.extraDnsLabelsTooltip", { br: () => <br /> })}
         </div>
       }
     >
@@ -38,13 +39,13 @@ export const AllowExtraDNSLabels = () => {
 };
 
 export const Ephemeral = () => {
+  const t = useTranslations();
   return (
     <FullTooltip
       interactive={false}
       content={
         <div className={"max-w-xs text-xs"}>
-          Peers that are offline for over 10 minutes will be removed
-          automatically.
+          {t("setupKeys.ephemeralTooltip")}
         </div>
       }
     >

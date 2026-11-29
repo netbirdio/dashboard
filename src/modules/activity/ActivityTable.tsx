@@ -140,7 +140,8 @@ export default function ActivityTable({
             events={events ?? []}
           />
         ),
-        formatChip: (v) => formatActivityTypeChip(v as string[] | undefined),
+        formatChip: (v) =>
+          formatActivityTypeChip(v as string[] | undefined, translate),
       },
       {
         id: "initiator_email",

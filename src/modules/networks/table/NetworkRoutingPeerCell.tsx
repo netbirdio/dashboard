@@ -21,23 +21,27 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
   const disabledText = useMemo(
     () => (
       <>
-        High availability is currently{" "}
-        <span className={"text-yellow-400 font-medium"}>inactive</span> for this
-        network.
+        {t.rich("networks.haInactiveSentence", {
+          state: (chunks) => (
+            <span className={"text-yellow-400 font-medium"}>{chunks}</span>
+          ),
+        })}
       </>
     ),
-    [],
+    [t],
   );
 
   const enabledText = useMemo(
     () => (
       <>
-        High availability is{" "}
-        <span className={"text-green-500 font-medium"}>active</span> for this
-        network.
+        {t.rich("networks.haActiveSentence", {
+          state: (chunks) => (
+            <span className={"text-green-500 font-medium"}>{chunks}</span>
+          ),
+        })}
       </>
     ),
-    [],
+    [t],
   );
 
   const { openAddRoutingPeerModal } = useNetworksContext();
