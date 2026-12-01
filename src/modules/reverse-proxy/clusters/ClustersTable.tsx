@@ -42,6 +42,7 @@ const ClustersColumns: ColumnDef<ReverseProxyCluster>[] = [
       return <DataTableHeader column={column}>Cluster</DataTableHeader>;
     },
     sortingFn: "text",
+    meta: { minWidth: 240 },
     cell: ({ row }) => <ClustersNameCell cluster={row.original} />,
   },
   {
@@ -78,6 +79,7 @@ const ClustersColumns: ColumnDef<ReverseProxyCluster>[] = [
     id: "actions",
     accessorKey: "address",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <ClustersActionCell cluster={row.original} />,
   },
 ];

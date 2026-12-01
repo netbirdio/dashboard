@@ -8,6 +8,8 @@ type Props = {
   iconAlignment?: "left" | "right";
   className?: string;
   alwaysShowIcon?: boolean;
+  /** Let the link shrink below its text width and cut the text off with an ellipsis. */
+  truncate?: boolean;
 };
 
 export default function ExternalLinkText({
@@ -16,6 +18,7 @@ export default function ExternalLinkText({
   iconAlignment = "right",
   className,
   alwaysShowIcon = false,
+  truncate = false,
 }: Props) {
   return (
     <a
@@ -24,11 +27,12 @@ export default function ExternalLinkText({
       rel="noopener noreferrer"
       className={cn(
         "flex gap-2 items-center group/link cursor-pointer hover:opacity-90",
+        truncate && "min-w-0",
         className,
       )}
       onClick={(e) => e.stopPropagation()}
     >
-      <span className="relative">
+      <span className={cn("relative", truncate && "truncate")}>
         {children}
         <span className="absolute bottom-0 left-0 right-0 border-b border-dashed border-transparent group-hover/link:border-nb-gray-500 pointer-events-none" />
       </span>

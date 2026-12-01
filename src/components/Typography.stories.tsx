@@ -64,6 +64,17 @@ export const Links: StoryObj = {
           docs.netbird.io
         </ExternalLinkText>
       </Row>
+      <Row label={"external link, truncated"}>
+        <div className={"flex w-[160px]"}>
+          <ExternalLinkText
+            href={"https://docs.netbird.io"}
+            alwaysShowIcon
+            truncate
+          >
+            very-long-service-name.proxy.netbird.io
+          </ExternalLinkText>
+        </div>
+      </Row>
       <Row label={"copy to clipboard"}>
         <CopyToClipboardText message={"Copied"}>
           100.92.14.3
