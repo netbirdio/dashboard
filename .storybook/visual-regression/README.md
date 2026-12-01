@@ -34,6 +34,10 @@ once on its own, and every difference is captured again on both sides at low
 concurrency before it is reported. Only differences that reproduce end up in
 the report.
 
+A story that still fails to render, or whose `play` function throws, fails
+the run after the report is written. Differences alone never do, so a `play`
+function can assert layout that a screenshot wouldn't catch.
+
 Everything lands in `.storybook/visual-regression/output/`:
 
 - `report.html`: side-by-side and slider comparison of every changed story.
