@@ -36,7 +36,11 @@ the report.
 
 A story that still fails to render, or whose `play` function throws, fails
 the run after the report is written. Differences alone never do, so a `play`
-function can assert layout that a screenshot wouldn't catch.
+function can assert layout that a screenshot wouldn't catch. The failing
+stories are printed at the end of the run and listed in
+`output/capture-failed.txt`. A failing story with no baseline has no
+screenshot on either side, so it isn't in `report.html`, and when nothing
+else differs no report is written at all.
 
 Everything lands in `.storybook/visual-regression/output/`:
 

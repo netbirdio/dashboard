@@ -242,7 +242,8 @@ if ! diff_shots; then
 fi
 
 # A story that still has no screenshot failed to render or its play function
-# threw, even after the retries above. Unlike a visual difference, that fails
+# threw, even after the retries above (capture.mjs removes the shots of a
+# story whose last attempt failed). Unlike a visual difference, that fails
 # the run, but only once the report is written.
 while read -r id; do
   [[ -f "$OUT/current/$id.png" ]] || echo "$id"

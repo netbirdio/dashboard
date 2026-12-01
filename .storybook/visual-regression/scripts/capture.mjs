@@ -106,6 +106,10 @@ if (retry.length) {
     } catch (error) {
       failed++;
       console.error(`✗ ${story.id}: ${error.message}`);
+      // A re-capture can fail after an earlier run left this story's shots
+      // behind, and run.sh reads a missing screenshot as a failed story.
+      for (const suffix of ["", "--hover", "--focus"])
+        fs.rmSync(path.join(out, `${story.id}${suffix}.png`), { force: true });
     }
   }
 }
