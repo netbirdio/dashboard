@@ -78,6 +78,34 @@ const PeerLikeTabs = () => (
   </Tabs>
 );
 
+// A throwing play function fails the visual regression capture,
+// so these layout checks run in a real browser on every PR.
+const assertTabBarLayout =
+  (expectHorizontalScroll: boolean) =>
+  ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const viewport = canvasElement.querySelector<HTMLElement>(
+      '[role="tablist"] [data-radix-scroll-area-viewport]',
+    );
+    if (!viewport) throw new Error("Tab bar viewport not found");
+
+    const wrapper = viewport.firstElementChild as HTMLElement;
+    const display = getComputedStyle(wrapper).display;
+    if (display !== "block") {
+      throw new Error(`Tab bar content wrapper is display: ${display}`);
+    }
+    if (viewport.scrollHeight > viewport.clientHeight) {
+      throw new Error("Tab bar overflows vertically");
+    }
+    const scrollsHorizontally = viewport.scrollWidth > viewport.clientWidth;
+    if (scrollsHorizontally !== expectHorizontalScroll) {
+      throw new Error(
+        `Tab bar ${
+          scrollsHorizontally ? "scrolls" : "does not scroll"
+        } horizontally`,
+      );
+    }
+  };
+
 /**
  * Safari at a fractional zoom (115%) used to show both scrollbars on the
  * tab bar. CSS `zoom` produces the same fractional sizes, so open this story
@@ -89,6 +117,7 @@ export const HorizontalZoomed: StoryObj = {
       <PeerLikeTabs />
     </div>
   ),
+  play: assertTabBarLayout(false),
 };
 
 export const HorizontalOverflow: StoryObj = {
@@ -97,6 +126,7 @@ export const HorizontalOverflow: StoryObj = {
       <PeerLikeTabs />
     </div>
   ),
+  play: assertTabBarLayout(true),
 };
 
 export const Segmented: StoryObj = {
