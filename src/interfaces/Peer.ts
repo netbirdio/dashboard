@@ -65,6 +65,7 @@ export interface PeerLocalFlags {
   rosenpass_enabled: boolean;
   rosenpass_permissive: boolean;
   server_ssh_allowed: boolean;
+  server_vnc_allowed: boolean;
 }
 
 /** A peer decorated client-side with the groups it belongs to. */
