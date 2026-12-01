@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   TerminalSquare,
 } from "lucide-react";
+import { userEvent, waitFor } from "storybook/test";
 import { Controlled, padded } from "@/storybook/components";
 
 const meta: Meta = {
@@ -82,7 +83,7 @@ const PeerLikeTabs = () => (
 // so these layout checks run in a real browser on every PR.
 const assertTabBarLayout =
   (expectHorizontalScroll: boolean) =>
-  ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const viewport = canvasElement.querySelector<HTMLElement>(
       '[role="tablist"] [data-radix-scroll-area-viewport]',
     );
@@ -103,6 +104,34 @@ const assertTabBarLayout =
           scrollsHorizontally ? "scrolls" : "does not scroll"
         } horizontally`,
       );
+    }
+
+    // The edge fade is measured after layout, so it may lag the first paint.
+    await waitFor(() => {
+      const faded = viewport.style.maskImage.includes("transparent");
+      if (faded !== expectHorizontalScroll) {
+        throw new Error(`Tab bar edge fade is ${faded ? "shown" : "missing"}`);
+      }
+    });
+    if (!expectHorizontalScroll) return;
+
+    // The scrollbar only mounts on hover, and has to sit above the triggers,
+    // or grabbing it activates the tab underneath instead of scrolling.
+    await userEvent.hover(viewport);
+    const thumb = await waitFor(() => {
+      const el = viewport.parentElement?.querySelector(
+        ':scope > [data-orientation="horizontal"] > div',
+      );
+      if (!el) throw new Error("Tab bar scrollbar did not appear on hover");
+      return el;
+    });
+    const rect = thumb.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    if (hit?.closest('[role="tab"]')) {
+      throw new Error("A tab covers the tab bar's scrollbar");
     }
   };
 
