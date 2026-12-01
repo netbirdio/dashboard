@@ -54,6 +54,51 @@ export const Horizontal: StoryObj = {
   ),
 };
 
+const peerTabs = [
+  { value: "overview", label: "Overview", icon: MonitorSmartphoneIcon },
+  { value: "network-routes", label: "Network Routes", icon: FolderGit2 },
+  { value: "accessible-peers", label: "Accessible Peers", icon: ShieldCheck },
+  { value: "reverse-proxies", label: "Reverse Proxies", icon: GlobeIcon },
+  { value: "peer-job", label: "Remote Jobs", icon: TerminalSquare },
+];
+
+const PeerLikeTabs = () => (
+  <Tabs defaultValue={"overview"}>
+    <TabsList justify={"start"} className={"px-8"}>
+      {peerTabs.map(({ value, label, icon: Icon }) => (
+        <TabsTrigger key={value} value={value}>
+          <Icon size={16} />
+          {label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+    <TabsContent value={"overview"} className={"px-8 text-sm"}>
+      The tab bar must not show scrollbars when everything fits.
+    </TabsContent>
+  </Tabs>
+);
+
+/**
+ * Safari at a fractional zoom (115%) used to show both scrollbars on the
+ * tab bar. CSS `zoom` produces the same fractional sizes, so open this story
+ * in Safari to check it, or zoom the browser itself.
+ */
+export const HorizontalZoomed: StoryObj = {
+  render: () => (
+    <div className={"w-[900px]"} style={{ zoom: 1.15 }}>
+      <PeerLikeTabs />
+    </div>
+  ),
+};
+
+export const HorizontalOverflow: StoryObj = {
+  render: () => (
+    <div className={"w-[420px]"}>
+      <PeerLikeTabs />
+    </div>
+  ),
+};
+
 export const Segmented: StoryObj = {
   tags: ["capture-hover", "capture-focus"],
   render: () => (

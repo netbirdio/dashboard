@@ -1,6 +1,6 @@
 "use client";
 
-import { ScrollArea, ScrollBar } from "@components/ScrollArea";
+import { ScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@utils/helpers";
 import { motion } from "framer-motion";
@@ -66,11 +66,19 @@ const TabsList = React.forwardRef<
             "absolute left-0 dark:bg-nb-gray-900 bg-neutral-200 w-full h-[1px] bottom-0 z-0"
           }
         />
-        <ScrollArea>
-          <div className={"relative z-[1] flex flex-nowrap w-full "}>
-            {props.children}
-          </div>
-          <ScrollBar orientation="horizontal" />
+        {/*
+          Radix wraps the content in a `display: table` div,
+          and WebKit rounds table sizes to whole pixels,
+          so at fractional zoom (e.g. 115% in Safari) the content overflows by 1px
+          and both scrollbars appear.
+          The tab bar only scrolls sideways, and the wrapper is forced to block.
+        */}
+        <ScrollArea scrollbars={"horizontal"} withoutViewport>
+          <ScrollAreaViewport className={"[&>div]:!block"}>
+            <div className={"relative z-[1] flex flex-nowrap min-w-full w-max"}>
+              {props.children}
+            </div>
+          </ScrollAreaViewport>
         </ScrollArea>
       </TabsPrimitive.List>
     )
