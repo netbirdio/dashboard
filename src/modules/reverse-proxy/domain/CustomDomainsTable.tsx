@@ -68,6 +68,7 @@ const CustomDomainsColumns: ColumnDef<ReverseProxyDomain>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Cluster</DataTableHeader>;
     },
+    meta: { minWidth: 160 },
     cell: ({ row }) => <CustomDomainClusterCell domain={row.original} />,
   },
   {

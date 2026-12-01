@@ -59,6 +59,8 @@ const ClustersColumns: ColumnDef<ReverseProxyCluster>[] = [
     id: "features",
     header: () => <span className={"font-medium text-xs"}>Features</span>,
     enableSorting: false,
+    // The feature badges wrap onto more lines when the table runs out of room.
+    meta: { minWidth: 180 },
     cell: ({ row }) => <ClustersFeaturesCell cluster={row.original} />,
   },
   {
