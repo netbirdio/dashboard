@@ -47,7 +47,7 @@ const NetworkRouterColumns: ColumnDef<NetworkRouter>[] = [
       return <DataTableHeader column={column}>Peer</DataTableHeader>;
     },
     sortingFn: "text",
-    meta: { minWidth: 280 },
+    meta: { minWidth: 280, className: "group/name-cell" },
     cell: ({ row }) => (
       <NetworkRoutingPeerName router={row.original} fluid={true} />
     ),
