@@ -8,7 +8,11 @@ import { Label } from "@components/Label";
 import Paragraph from "@components/Paragraph";
 import Separator from "@components/Separator";
 import SmallParagraph from "@components/SmallParagraph";
+import DescriptionWithTooltip, {
+  NameDescriptionStrut,
+} from "@components/ui/DescriptionWithTooltip";
 import { Mark } from "@components/ui/Mark";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AlertTriangle, ExternalLinkIcon } from "lucide-react";
 import { padded, Row, Stack } from "@/storybook/components";
@@ -36,6 +40,36 @@ export const Text: StoryObj = {
         Help text with <InlineLink href={"#"}>a link</InlineLink> and a longer
         second sentence that wraps to the next line to show the line height.
       </HelpText>
+    </div>
+  ),
+};
+
+const NameRow = ({
+  name,
+  description,
+}: {
+  name: string;
+  description?: string;
+}) => (
+  <div
+    className={
+      "flex items-center gap-4 border border-dashed border-nb-gray-800 px-3"
+    }
+  >
+    <div className={"h-[38px] w-[38px] rounded-md bg-nb-gray-900 shrink-0"} />
+    <NameDescriptionStrut className={"-ml-4"} />
+    <div className={"flex flex-col min-w-0"}>
+      <TextWithTooltip text={name} />
+      {description && <DescriptionWithTooltip text={description} />}
+    </div>
+  </div>
+);
+
+export const NameDescriptionRows: StoryObj = {
+  render: () => (
+    <div className={"flex flex-col gap-2 max-w-[320px]"}>
+      <NameRow name={"Office Network"} description={"Berlin office"} />
+      <NameRow name={"Staging"} />
     </div>
   ),
 };

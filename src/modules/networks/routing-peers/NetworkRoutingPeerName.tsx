@@ -56,9 +56,13 @@ export const NetworkRoutingPeerName = ({ router, fluid = false }: Props) => {
           group={routingPeerGroup}
           redirectToGroupPage={true}
           redirectGroupTab={"peers"}
+          className={cn(fluid && "min-w-0")}
         />
         <ArrowRightIcon size={14} className={"shrink-0"} />
-        <PeerCountBadge group={routingPeerGroup} />
+        <PeerCountBadge
+          group={routingPeerGroup}
+          className={cn(fluid && "shrink-0")}
+        />
       </div>
     );
   }

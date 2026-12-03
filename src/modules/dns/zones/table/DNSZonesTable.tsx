@@ -238,10 +238,10 @@ export default function DNSZonesTable({
         const hasRecords = (zone?.records?.length ?? 0) > 0;
         if (!hasRecords) return;
         return (
-          <>
+          <div className={"w-0 min-w-full"}>
             <DNSRecordsTable zone={zone} />
             <div className={"h-2 w-full bg-nb-gray-960"}></div>
-          </>
+          </div>
         );
       }}
       getStartedCard={

@@ -53,9 +53,10 @@ export default function RoutePeerCell({ route }: Props) {
             group={group}
             redirectToGroupPage={true}
             redirectGroupTab={"peers"}
+            className={"min-w-0"}
           />
           <ArrowRightIcon size={14} className={"shrink-0"} />
-          <PeerCountBadge group={group} />
+          <PeerCountBadge group={group} className={"shrink-0"} />
         </>
       )}
     </div>

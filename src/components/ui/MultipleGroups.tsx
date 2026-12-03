@@ -8,6 +8,7 @@ import { ScrollArea } from "@components/ScrollArea";
 import GroupBadge from "@components/ui/GroupBadge";
 import PeerCountBadge from "@components/ui/PeerCountBadge";
 import ResourceCountBadge from "@components/ui/ResourceCountBadge";
+import { IconCirclePlus } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import { ArrowRightIcon, PencilLineIcon } from "lucide-react";
 import * as React from "react";
@@ -137,7 +138,15 @@ export default function MultipleGroups({
     return () => observer.disconnect();
   }, [root, cell, badgesRow, overflowBadge, trailingBox]);
 
-  if (!groups || groups?.length === 0) return <EmptyRow />;
+  if (!groups || groups?.length === 0) {
+    if (!trailing) return <EmptyRow />;
+    return (
+      <Badge variant={"gray"} useHover={true} onClick={onClick}>
+        <IconCirclePlus size={14} />
+        Add Groups
+      </Badge>
+    );
+  }
   const orderedGroups = [...groups].sort((a, b) => {
     if (a.name === "All") return 1;
     if (b.name === "All") return -1;
