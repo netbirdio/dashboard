@@ -85,34 +85,48 @@ export default function MultipleGroups({
     null,
   );
   const [trailingBox, setTrailingBox] = useState<HTMLDivElement | null>(null);
-  const [fit, setFit] = useState({ visibleCount: 0, visibleWidth: 0 });
+  const [fit, setFit] = useState({
+    visibleCount: 0,
+    visibleWidth: 0,
+    wantedWidth: 0,
+  });
   const { visibleCount } = fit;
 
   useLayoutEffect(() => {
     if (!root || !cell || !badgesRow || !overflowBadge) return;
     const update = () => {
-      const cellRight =
-        cell.getBoundingClientRect().right -
-        parseFloat(getComputedStyle(cell).paddingRight);
+      const cellBox = cell.getBoundingClientRect();
+      const cellStyle = getComputedStyle(cell);
+      const cellRight = cellBox.right - parseFloat(cellStyle.paddingRight);
+      const rootLeft = root.getBoundingClientRect().left;
       const rowLeft = badgesRow.getBoundingClientRect().left;
       const badgeEnds = Array.from(badgesRow.children).map(
         (badge) => badge.getBoundingClientRect().right - rowLeft,
       );
+      const trailingWidth = trailingBox?.getBoundingClientRect().width ?? 0;
       const count = fitGroupCount({
         badgeEnds,
-        available: cellRight - root.getBoundingClientRect().left,
+        available: cellRight - rootLeft,
         overflowWidth: overflowBadge.getBoundingClientRect().width,
-        trailingWidth: trailingBox?.getBoundingClientRect().width ?? 0,
+        trailingWidth,
         badgeGap: 8,
         trailingGap: 4,
       });
-      setFit((previous) => {
-        const visibleWidth = count > 0 ? badgeEnds[count - 1] : 0;
-        return previous.visibleCount === count &&
-          previous.visibleWidth === visibleWidth
+      const visibleWidth = count > 0 ? badgeEnds[count - 1] : 0;
+      const wantedWidth = Math.ceil(
+        rootLeft -
+          cellBox.left +
+          (badgeEnds.at(-1) ?? 0) +
+          (trailingWidth > 0 ? 4 + trailingWidth : 0) +
+          parseFloat(cellStyle.paddingRight),
+      );
+      setFit((previous) =>
+        previous.visibleCount === count &&
+        previous.visibleWidth === visibleWidth &&
+        previous.wantedWidth === wantedWidth
           ? previous
-          : { visibleCount: count, visibleWidth };
-      });
+          : { visibleCount: count, visibleWidth, wantedWidth },
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -169,6 +183,7 @@ export default function MultipleGroups({
           <div
             ref={rootRef}
             className={cn("relative inline-flex z-0", className)}
+            data-wanted-width={fit.wantedWidth || undefined}
           >
             <div
               className={"invisible inline-flex items-center gap-1"}
