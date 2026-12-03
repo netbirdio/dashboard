@@ -53,7 +53,10 @@ export function distributeColumnWidths(
       ),
       spare,
     );
-    const share = (spare - sum(given)) / grows.filter(Boolean).length;
+    const share = Math.max(
+      0,
+      (spare - sum(given)) / grows.filter(Boolean).length,
+    );
     widths = natural.map(
       (width, i) => width + given[i] + (grows[i] ? share : 0),
     );
@@ -104,7 +107,8 @@ export function useEvenColumnWidths(
         .querySelectorAll<HTMLElement>("[data-wanted-width]")
         .forEach((element) => {
           const cell = element.closest("td");
-          if (!cell || cell.closest("table") !== table) return;
+          if (!cell || cell.colSpan > 1 || cell.closest("table") !== table)
+            return;
           wanted[cell.cellIndex] = Math.max(
             wanted[cell.cellIndex] ?? 0,
             Number(element.dataset.wantedWidth),

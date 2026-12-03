@@ -73,13 +73,21 @@ export default function MultipleGroups({
   const { permission } = usePermissions();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [cell, setCell] = useState<HTMLTableCellElement | null>(null);
-  const [outsideCell, setOutsideCell] = useState(false);
+  const [placement, setPlacement] = useState<
+    "unknown" | "sizedTable" | "plainTable" | "outsideTable"
+  >("unknown");
   const rootRef = useCallback((element: HTMLDivElement | null) => {
     setRoot(element);
     if (!element) return;
     const td = element.closest("td");
     setCell(td);
-    setOutsideCell(!td);
+    setPlacement(
+      !td
+        ? "outsideTable"
+        : td.closest("table")?.hasAttribute("data-sized-columns")
+        ? "sizedTable"
+        : "plainTable",
+    );
   }, []);
   const [badgesRow, setBadgesRow] = useState<HTMLDivElement | null>(null);
   const [overflowBadge, setOverflowBadge] = useState<HTMLSpanElement | null>(
@@ -92,6 +100,17 @@ export default function MultipleGroups({
     wantedWidth: 0,
   });
   const { visibleCount } = fit;
+  const orderedGroups = [...(groups ?? [])].sort((a, b) => {
+    if (a.name === "All") return 1;
+    if (b.name === "All") return -1;
+    const aPeerCount = a.peers_count ?? 0;
+    const bPeerCount = b.peers_count ?? 0;
+    if (aPeerCount !== bPeerCount) return bPeerCount - aPeerCount;
+    return a.name.localeCompare(b.name);
+  });
+  const groupOrder = orderedGroups
+    .map((group) => group.id || group.name)
+    .join(",");
 
   useLayoutEffect(() => {
     if (!root || !cell || !badgesRow || !overflowBadge) return;
@@ -136,7 +155,7 @@ export default function MultipleGroups({
     observer.observe(overflowBadge);
     if (trailingBox) observer.observe(trailingBox);
     return () => observer.disconnect();
-  }, [root, cell, badgesRow, overflowBadge, trailingBox]);
+  }, [root, cell, badgesRow, overflowBadge, trailingBox, groupOrder]);
 
   if (!groups || groups?.length === 0) {
     if (!trailing) return <EmptyRow />;
@@ -147,14 +166,6 @@ export default function MultipleGroups({
       </Badge>
     );
   }
-  const orderedGroups = [...groups].sort((a, b) => {
-    if (a.name === "All") return 1;
-    if (b.name === "All") return -1;
-    const aPeerCount = a.peers_count ?? 0;
-    const bPeerCount = b.peers_count ?? 0;
-    if (aPeerCount !== bPeerCount) return bPeerCount - aPeerCount;
-    return a.name.localeCompare(b.name);
-  });
 
   const hoverClassName = permission.groups.update
     ? "group-hover:bg-gray-100 dark:group-hover:bg-nb-gray-800"
@@ -167,7 +178,12 @@ export default function MultipleGroups({
       className={hoverClassName}
     />
   ));
-  const fits = outsideCell || orderedGroups.length === 1;
+  const fits =
+    placement === "outsideTable" ||
+    (placement === "plainTable" && orderedGroups.length === 1);
+  const summary = `${orderedGroups.length} ${
+    orderedGroups.length === 1 ? "Group" : "Groups"
+  }`;
   const hiddenCount = orderedGroups.length - visibleCount;
   const overflowBadgeClassName = cn(
     "px-3 gap-2 whitespace-nowrap",
@@ -199,7 +215,7 @@ export default function MultipleGroups({
               aria-hidden={true}
             >
               <Badge variant={"gray-ghost"} className={overflowBadgeClassName}>
-                {orderedGroups.length} Groups
+                {summary}
               </Badge>
               {trailing}
             </div>
@@ -248,7 +264,7 @@ export default function MultipleGroups({
                       useHover={true}
                       className={overflowBadgeClassName}
                     >
-                      {orderedGroups.length} Groups
+                      {summary}
                     </Badge>
                   ) : (
                     hiddenCount > 0 && (
