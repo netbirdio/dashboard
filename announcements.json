@@ -1,7 +1,7 @@
 [
   {
     "tag": "New",
-    "text": "The timeline for post-quantum security just moved up. NetBird tunnels now support hybrid ML-KEM key exchange.",
+    "text": "The timeline for post-quantum security just moved up. Hybrid ML-KEM key exchange is coming to NetBird tunnels.",
     "link": "https://netbird.io/knowledge-hub/post-quantum-key-exchange-ml-kem",
     "linkText": "Learn more",
     "variant": "important",
