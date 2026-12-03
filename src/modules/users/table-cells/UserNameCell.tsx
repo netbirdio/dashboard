@@ -17,7 +17,6 @@ import { idpIcon } from "@/assets/icons/IdentityProviderIcons";
 
 type Props = {
   user: User;
-  /** Truncate the name and email at the available width. */
   fluid?: boolean;
 };
 

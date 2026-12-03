@@ -1,4 +1,4 @@
-import { stopRowClick } from "@components/table/stopRowClick";
+import { stopRowClick } from "@components/table/DataTable";
 import { cn } from "@utils/helpers";
 import { useRouter } from "next/navigation";
 import { Network } from "@/interfaces/Network";

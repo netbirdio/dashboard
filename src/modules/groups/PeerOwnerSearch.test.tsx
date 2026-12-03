@@ -87,8 +87,6 @@ const rowsAfterSearch = async (text: string) => {
 };
 
 beforeAll(() => {
-  // The tables size their columns with useEvenColumnWidths, which jsdom
-  // can't run without a ResizeObserver.
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

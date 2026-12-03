@@ -6,7 +6,6 @@ import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 
 type Props = {
   zone: DNSZone;
-  /** Truncate the domain at the available width instead of a fixed cell width. */
   fluid?: boolean;
 };
 

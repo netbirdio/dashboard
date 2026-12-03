@@ -172,7 +172,6 @@ export const GroupLists: StoryObj = {
   ),
 };
 
-/* In a table cell, as many groups show as the column fits, then "+N"; "N Groups" when none fit. */
 const GroupsCell = ({ width, count }: { width: number; count: number }) => (
   <table>
     <tbody>
@@ -205,7 +204,6 @@ export const MultipleGroupsInTableCell: StoryObj = {
   ),
 };
 
-/* Drag the corner of the box to resize the column and watch the groups fit. */
 export const MultipleGroupsResizable: StoryObj = {
   decorators: [withAppProviders],
   render: () => (

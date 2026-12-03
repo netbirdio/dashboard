@@ -5,7 +5,6 @@ import {
   HoverCardTrigger,
 } from "@components/HoverCard";
 import { ScrollArea } from "@components/ScrollArea";
-import { fitGroupCount } from "@components/ui/fitGroupCount";
 import GroupBadge from "@components/ui/GroupBadge";
 import PeerCountBadge from "@components/ui/PeerCountBadge";
 import ResourceCountBadge from "@components/ui/ResourceCountBadge";
@@ -19,6 +18,32 @@ import { Group } from "@/interfaces/Group";
 import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 import { HorizontalUsersStack } from "@/modules/users/HorizontalUsersStack";
 
+type FitGroupCountInput = {
+  badgeEnds: number[];
+  available: number;
+  overflowWidth: number;
+  trailingWidth: number;
+  badgeGap: number;
+  trailingGap: number;
+};
+
+export function fitGroupCount({
+  badgeEnds,
+  available,
+  overflowWidth,
+  trailingWidth,
+  badgeGap,
+  trailingGap,
+}: FitGroupCountInput): number {
+  const total = badgeEnds.length;
+  const trailing = trailingWidth > 0 ? trailingGap + trailingWidth : 0;
+  for (let count = total; count > 0; count--) {
+    const overflow = count < total ? badgeGap + overflowWidth : 0;
+    if (badgeEnds[count - 1] + overflow + trailing <= available) return count;
+  }
+  return 0;
+}
+
 type Props = {
   groups: Group[];
   label?: string;
@@ -29,14 +54,9 @@ type Props = {
   redirectGroupTab?: string;
   showUsers?: boolean;
   disableRedirect?: boolean;
-  /** Shown after the groups, e.g. an edit button, and counted in the width they need. */
   trailing?: React.ReactNode;
 };
 
-/**
- * Shows every group when they fit in the table cell, otherwise "N Groups".
- * The hover card lists them all either way.
- */
 export default function MultipleGroups({
   groups,
   label = "Assigned Groups",
@@ -52,7 +72,6 @@ export default function MultipleGroups({
   const { permission } = usePermissions();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [cell, setCell] = useState<HTMLTableCellElement | null>(null);
-  // Outside a table cell there is no column width to fit into.
   const [outsideCell, setOutsideCell] = useState(false);
   const rootRef = useCallback((element: HTMLDivElement | null) => {
     setRoot(element);
@@ -66,8 +85,6 @@ export default function MultipleGroups({
     null,
   );
   const [trailingBox, setTrailingBox] = useState<HTMLDivElement | null>(null);
-  // How many groups are shown in front of "+N", 0 shows "N Groups",
-  // and how wide they are together.
   const [fit, setFit] = useState({ visibleCount: 0, visibleWidth: 0 });
   const { visibleCount } = fit;
 
@@ -153,8 +170,6 @@ export default function MultipleGroups({
             ref={rootRef}
             className={cn("relative inline-flex z-0", className)}
           >
-            {/* Only this copy of the summary is in the layout, so the column
-                is sized for it and never grows to fit the groups. */}
             <div
               className={"invisible inline-flex items-center gap-1"}
               aria-hidden={true}
@@ -164,9 +179,6 @@ export default function MultipleGroups({
               </Badge>
               {trailing}
             </div>
-            {/* What is shown lies over the cell: as many groups as fit in the
-                column, then "+N", or the summary when none fit. It is the
-                hover card's trigger, so the card opens above it. */}
             <HoverCardTrigger asChild={true}>
               <div
                 className={
@@ -176,8 +188,6 @@ export default function MultipleGroups({
                 onClick={onClick}
               >
                 <div className={"inline-flex items-center gap-2"}>
-                  {/* The groups that don't fit are cut off, not removed,
-                      so their widths can still be measured. */}
                   <div
                     className={cn(
                       "overflow-hidden",
@@ -233,7 +243,6 @@ export default function MultipleGroups({
                     {trailing}
                   </div>
                 )}
-                {/* Measures "+N" at its widest, for the most groups it can stand for. */}
                 <span
                   ref={setOverflowBadge}
                   className={"absolute invisible"}
@@ -261,8 +270,6 @@ export default function MultipleGroups({
             <ScrollArea
               className={"overflow-y-auto flex flex-col px-5 pt-3"}
               style={{
-                // As tall as the room above or below the trigger allows,
-                // less the heading and a gap to the window edge.
                 maxHeight:
                   "calc(var(--radix-hover-card-content-available-height) - 48px)",
               }}

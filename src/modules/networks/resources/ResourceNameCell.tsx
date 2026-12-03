@@ -1,5 +1,6 @@
-import DescriptionWithTooltip from "@components/ui/DescriptionWithTooltip";
-import { NameDescriptionStrut } from "@components/ui/NameDescriptionStrut";
+import DescriptionWithTooltip, {
+  NameDescriptionStrut,
+} from "@components/ui/DescriptionWithTooltip";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { cn } from "@utils/helpers";
 import { GlobeIcon, NetworkIcon, WorkflowIcon } from "lucide-react";
@@ -10,11 +11,8 @@ import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 
 type Props = {
   resource: NetworkResource;
-  /** Shows the hover state while the row is hovered, for rows that open the resource on click. */
   inClickableRow?: boolean;
-  /** Insets the cell like the name cell of the Networks table, for full-page tables. */
   inset?: boolean;
-  /** Truncate name and description at the available width instead of a fixed length. */
   fluid?: boolean;
 };
 

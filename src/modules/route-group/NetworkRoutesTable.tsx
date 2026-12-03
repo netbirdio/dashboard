@@ -272,10 +272,6 @@ export default function NetworkRoutesTable({
         renderExpandedRow={(row) => {
           const data = cloneDeep(row);
           return (
-            // The columns are sized by their content width, which would
-            // include the nested routes table of an open row.
-            // Zero width keeps it out of that measurement;
-            // min-w-full still fills the row.
             <div className={"w-0 min-w-full"}>
               <GroupRouteProvider groupedRoute={data}>
                 <RouteTable row={data} />

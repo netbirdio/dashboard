@@ -6,7 +6,6 @@ import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 type Props = {
   check: PostureCheck;
   small?: boolean;
-  /** Truncate the name at the available width instead of a fixed length. */
   fluid?: boolean;
 };
 export const PostureCheckNameCell = ({

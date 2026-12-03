@@ -755,10 +755,6 @@ export default function AgentAccessLogTable({
         <TableFilterChips table={table} filters={filterDefs} />
       )}
       renderExpandedRow={(row) => (
-        // The columns are sized by their content width, which would include
-        // long prompts and request lines of an open row and widen the table.
-        // Zero width keeps the row out of that measurement;
-        // min-w-full still fills the row.
         <div className={"w-0 min-w-full"}>
           {grouped ? (
             <SessionEntriesRow
@@ -1135,8 +1131,6 @@ function resolveProviderDisplay(
   };
 }
 
-// ProviderName truncates the provider name when the column shrinks. An
-// unattributed provider's tooltip keeps its hint and adds the full name above it.
 function ProviderName({
   text,
   resolved,
@@ -1649,8 +1643,6 @@ function SessionEntriesRow({
                   </span>
                 )}
                 <div className={"flex-1"} />
-                {/* The row is as wide as the table, so a long model ID
-                    truncates instead of pushing tokens and cost out of view. */}
                 <div className={"min-w-0"}>
                   <TextWithTooltip
                     text={entry.model || "—"}

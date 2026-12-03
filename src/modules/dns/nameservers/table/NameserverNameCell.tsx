@@ -6,7 +6,6 @@ import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 
 type Props = {
   ns: NameserverGroup;
-  /** Truncate the name at the available width instead of a fixed cell width. */
   fluid?: boolean;
 };
 export default function NameserverNameCell({ ns, fluid = false }: Props) {
