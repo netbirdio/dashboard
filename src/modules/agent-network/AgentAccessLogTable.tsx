@@ -1130,10 +1130,43 @@ function resolveProviderDisplay(
     logoId: entry.providerId,
     name: unmappedVendor
       ? entry.providerVendor
-      : (catalogNameById.get(entry.providerId) ?? entry.providerVendor),
+      : catalogNameById.get(entry.providerId) ?? entry.providerVendor,
     resolved: false,
     hint: "Not attributed to a configured provider. This is the API shape the client called. Requests denied before routing never reach a provider.",
   };
+}
+
+// ProviderName truncates the provider name when the column shrinks. An
+// unattributed provider's tooltip keeps its hint and adds the full name above it.
+function ProviderName({
+  text,
+  resolved,
+  hint,
+}: {
+  text: string;
+  resolved: boolean;
+  hint?: string;
+}) {
+  const className = cn(
+    "text-sm",
+    resolved ? "text-nb-gray-200" : "text-nb-gray-400",
+  );
+  if (!hint) {
+    return <TextWithTooltip text={text} className={className} fluid={true} />;
+  }
+  return (
+    <FullTooltip
+      content={
+        <div className={"flex flex-col gap-0.5"}>
+          <span className={"font-medium text-nb-gray-100"}>{text}</span>
+          <span>{hint}</span>
+        </div>
+      }
+      className={"max-w-full"}
+    >
+      <span className={cn(className, "truncate")}>{text}</span>
+    </FullTooltip>
+  );
 }
 
 function ProviderCell({
@@ -1143,29 +1176,17 @@ function ProviderCell({
   entry: AIAccessLogEntry;
   display: ProviderDisplay;
 }) {
-  const name = (
-    <span
-      className={cn(
-        "text-sm truncate",
-        display.resolved ? "text-nb-gray-200" : "text-nb-gray-400",
-      )}
-    >
-      {display.name}
-    </span>
-  );
   return (
     <div
       className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
     >
       <AIProviderLogo providerId={display.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        {display.hint ? (
-          <FullTooltip content={display.hint} className={"max-w-full"}>
-            {name}
-          </FullTooltip>
-        ) : (
-          name
-        )}
+        <ProviderName
+          text={display.name}
+          resolved={display.resolved}
+          hint={display.hint}
+        />
         <TextWithTooltip
           text={entry.model || "—"}
           className={"text-[11px] text-nb-gray-400 font-mono"}
@@ -1437,30 +1458,17 @@ function SessionProviderCell({
   if (items.length === 0) return <EmptyRow />;
   const [primary] = items;
   const extra = items.length - 1;
-  const name = (
-    <span
-      className={cn(
-        "text-sm truncate",
-        primary.resolved ? "text-nb-gray-200" : "text-nb-gray-400",
-      )}
-    >
-      {primary.name}
-      {extra > 0 ? ` +${extra}` : ""}
-    </span>
-  );
   return (
     <div
       className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
     >
       <AIProviderLogo providerId={primary.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        {primary.hint ? (
-          <FullTooltip content={primary.hint} className={"max-w-full"}>
-            {name}
-          </FullTooltip>
-        ) : (
-          name
-        )}
+        <ProviderName
+          text={`${primary.name}${extra > 0 ? ` +${extra}` : ""}`}
+          resolved={primary.resolved}
+          hint={primary.hint}
+        />
         {session.models.length > 1 ? (
           <FullTooltip
             content={
@@ -1642,13 +1650,15 @@ function SessionEntriesRow({
                   </span>
                 )}
                 <div className={"flex-1"} />
-                <code
-                  className={
-                    "text-[11px] text-nb-gray-300 font-mono whitespace-nowrap"
-                  }
-                >
-                  {entry.model || "—"}
-                </code>
+                {/* The row is as wide as the table, so a long model ID
+                    truncates instead of pushing tokens and cost out of view. */}
+                <div className={"min-w-0"}>
+                  <TextWithTooltip
+                    text={entry.model || "—"}
+                    className={"text-[11px] text-nb-gray-300 font-mono"}
+                    fluid={true}
+                  />
+                </div>
                 <FullTooltip
                   disabled={total === 0}
                   content={<TokenBreakdown entry={entry} />}
