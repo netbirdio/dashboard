@@ -6,18 +6,26 @@ import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 type Props = {
   check: PostureCheck;
   small?: boolean;
+  /** Truncate the name at the available width instead of a fixed length. */
+  fluid?: boolean;
 };
-export const PostureCheckNameCell = ({ check, small }: Props) => {
+export const PostureCheckNameCell = ({
+  check,
+  small,
+  fluid = false,
+}: Props) => {
   return !small ? (
     <ActiveInactiveRow
       active={check.active || false}
       inactiveDot={"gray"}
       text={check.name}
+      fluid={fluid}
     >
       <DescriptionWithTooltip
         className={"mt-1"}
         text={check.description}
         maxChars={30}
+        fluid={fluid}
       />
     </ActiveInactiveRow>
   ) : (

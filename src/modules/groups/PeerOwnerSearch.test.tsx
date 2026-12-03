@@ -7,7 +7,15 @@ import {
   renderHook,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { Peer } from "@/interfaces/Peer";
 
 // Both group peer tables promise "search by owner" through hidden columns that
@@ -78,6 +86,15 @@ const rowsAfterSearch = async (text: string) => {
   );
 };
 
+beforeAll(() => {
+  // The tables size their columns with useEvenColumnWidths, which jsdom
+  // can't run without a ResizeObserver.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => {
   cleanup();

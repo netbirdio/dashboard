@@ -48,7 +48,8 @@ export const DNSZonesColumns: ColumnDef<DNSZone>[] = [
       <DataTableHeader column={column}>Zone</DataTableHeader>
     ),
     sortingFn: "text",
-    cell: ({ row }) => <DNSZonesNameCell zone={row.original} />,
+    meta: { minWidth: 240 },
+    cell: ({ row }) => <DNSZonesNameCell zone={row.original} fluid={true} />,
   },
   {
     accessorKey: "enabled",
@@ -79,11 +80,13 @@ export const DNSZonesColumns: ColumnDef<DNSZone>[] = [
     header: ({ column }) => (
       <DataTableHeader column={column}>Search Domain</DataTableHeader>
     ),
+    meta: { fit: true },
     cell: ({ row }) => <DNSZonesSearchDomainCell zone={row.original} />,
   },
   {
     accessorKey: "id",
     header: () => "",
+    meta: { fit: true },
     cell: ({ row }) => <DNSZonesActionCell zone={row.original} />,
   },
   {

@@ -6,13 +6,20 @@ import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
 
 type Props = {
   zone: DNSZone;
+  /** Truncate the domain at the available width instead of a fixed cell width. */
+  fluid?: boolean;
 };
 
-export const DNSZonesNameCell = ({ zone }: Props) => {
+export const DNSZonesNameCell = ({ zone, fluid = false }: Props) => {
   const hasRecords = (zone?.records?.length ?? 0) > 0;
 
   return (
-    <div className={"flex gap-6 items-center min-w-[270px] max-w-[270px]"}>
+    <div
+      className={cn(
+        "flex gap-6 items-center",
+        fluid ? "min-w-0" : "min-w-[270px] max-w-[270px]",
+      )}
+    >
       <ChevronRightIcon
         size={20}
         className={cn(
@@ -32,6 +39,7 @@ export const DNSZonesNameCell = ({ zone }: Props) => {
         inactiveDot={"gray"}
         text={zone.domain}
         data-testid={zone.id}
+        fluid={fluid}
       />
     </div>
   );

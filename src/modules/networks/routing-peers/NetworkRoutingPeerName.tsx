@@ -1,6 +1,7 @@
 import GroupBadge from "@components/ui/GroupBadge";
 import PeerCountBadge from "@components/ui/PeerCountBadge";
 import useFetchApi from "@utils/api";
+import { cn } from "@utils/helpers";
 import { ArrowRightIcon } from "lucide-react";
 import * as React from "react";
 import { useMemo } from "react";
@@ -12,8 +13,9 @@ import PeerNameCell from "@/modules/peers/PeerNameCell";
 
 type Props = {
   router: NetworkRouter;
+  fluid?: boolean;
 };
-export const NetworkRoutingPeerName = ({ router }: Props) => {
+export const NetworkRoutingPeerName = ({ router, fluid = false }: Props) => {
   const { groups, isLoading: isGroupsLoading } = useGroups();
   const isRoutingPeer = router.peer != "";
 
@@ -39,12 +41,17 @@ export const NetworkRoutingPeerName = ({ router }: Props) => {
   }
 
   if (isRoutingPeer && peer) {
-    return <PeerNameCell peer={peer} />;
+    return <PeerNameCell peer={peer} fluid={fluid} />;
   }
 
   if (routingPeerGroup) {
     return (
-      <div className={"flex items-center gap-2 max-w-[295px] min-w-[295px]"}>
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          fluid ? "min-w-0" : "max-w-[295px] min-w-[295px]",
+        )}
+      >
         <GroupBadge
           group={routingPeerGroup}
           redirectToGroupPage={true}

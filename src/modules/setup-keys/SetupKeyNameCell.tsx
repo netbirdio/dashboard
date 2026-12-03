@@ -10,6 +10,7 @@ type Props = {
   secret?: string;
   ephemeral?: boolean;
   allowExtraDnsLabels?: boolean;
+  fluid?: boolean;
 };
 export default function SetupKeyNameCell({
   name,
@@ -17,13 +18,15 @@ export default function SetupKeyNameCell({
   secret,
   ephemeral,
   allowExtraDnsLabels,
+  fluid = false,
 }: Readonly<Props>) {
   return (
-    <div className={"max-w-[260px]"}>
+    <div className={fluid ? "min-w-0" : "max-w-[260px]"}>
       <ActiveInactiveRow
         active={valid || false}
         inactiveDot={"red"}
         text={name || ""}
+        fluid={fluid}
       >
         {secret && (
           <span
