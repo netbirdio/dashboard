@@ -977,7 +977,6 @@ function GroupCell({ groupNames }: { groupNames: string[] }) {
         groups={groups}
         label={"User Groups"}
         description={"Groups the user belonged to at the time of the request."}
-        countOnly
       />
     </div>
   );
