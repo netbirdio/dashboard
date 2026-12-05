@@ -3,11 +3,12 @@ import { distributeColumnWidths } from "@hooks/useEvenColumnWidths";
 
 const column = (
   natural: number,
-  opts: { fit?: boolean; minWidth?: number } = {},
+  opts: { fit?: boolean; minWidth?: number; wanted?: number } = {},
 ) => ({
   natural,
   fit: opts.fit ?? false,
   minWidth: opts.minWidth,
+  wanted: opts.wanted,
 });
 
 describe("distributeColumnWidths", () => {
@@ -71,6 +72,37 @@ describe("distributeColumnWidths", () => {
         400,
       ),
     ).toEqual([120, 300]);
+  });
+
+  it("gives a column what it wants before sharing the rest evenly", () => {
+    expect(
+      distributeColumnWidths(
+        [column(100), column(100, { wanted: 300 }), column(100)],
+        650,
+      ),
+    ).toEqual([150, 350, 150]);
+  });
+
+  it("shares the spare width among wanting columns when it runs short", () => {
+    expect(
+      distributeColumnWidths(
+        [
+          column(100),
+          column(100, { wanted: 400 }),
+          column(100, { wanted: 150 }),
+        ],
+        500,
+      ),
+    ).toEqual([100, 250, 150]);
+  });
+
+  it("ignores what fit columns want", () => {
+    expect(
+      distributeColumnWidths(
+        [column(100, { fit: true, wanted: 300 }), column(100)],
+        400,
+      ),
+    ).toEqual([100, 300]);
   });
 
   it("rounds widths down so they never add up to more than the room", () => {

@@ -233,6 +233,9 @@ interface DataTableProps<TData, TValue> {
   onSearchClick?: () => void;
 }
 
+export const stopRowClick = (event: React.SyntheticEvent) =>
+  event.stopPropagation();
+
 export function DataTable<TData, TValue>({
   columns,
   data,
@@ -498,12 +501,10 @@ export function DataTable<TData, TValue>({
     }
   }, [manualColumnFiltering, externalColumnFilters, table]);
 
-  useEvenColumnWidths(
-    tableElement,
-    table
-      .getVisibleLeafColumns()
-      .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth),
-  );
+  const sizedColumns = table
+    .getVisibleLeafColumns()
+    .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth);
+  useEvenColumnWidths(tableElement, sizedColumns);
 
   const content = (
     <div className={cn("relative table-fixed-scroll", className)}>
@@ -563,6 +564,7 @@ export function DataTable<TData, TValue>({
               ref={setTableElement}
               className={cn("relative mt-6", tableClassName)}
               minimal={minimal}
+              data-sized-columns={sizedColumns || undefined}
             >
               {showHeader && as == "table" && (
                 <TableHeaderComponent minimal={minimal}>
