@@ -23,6 +23,9 @@ export default function Integrations() {
   const searchParams = useSearchParams();
   const currentTab = searchParams.get("tab");
   const [tab, setTab] = useState(currentTab || "identity-provider");
+  // Bumped on every click of the Event Streaming tab, so a click while a
+  // provider is open goes back to the provider list.
+  const [streamingKey, setStreamingKey] = useState(0);
   const account = useAccount();
   const { permission } = usePermissions();
 
@@ -42,7 +45,10 @@ export default function Integrations() {
             </VerticalTabs.Trigger>
           )}
 
-          <VerticalTabs.Trigger value="event-streaming">
+          <VerticalTabs.Trigger
+            value="event-streaming"
+            onClick={() => setStreamingKey((k) => k + 1)}
+          >
             <FileText size={14} />
             Event Streaming
           </VerticalTabs.Trigger>
@@ -63,7 +69,7 @@ export default function Integrations() {
           <div className={"w-full"}>
             <IdentityProviderTab />
             <SSOTab />
-            <EventStreamingTab />
+            <EventStreamingTab key={streamingKey} />
             {account && <EDRTab account={account} />}
           </div>
         </RestrictedAccess>

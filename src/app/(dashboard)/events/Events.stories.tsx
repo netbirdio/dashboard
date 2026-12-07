@@ -13,6 +13,7 @@ import {
   type Story,
   text,
 } from "@/storybook/core";
+import { eventStreamsMultiDestination } from "@/storybook/fixtures";
 
 const meta: Meta = {
   title: "Pages/Core/Events",
@@ -167,6 +168,25 @@ export const TrafficCloud: Story = {
   render: inLayout(TrafficEventsPage),
   parameters: nav("/events/traffic"),
   play: async () => void (await trafficLoaded()),
+};
+
+/* Several event streaming destinations: each page counts the enabled ones
+   that receive its event type (3 for audit, 2 for traffic). */
+const multiDestination = {
+  "GET /integrations/event-streaming": eventStreamsMultiDestination,
+};
+
+export const AuditCloudMultiDestination: Story = {
+  tags: ["cloud"],
+  parameters: { api: multiDestination },
+  play: async () => void (await text("Streaming to 3 destinations.")),
+};
+
+export const TrafficCloudMultiDestination: Story = {
+  tags: ["cloud"],
+  render: inLayout(TrafficEventsPage),
+  parameters: { ...nav("/events/traffic"), api: multiDestination },
+  play: async () => void (await text("Streaming to 2 destinations.")),
 };
 
 export const TrafficExpandedRow: Story = {

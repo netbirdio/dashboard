@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import IntegrationsPage from "@/app/(dashboard)/(cloud)/integrations/page";
 import DashboardLayout from "@/layouts/DashboardLayout";
-import { edr, eventStreams, freeSubscription, idp } from "@/storybook/fixtures";
+import { edr, freeSubscription, idp } from "@/storybook/fixtures";
 import { cards, modalTab, openCard, walk } from "@/storybook/integrations";
 import {
   click,
@@ -31,7 +31,7 @@ const meta: Meta = {
 };
 export default meta;
 type Story = StoryObj;
-type Tab = "identity-provider" | "sso" | "event-streaming" | "edr";
+type Tab = "identity-provider" | "sso" | "edr";
 
 const off = <T extends object>(items: T[]) =>
   items.map((item) => ({ ...item, enabled: false }));
@@ -47,7 +47,6 @@ const unconfiguredIdp = {
 const unconfigured: Record<Tab, Record<string, unknown>> = {
   "identity-provider": unconfiguredIdp,
   sso: { "GET /service/idp": [] },
-  "event-streaming": { "GET /integrations/event-streaming": [] },
   edr: Object.fromEntries(
     Object.keys(edr).map((key) => [`GET /integrations/edr/${key}`, {}]),
   ),
@@ -55,13 +54,6 @@ const unconfigured: Record<Tab, Record<string, unknown>> = {
 
 /* Every card connected but disabled: only one integration of a kind may be
    enabled at a time, and the others would render greyed out and unclickable. */
-const stream = (id: number, platform: string, config: object) => ({
-  ...eventStreams[0],
-  id,
-  platform,
-  enabled: false,
-  config: { api_key: "", api_url: "", ...config },
-});
 const configured: Record<Tab, Record<string, unknown>> = {
   "identity-provider": {
     "GET /integrations/google-idp": off(idp.google),
@@ -86,19 +78,6 @@ const configured: Record<Tab, Record<string, unknown>> = {
     ],
   },
   sso: {},
-  "event-streaming": {
-    "GET /integrations/event-streaming": [
-      stream(2, "datadog", {
-        api_url: "https://http-intake.logs.datadoghq.eu/api/v2/logs",
-      }),
-      stream(3, "s3", { url: "s3://acme-netbird-audit/events" }),
-      stream(4, "firehose", {
-        url: "arn:aws:firehose:eu-central-1:123456789012:deliverystream/netbird",
-      }),
-      ...off(eventStreams),
-    ],
-    // Datadog, S3 and Firehose have no settings modal; they only show here as connected cards.
-  },
   edr: Object.fromEntries(
     Object.entries(edr).map(([key, value]) => [
       `GET /integrations/edr/${key}`,
@@ -197,15 +176,6 @@ export const IdentityProviderLocked = overview("identity-provider", freePlan);
 export const SSO = overview("sso");
 export const SSONoneConfigured = overview("sso", unconfigured.sso);
 export const SSOLocked = overview("sso", freePlan);
-export const EventStreaming = overview("event-streaming");
-export const EventStreamingNoneConfigured = overview(
-  "event-streaming",
-  unconfigured["event-streaming"],
-);
-export const EventStreamingDisabled = overview("event-streaming", {
-  "GET /integrations/event-streaming": off(eventStreams),
-});
-export const EventStreamingLocked = overview("event-streaming", freePlan);
 export const EDR = overview("edr");
 export const EDRNoneConfigured = overview("edr", unconfigured.edr);
 export const EDRAllConfigured = overview("edr", configured.edr);
@@ -270,30 +240,6 @@ export const IdpGenericSCIMSetup3 = wizard("identity-provider", 5, 3);
 export const SSOOktaSetup0 = wizard("sso", 0, 0);
 export const SSOOktaSetup1 = wizard("sso", 0, 1);
 export const SSOOktaSetup2 = wizard("sso", 0, 2);
-
-export const EventStreamingDatadogSetup0 = wizard("event-streaming", 0, 0);
-export const EventStreamingDatadogSetup1 = wizard("event-streaming", 0, 1);
-export const EventStreamingAmazonS3Setup0 = wizard("event-streaming", 1, 0);
-export const EventStreamingAmazonS3Setup1 = wizard("event-streaming", 1, 1);
-export const EventStreamingAmazonS3Setup2 = wizard("event-streaming", 1, 2);
-export const EventStreamingAmazonDataFirehoseSetup0 = wizard(
-  "event-streaming",
-  2,
-  0,
-);
-export const EventStreamingAmazonDataFirehoseSetup1 = wizard(
-  "event-streaming",
-  2,
-  1,
-);
-export const EventStreamingAmazonDataFirehoseSetup2 = wizard(
-  "event-streaming",
-  2,
-  2,
-);
-export const EventStreamingGenericHTTPSetup0 = wizard("event-streaming", 3, 0);
-export const EventStreamingGenericHTTPSetup1 = wizard("event-streaming", 3, 1);
-export const EventStreamingGenericHTTPSetup2 = wizard("event-streaming", 3, 2);
 
 export const EDRCrowdStrikeSetup0 = wizard("edr", 0, 0);
 export const EDRCrowdStrikeSetup1 = wizard("edr", 0, 1);
@@ -423,27 +369,6 @@ export const IdpGenericSCIMSettingsDangerZone = settings(
 export const SSOOktaSettingsDomains = settings("sso", 0, 0);
 export const SSOOktaSettingsConfiguration = settings("sso", 0, 1);
 export const SSOOktaSettingsDangerZone = settings("sso", 0, 2);
-
-export const EventStreamingGenericHTTPSettingsGeneral = settings(
-  "event-streaming",
-  3,
-  0,
-);
-export const EventStreamingGenericHTTPSettingsHeaders = settings(
-  "event-streaming",
-  3,
-  1,
-);
-export const EventStreamingGenericHTTPSettingsBodyTemplate = settings(
-  "event-streaming",
-  3,
-  2,
-);
-export const EventStreamingGenericHTTPSettingsDangerZone = settings(
-  "event-streaming",
-  3,
-  3,
-);
 
 export const EDRCrowdStrikeSettingsPeerApproval = settings("edr", 0, 0);
 export const EDRCrowdStrikeSettingsSettings = settings("edr", 0, 1);

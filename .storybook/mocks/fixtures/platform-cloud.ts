@@ -551,6 +551,84 @@ export const eventStreams = [
   },
 ];
 
+/* Several providers, two of them on the same platform, each with its own
+   name and event types (an empty list means every type). Used by the
+   multi-destination stories. */
+const multiStream = (
+  id: number,
+  name: string,
+  platform: string,
+  enabled: boolean,
+  event_types: string[],
+  config: Record<string, string>,
+) => ({
+  id,
+  name,
+  account_id: "acc-storybook",
+  enabled,
+  platform,
+  event_types,
+  created_at: "2026-11-20T10:00:00Z",
+  updated_at: "2026-11-28T10:00:00Z",
+  config: { api_key: "", api_url: "", ...config },
+});
+
+export const eventStreamsMultiDestination = [
+  multiStream(1, "Security SIEM", "generic_http", true, [], {
+    url: "https://siem.example.com/netbird",
+    headers: JSON.stringify({ Authorization: "Bearer ••••••••" }),
+  }),
+  multiStream(2, "Datadog EU", "datadog", true, ["activity"], {
+    api_key: "****",
+    api_url: "https://http-intake.logs.datadoghq.eu/api/v2/logs",
+  }),
+  multiStream(3, "Audit archive", "s3", false, [], {
+    region: "eu-central-1",
+    bucket_name: "example-netbird-audit",
+    access_key: "****",
+    secret_key: "****",
+  }),
+  multiStream(4, "Traffic pipeline", "firehose", true, ["network_traffic"], {
+    region: "eu-west-1",
+    stream_name: "netbird-traffic",
+    access_key: "****",
+    secret_key: "****",
+  }),
+  multiStream(5, "On-call webhook", "generic_http", true, ["activity"], {
+    url: "https://hooks.example.com/netbird/oncall",
+    headers: JSON.stringify({}),
+  }),
+];
+
+/* Grouped by provider: two Datadog integrations (one switched off), one S3,
+   one Generic HTTP and no Firehose. */
+/* The sinks of the Event Streaming screen: three on Datadog, one each on S3
+   and Generic HTTP, none on Firehose. */
+export const eventStreamSinks = [
+  multiStream(1, "Datadog EU", "datadog", true, ["activity"], {
+    api_key: "****",
+    api_url: "https://http-intake.logs.datadoghq.eu/api/v2/logs",
+  }),
+  multiStream(2, "Datadog US staging", "datadog", false, [], {
+    api_key: "****",
+    api_url: "https://http-intake.logs.datadoghq.com/api/v2/logs",
+  }),
+  multiStream(5, "Security team", "datadog", true, ["network_traffic"], {
+    api_key: "****",
+    api_url: "https://http-intake.logs.us5.datadoghq.com/api/v2/logs",
+  }),
+  multiStream(3, "Audit archive", "s3", true, [], {
+    region: "eu-central-1",
+    bucket_name: "example-netbird-audit",
+    access_key: "****",
+    secret_key: "****",
+  }),
+  multiStream(4, "Security SIEM", "generic_http", true, [], {
+    url: "https://siem.example.com/netbird",
+    headers: JSON.stringify({ Authorization: "Bearer ••••••••" }),
+  }),
+];
+
 /* Served from the auth service origin in cloud, see `serviceFixtures` below. */
 export const enterpriseConnections = [
   {
