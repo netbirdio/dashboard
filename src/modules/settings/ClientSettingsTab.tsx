@@ -389,14 +389,21 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
               />
             </Label>
             <HelpText>
-              Set the minimum ML-KEM post-quantum key exchange mode for peer
-              connections. Each client runs the stricter of this mode and its
-              local setting, so &quot;Off&quot; leaves the local setting in
-              charge. Permissive uses ML-KEM with peers that support it and
-              connects classically to the others. Strict blocks traffic to a
-              peer until the ML-KEM key with it is established. Applies only to
-              clients that support ML-KEM; the NetBird reverse proxy runs at
-              most permissive.
+              Set the minimum ML-KEM mode for peer connections. Clients run the
+              stricter of this and their local setting. Permissive uses ML-KEM
+              where both peers support it; Strict requires it for every
+              connection, so peers without ML-KEM can&apos;t connect. Requires
+              NetBird{" "}
+              <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.85.0</span> or later.{" "}
+              <InlineLink
+                href={
+                  "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                }
+                target={"_blank"}
+              >
+                Learn more
+                <ExternalLinkIcon size={12} />
+              </InlineLink>
             </HelpText>
             <div className={"grid grid-cols-2"}>
               <SelectDropdown
