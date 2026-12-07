@@ -396,7 +396,17 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
               connects classically to the others. Strict blocks traffic to a
               peer until the ML-KEM key with it is established. Applies only to
               clients that support ML-KEM; the NetBird reverse proxy runs at
-              most permissive.
+              most permissive. This requires at least NetBird{" "}
+              <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.85.0</span>.{" "}
+              <InlineLink
+                href={
+                  "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                }
+                target={"_blank"}
+              >
+                Learn more
+                <ExternalLinkIcon size={12} />
+              </InlineLink>
             </HelpText>
             <div className={"grid grid-cols-2"}>
               <SelectDropdown
