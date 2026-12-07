@@ -73,21 +73,13 @@ export default function MultipleGroups({
   const { permission } = usePermissions();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [cell, setCell] = useState<HTMLTableCellElement | null>(null);
-  const [placement, setPlacement] = useState<
-    "unknown" | "sizedTable" | "plainTable" | "outsideTable"
-  >("unknown");
+  const [outsideCell, setOutsideCell] = useState(false);
   const rootRef = useCallback((element: HTMLDivElement | null) => {
     setRoot(element);
     if (!element) return;
     const td = element.closest("td");
     setCell(td);
-    setPlacement(
-      !td
-        ? "outsideTable"
-        : td.closest("table")?.hasAttribute("data-sized-columns")
-        ? "sizedTable"
-        : "plainTable",
-    );
+    setOutsideCell(!td);
   }, []);
   const [badgesRow, setBadgesRow] = useState<HTMLDivElement | null>(null);
   const [overflowBadge, setOverflowBadge] = useState<HTMLSpanElement | null>(
@@ -178,12 +170,8 @@ export default function MultipleGroups({
       className={hoverClassName}
     />
   ));
-  const fits =
-    placement === "outsideTable" ||
-    (placement === "plainTable" && orderedGroups.length === 1);
-  const summary = `${orderedGroups.length} ${
-    orderedGroups.length === 1 ? "Group" : "Groups"
-  }`;
+  const fits = outsideCell || orderedGroups.length === 1;
+  const summary = `${orderedGroups.length} Groups`;
   const hiddenCount = orderedGroups.length - visibleCount;
   const overflowBadgeClassName = cn(
     "px-3 gap-2 whitespace-nowrap",

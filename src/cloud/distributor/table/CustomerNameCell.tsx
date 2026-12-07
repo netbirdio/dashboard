@@ -18,7 +18,9 @@ export const CustomerNameCell = ({ customer }: Props) => {
   const isActive = customer.status === DistributorCustomerStatus.Active;
 
   return (
-    <div className={cn("flex gap-3 px-2 py-1 items-center min-w-0")}>
+    <div
+      className={cn("flex gap-3 px-2 py-1 items-center min-w-0 max-w-[320px]")}
+    >
       <div
         className={
           "initials-avatar w-10 h-10 bg-nb-gray-900 border-nb-gray-800 flex items-center shrink-0 rounded-full justify-center text-sm font-medium relative uppercase"

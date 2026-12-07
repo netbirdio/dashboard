@@ -501,10 +501,12 @@ export function DataTable<TData, TValue>({
     }
   }, [manualColumnFiltering, externalColumnFilters, table]);
 
-  const sizedColumns = table
-    .getVisibleLeafColumns()
-    .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth);
-  useEvenColumnWidths(tableElement, sizedColumns);
+  useEvenColumnWidths(
+    tableElement,
+    table
+      .getVisibleLeafColumns()
+      .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth),
+  );
 
   const content = (
     <div className={cn("relative table-fixed-scroll", className)}>
@@ -564,7 +566,6 @@ export function DataTable<TData, TValue>({
               ref={setTableElement}
               className={cn("relative mt-6", tableClassName)}
               minimal={minimal}
-              data-sized-columns={sizedColumns || undefined}
             >
               {showHeader && as == "table" && (
                 <TableHeaderComponent minimal={minimal}>
