@@ -279,16 +279,21 @@ export const useResourceTable = ({ resources, networks }: Options) => {
     return Array.from(map.values());
   }, [resources]);
 
+  // Kept apart from the exposed ids: new cell renderers would remount every cell.
+  const baseColumns = useMemo(
+    () => resourceColumns({ inset: acrossNetworks }),
+    [acrossNetworks],
+  );
   const columns = useMemo<ColumnDef<NetworkResource>[]>(
     () => [
-      ...resourceColumns({ inset: acrossNetworks }),
+      ...baseColumns,
       {
         id: "exposed",
         accessorFn: (resource) =>
           resource?.id ? exposedResourceIds.has(resource.id) : false,
       },
     ],
-    [exposedResourceIds, acrossNetworks],
+    [baseColumns, exposedResourceIds],
   );
 
   const statusOptions = useMemo<RadioOption<boolean | undefined>[]>(
