@@ -397,7 +397,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
               <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.85.0</span> or later.{" "}
               <InlineLink
                 href={
-                  "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                  "https://docs.netbird.io/client/post-quantum-key-exchange#set-a-minimum-mode-for-the-account"
                 }
                 target={"_blank"}
               >
