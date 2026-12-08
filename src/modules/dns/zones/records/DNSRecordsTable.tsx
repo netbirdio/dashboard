@@ -26,6 +26,7 @@ export const DNSRecordsTableColumns: ColumnDef<DNSRecord>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Hostname</DataTableHeader>;
     },
+    meta: { minWidth: 200 },
     cell: ({ row }) => <DNSRecordNameCell record={row.original} />,
   },
   {
@@ -33,6 +34,7 @@ export const DNSRecordsTableColumns: ColumnDef<DNSRecord>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Content</DataTableHeader>;
     },
+    meta: { minWidth: 200 },
     cell: ({ row }) => <DNSRecordContentCell record={row.original} />,
   },
   {
@@ -45,6 +47,7 @@ export const DNSRecordsTableColumns: ColumnDef<DNSRecord>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <DNSRecordActionCell record={row.original} />,
   },
 ];

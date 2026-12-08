@@ -25,3 +25,22 @@ export default function DescriptionWithTooltip({
     />
   );
 }
+
+type NameDescriptionStrutProps = {
+  className?: string;
+};
+
+export const NameDescriptionStrut = ({
+  className,
+}: NameDescriptionStrutProps) => (
+  <div
+    aria-hidden={true}
+    className={cn(
+      "invisible w-0 overflow-hidden flex flex-col shrink-0",
+      className,
+    )}
+  >
+    <TextWithTooltip text={" "} hideTooltip={true} />
+    <DescriptionWithTooltip text={" "} />
+  </div>
+);
