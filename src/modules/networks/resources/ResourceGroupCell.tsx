@@ -22,22 +22,19 @@ export const ResourceGroupCell = ({ resource }: Props) => {
 
   return (
     <button
-      className={"flex cursor-pointer items-center justify-center gap-1 group"}
+      className={"flex cursor-pointer items-center gap-1 group"}
       onClick={() => {
         if (!network || !permission.networks.update) return;
         openResourceGroupModal(network, resource);
       }}
     >
       {hasGroups ? (
-        <>
-          <MultipleGroups
-            groups={groups}
-            showResources={true}
-            redirectGroupTab={"resources"}
-            countOnly={true}
-          />
-          {permission.networks.update && <TransparentEditIconButton />}
-        </>
+        <MultipleGroups
+          groups={groups}
+          showResources={true}
+          redirectGroupTab={"resources"}
+          trailing={permission.networks.update && <TransparentEditIconButton />}
+        />
       ) : (
         <Badge
           variant={"gray"}

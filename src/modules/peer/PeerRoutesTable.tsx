@@ -28,6 +28,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
+    meta: { minWidth: 200 },
     cell: ({ row }) => <PeerRouteNameCell route={row.original} />,
   },
   {
@@ -56,7 +57,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
     id: "enabled",
     accessorKey: "enabled",
     enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl },
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
     header: ({ column }) => (
       <DataTableHeader column={column} sorting={false}>
         Active
@@ -67,6 +68,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <PeerRouteActionCell route={row.original} />,
   },
 ];
