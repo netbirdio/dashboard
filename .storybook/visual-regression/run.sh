@@ -241,12 +241,28 @@ if ! diff_shots; then
   diff_shots || CLEAN=false
 fi
 
+# A story that still has no screenshot failed to render or its play function
+# threw, even after the retries above (capture.mjs removes the shots of a
+# story whose last attempt failed). Unlike a visual difference, that fails
+# the run, but only once the report is written.
+while read -r id; do
+  [[ -f "$OUT/current/$id.png" ]] || echo "$id"
+done <"$OUT/ids.txt" >"$OUT/capture-failed.txt"
+finish() {
+  if [[ -s "$OUT/capture-failed.txt" ]]; then
+    echo "✗ $(wc -l <"$OUT/capture-failed.txt" | tr -d ' ') stories failed to render or their play function threw:"
+    sed 's/^/  /' "$OUT/capture-failed.txt"
+    exit 1
+  fi
+  exit 0
+}
+
 # reg-cli passes stories that exist on one side only; they are still worth
 # a look (a new component, a removed page), so they go into the report too.
 if $CLEAN && node -e 'const r = require(process.argv[1]); process.exit(r.newItems.length + r.deletedItems.length ? 1 : 0)' "$OUT/reg.json"; then
   echo "✓ no visual differences ($((SECONDS - started))s)"
   rm -rf "$OUT/current" "$OUT/baseline" "$OUT/diff" "$OUT/recheck-baseline" "$OUT/report.html"
-  exit 0
+  finish
 fi
 
 grep -E "changed|passed|new|deleted" "$OUT/reg.log" | tail -3 || true
@@ -269,3 +285,4 @@ rm -rf "$OUT/recheck-baseline"
 npx reg-cli -F "$OUT/reg.json" -R "$OUT/report.html" >>"$OUT/reg.log" 2>&1 || true
 echo "✗ differences found ($((SECONDS - started))s): $OUT/report.html"
 [[ -t 1 && "$(uname)" == Darwin ]] && open "$OUT/report.html" || true
+finish

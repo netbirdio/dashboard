@@ -38,12 +38,13 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
   {
     id: "name",
     accessorKey: "name",
+    meta: { minWidth: 280 },
     header: ({ column }) => {
       return <DataTableHeader column={column}>Resource</DataTableHeader>;
     },
     cell: ({ row }) => {
       return ownClicks(
-        <ResourceNameCell resource={row.original} inClickableRow />,
+        <ResourceNameCell resource={row.original} inClickableRow fluid />,
       );
     },
   },
@@ -77,7 +78,7 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
     id: "enabled",
     accessorKey: "enabled",
     enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl },
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
     header: ({ column }) => {
       return (
         <DataTableHeader column={column} sorting={false}>
@@ -115,6 +116,7 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => {
       return ownClicks(
         <ResourceActionCell resource={row.original} />,

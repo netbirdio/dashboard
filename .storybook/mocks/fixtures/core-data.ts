@@ -55,6 +55,7 @@ type PeerSeed = {
   expiration?: boolean;
   inactivity?: boolean;
   approval?: boolean;
+  disapprovalReason?: string;
   expired?: boolean;
   ephemeral?: boolean;
   ipv6?: string;
@@ -274,6 +275,7 @@ const seeds: PeerSeed[] = [
     connectionIp: "126.12.4.99",
     expiration: true,
     approval: true,
+    disapprovalReason: "ZTA score 42 is below the required threshold of 75",
     created: `${DAY}T08:55:00Z`,
   },
   {
@@ -347,6 +349,7 @@ export const peers = seeds.map((s) => ({
   login_expiration_enabled: !!s.expiration,
   inactivity_expiration_enabled: !!s.inactivity,
   approval_required: !!s.approval,
+  disapproval_reason: s.disapprovalReason,
   city_name: s.city,
   country_code: s.country,
   connection_ip: s.connectionIp,

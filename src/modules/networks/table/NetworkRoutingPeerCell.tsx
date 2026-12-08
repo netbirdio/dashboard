@@ -1,7 +1,7 @@
 import Badge from "@components/Badge";
 import Button from "@components/Button";
 import FullTooltip from "@components/FullTooltip";
-import { stopRowClick } from "@components/table/stopRowClick";
+import { stopRowClick } from "@components/table/DataTable";
 import { cn } from "@utils/helpers";
 import { HelpCircle, PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";

@@ -15,7 +15,7 @@ import {
   RadioOption,
   RadioPicker,
 } from "@components/table/filters/RadioPicker";
-import { stopRowClick } from "@components/table/stopRowClick";
+import { stopRowClick } from "@components/table/DataTable";
 import { TableFilterDef } from "@components/table/TableFilters";
 import { CellContext, ColumnDef } from "@tanstack/react-table";
 import { cn, removeAllSpaces } from "@utils/helpers";

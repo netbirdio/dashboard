@@ -1,5 +1,6 @@
-import DescriptionWithTooltip from "@components/ui/DescriptionWithTooltip";
-import { NameDescriptionStrut } from "@components/ui/NameDescriptionStrut";
+import DescriptionWithTooltip, {
+  NameDescriptionStrut,
+} from "@components/ui/DescriptionWithTooltip";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { cn } from "@utils/helpers";
 import * as React from "react";
@@ -10,7 +11,6 @@ type Props = {
   description?: string;
   active?: boolean;
   size?: "md" | "lg";
-  /** Truncate name and description at the available width instead of a fixed length. */
   fluid?: boolean;
 };
 export const NetworkInformationSquare = ({
@@ -26,9 +26,6 @@ export const NetworkInformationSquare = ({
       className={cn(
         "flex min-w-0 items-center gap-4 text-nb-gray-300 dark:text-neutral-300 transition-all group/network rounded-md",
         fluid ? "w-fit max-w-full" : "w-full max-w-[450px]",
-        // The highlight spans the table cell, not just the text: it is drawn
-        // against the cell's content box and shown while the cell is hovered
-        // (the column sets `group/name-cell`).
         onClick &&
           (fluid
             ? "before:absolute before:inset-0 before:-z-[1] before:rounded-md before:transition-all group-hover/name-cell:before:bg-nb-gray-900/60"

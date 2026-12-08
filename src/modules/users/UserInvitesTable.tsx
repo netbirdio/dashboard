@@ -186,13 +186,7 @@ function InviteGroupCell({ invite }: { invite: UserInvite }) {
     );
   }
 
-  return (
-    <MultipleGroups
-      groups={foundGroups}
-      label={"Auto-assigned Groups"}
-      countOnly={true}
-    />
-  );
+  return <MultipleGroups groups={foundGroups} label={"Auto-assigned Groups"} />;
 }
 
 // Status cell for invites - shows Valid/Expired based on expired field
