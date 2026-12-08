@@ -218,7 +218,8 @@ export default function UsersTable({
 
   const usersWithGroupNames = useMemo(() => {
     if (!users) return undefined;
-    return users.map((u) => ({
+    const stable = [...users].sort((a, b) => a.id.localeCompare(b.id));
+    return stable.map((u) => ({
       ...u,
       _group_names: (u.auto_groups ?? [])
         .map((id) => groups?.find((g) => g.id === id)?.name)

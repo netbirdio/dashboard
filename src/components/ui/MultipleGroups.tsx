@@ -94,18 +94,22 @@ export default function MultipleGroups({
   const { visibleCount } = fit;
   const [pointerX, setPointerX] = useState<number | null>(null);
   const [cardWidth, setCardWidth] = useState(0);
+  const [open, setOpen] = useState(false);
   const cardRef = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
+    setCardWidth(element.offsetWidth);
     const observer = new ResizeObserver(() =>
-      setCardWidth(element.getBoundingClientRect().width),
+      setCardWidth(element.offsetWidth),
     );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const rememberPointer = (event: React.PointerEvent<HTMLElement>) =>
+  const rememberPointer = (event: React.PointerEvent<HTMLElement>) => {
+    if (open) return;
     setPointerX(
       event.clientX - event.currentTarget.getBoundingClientRect().left,
     );
+  };
   const orderedGroups = [...(groups ?? [])].sort((a, b) => {
     if (a.name === "All") return 1;
     if (b.name === "All") return -1;
@@ -196,7 +200,12 @@ export default function MultipleGroups({
 
   return (
     <div className={"flex"}>
-      <HoverCard openDelay={200} closeDelay={100}>
+      <HoverCard
+        openDelay={200}
+        closeDelay={100}
+        open={open}
+        onOpenChange={setOpen}
+      >
         {fits ? (
           <HoverCardTrigger onPointerEnter={rememberPointer}>
             <div
