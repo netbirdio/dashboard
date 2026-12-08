@@ -40,11 +40,7 @@ type Props = {
   headingTarget?: HTMLHeadingElement | null;
 };
 
-/**
- * Every resource of the account, whichever network it is in.
- * Each row gets its own NetworkProvider,
- * so the shared resource cells act on that row's network.
- */
+/** Each row gets its own NetworkProvider, so its cells act on that row's network. */
 export default function AllResourcesTable({
   resources,
   networks,

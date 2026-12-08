@@ -29,11 +29,7 @@ export type SidebarItemProps = {
    * Each covers itself and the pages below it.
    */
   activeRoutes?: readonly string[];
-  /**
-   * Pages that unfold this entry's collapsible parent without making the
-   * entry active: detail pages reached from its list.
-   * Each covers itself and the pages below it.
-   */
+  /** Pages that unfold this entry's parent without making the entry active. */
   openRoutes?: readonly string[];
   visible: boolean;
 };
@@ -67,8 +63,6 @@ export default function SidebarItem({
       if (props.href) {
         routes.push({ href: props.href, exact: !!props.exactPathMatch });
       }
-      // Pages a child stands for or leads to open the parent too, e.g. a
-      // network's detail page opens Network Routing.
       [...(props.activeRoutes ?? []), ...(props.openRoutes ?? [])].forEach(
         (route) => routes.push({ href: route, exact: false }),
       );

@@ -45,18 +45,10 @@ export const NAV_SECTION_ROUTES: Record<NavSectionId, readonly string[]> = {
   account: ["/settings", "/integrations", "/events/audit", "/tenants"],
 };
 
-/**
- * The pages an entry stands for besides its own list page, so it stays
- * active there (SidebarItem `activeRoutes`): a page reached through tabs on it.
- * Detail pages are not among them: on a peer's, user's, group's or network's
- * own page no entry is active, because the list it came from is not open.
- */
+/** Service Users is a tab on the Users page, so Users stays active there. */
 export const USERS_ACTIVE_ROUTES: readonly string[] = ["/team/service-users"];
 
-/**
- * A network's own page highlights nothing, but still unfolds Network Routing
- * (SidebarItem `openRoutes`), so the way back to the list stays in view.
- */
+/** A network's own page highlights no entry but keeps Network Routing open. */
 export const NETWORKS_OPEN_ROUTES: readonly string[] = ["/network"];
 
 /** True when `path` is `root` or a page below it. */

@@ -29,10 +29,6 @@ type Props = {
   isLoading?: boolean;
 };
 
-/**
- * The provider around the table opens a resource on row click;
- * each row has its own inside, bound to that row's network, for its cells.
- */
 export const GroupResourcesSection = (props: Props) => (
   <NetworkAccessControlProvider>
     <NetworkProvider>

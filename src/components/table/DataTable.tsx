@@ -68,10 +68,7 @@ declare module "@tanstack/table-core" {
      * evenly over the other columns, see `useEvenColumnWidths`.
      */
     fit?: boolean;
-    /**
-     * Give the table's spare width to this column alone,
-     * so the other columns sit close together at their content width.
-     */
+    /** Give the table's spare width to this column alone. */
     fill?: boolean;
     /**
      * Let the column shrink and truncate when the table runs out of room,

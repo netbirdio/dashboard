@@ -25,10 +25,7 @@ import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 
 type Props = {
   resource: NetworkResource;
-  /**
-   * Adds "Expose" to the menu on screens too narrow for the table's
-   * Expose column, which is hidden at the same breakpoint.
-   */
+  /** Adds "Expose" to the menu, for screens that hide the Services column. */
   onExpose?: () => void;
 };
 export const ResourceActionCell = ({ resource, onExpose }: Props) => {

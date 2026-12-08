@@ -132,9 +132,6 @@ export const NoRoutingPeerBadge = ({ network }: { network: Network }) => {
         </div>
       }
     >
-      {/* A real button, so the modal takes focus from a clicked control;
-          after a click on a plain element the browser draws a focus ring
-          on whatever the modal focuses first. */}
       <button
         type={"button"}
         className={"rounded-md"}

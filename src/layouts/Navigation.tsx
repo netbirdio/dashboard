@@ -162,8 +162,6 @@ export default function Navigation({
                 icon={<TeamIcon />}
                 label="Users"
                 href={"/team/users"}
-                // Service Users is a tab on the Users page; Users stays
-                // active there.
                 activeRoutes={USERS_ACTIVE_ROUTES}
                 visible={permission.users.read}
               />

@@ -43,12 +43,7 @@ import ResourceNameCell from "@/modules/networks/resources/ResourceNameCell";
 import { ResourceNetworkCell } from "@/modules/networks/resources/ResourceNetworkCell";
 import { ResourcePolicyCell } from "@/modules/networks/resources/ResourcePolicyCell";
 
-/**
- * The account-wide resource list does not say which network a resource is in;
- * each network lists its resource ids instead.
- * A resource whose network is not known (yet) is left out,
- * because every row action needs the network to build its request.
- */
+/** Resources no network lists are left out: row actions need the network. */
 export const resourcesWithNetwork = (
   resources?: NetworkResource[],
   networks?: Network[],
@@ -78,11 +73,7 @@ export const RESOURCE_HIDDEN_COLUMNS = {
   network_id: false,
 };
 
-/**
- * A cell whose controls act on their own.
- * It is only as wide as its content,
- * so the rest of the cell still counts as a click on the row.
- */
+/** Only as wide as its content, so the rest of the cell still clicks the row. */
 const ownClicks = (cell: React.ReactNode, className?: string) => (
   <div
     className={cn("w-fit max-w-full min-w-0", className)}
@@ -123,12 +114,7 @@ export const resourceColumns = ({
     ),
     cell: ({ row }) => {
       return ownClicks(
-        <ResourceNameCell
-          resource={row.original}
-          inClickableRow
-          inset={inset}
-          fluid
-        />,
+        <ResourceNameCell resource={row.original} inset={inset} fluid />,
       );
     },
   },
@@ -258,18 +244,10 @@ export const resourceColumns = ({
 
 type Options = {
   resources?: NetworkResource[];
-  /**
-   * Set on the account-wide list, whose rows are `NetworkResourceWithNetwork`:
-   * adds the Network filter.
-   */
+  /** Set on the account-wide list: adds the Network filter. */
   networks?: Network[];
 };
 
-/**
- * The columns and filters of the resources tables that can expose services.
- * The "network" column is for the account-wide list;
- * a table inside one network hides it through `columnVisibility`.
- */
 export const useResourceTable = ({ resources, networks }: Options) => {
   const { reverseProxies } = useReverseProxies();
   const acrossNetworks = !!networks;
