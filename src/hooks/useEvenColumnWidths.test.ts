@@ -3,12 +3,18 @@ import { distributeColumnWidths } from "@hooks/useEvenColumnWidths";
 
 const column = (
   natural: number,
-  opts: { fit?: boolean; minWidth?: number; wanted?: number } = {},
+  opts: {
+    fit?: boolean;
+    minWidth?: number;
+    wanted?: number;
+    minContent?: number;
+  } = {},
 ) => ({
   natural,
   fit: opts.fit ?? false,
   minWidth: opts.minWidth,
   wanted: opts.wanted,
+  minContent: opts.minContent,
 });
 
 describe("distributeColumnWidths", () => {
@@ -103,6 +109,42 @@ describe("distributeColumnWidths", () => {
         400,
       ),
     ).toEqual([100, 300]);
+  });
+
+  it("lets columns that can wrap shrink to their min-content width", () => {
+    expect(
+      distributeColumnWidths(
+        [column(200, { minContent: 100 }), column(100, { fit: true })],
+        250,
+      ),
+    ).toEqual([150, 100]);
+  });
+
+  it("never shrinks a wrapping column below its min-content width", () => {
+    expect(
+      distributeColumnWidths(
+        [column(200, { minContent: 120 }), column(100, { fit: true })],
+        150,
+      ),
+    ).toEqual([120, 100]);
+  });
+
+  it("shrinks wrapping and minWidth columns in proportion to their room", () => {
+    expect(
+      distributeColumnWidths(
+        [column(300, { minWidth: 200 }), column(150, { minContent: 100 })],
+        375,
+      ),
+    ).toEqual([250, 125]);
+  });
+
+  it("keeps fit columns at their content width when room runs out", () => {
+    expect(
+      distributeColumnWidths(
+        [column(100, { fit: true, minContent: 40 }), column(200)],
+        250,
+      ),
+    ).toEqual([100, 200]);
   });
 
   it("rounds widths down so they never add up to more than the room", () => {

@@ -92,6 +92,20 @@ export default function MultipleGroups({
     wantedWidth: 0,
   });
   const { visibleCount } = fit;
+  const [pointerX, setPointerX] = useState<number | null>(null);
+  const [cardWidth, setCardWidth] = useState(0);
+  const cardRef = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setCardWidth(element.getBoundingClientRect().width),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const rememberPointer = (event: React.PointerEvent<HTMLElement>) =>
+    setPointerX(
+      event.clientX - event.currentTarget.getBoundingClientRect().left,
+    );
   const orderedGroups = [...(groups ?? [])].sort((a, b) => {
     if (a.name === "All") return 1;
     if (b.name === "All") return -1;
@@ -173,6 +187,8 @@ export default function MultipleGroups({
   const fits = outsideCell || orderedGroups.length === 1;
   const summary = `${orderedGroups.length} Groups`;
   const hiddenCount = orderedGroups.length - visibleCount;
+  const followPointer =
+    pointerX !== null && (fits || visibleCount > 0) && cardWidth > 0;
   const overflowBadgeClassName = cn(
     "px-3 gap-2 whitespace-nowrap",
     hoverClassName,
@@ -182,7 +198,7 @@ export default function MultipleGroups({
     <div className={"flex"}>
       <HoverCard openDelay={200} closeDelay={100}>
         {fits ? (
-          <HoverCardTrigger>
+          <HoverCardTrigger onPointerEnter={rememberPointer}>
             <div
               className={cn("inline-flex items-center gap-1 z-0", className)}
               data-testid={"multiple-groups"}
@@ -207,7 +223,7 @@ export default function MultipleGroups({
               </Badge>
               {trailing}
             </div>
-            <HoverCardTrigger asChild={true}>
+            <HoverCardTrigger asChild={true} onPointerEnter={rememberPointer}>
               <div
                 className={
                   "absolute left-0 inset-y-0 w-max inline-flex items-center gap-1"
@@ -223,7 +239,9 @@ export default function MultipleGroups({
                     )}
                     style={{
                       width:
-                        visibleCount > 0 && hiddenCount > 0
+                        visibleCount === 0
+                          ? 0
+                          : hiddenCount > 0
                           ? fit.visibleWidth
                           : undefined,
                     }}
@@ -290,6 +308,9 @@ export default function MultipleGroups({
         {orderedGroups && orderedGroups.length > 0 && (
           <HoverCardContent
             className={"p-0"}
+            ref={cardRef}
+            align={followPointer ? "start" : "center"}
+            alignOffset={followPointer ? pointerX - cardWidth / 2 : 0}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={"text-sm font-medium text-left px-5 pt-3"}>

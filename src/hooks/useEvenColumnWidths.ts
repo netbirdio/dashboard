@@ -8,6 +8,7 @@ type ColumnSize = {
   fit: boolean;
   minWidth?: number;
   wanted?: number;
+  minContent?: number;
 };
 
 function fillEvenly(wants: number[], amount: number): number[] {
@@ -34,8 +35,10 @@ function fillEvenly(wants: number[], amount: number): number[] {
  * Spare room first goes to columns that want more than their content width,
  * in equal shares up to what each wants; the rest goes in equal shares
  * to every visible column that isn't `fit`.
- * Missing room comes out of the `minWidth` columns in proportion to how far
- * each can shrink, never below its content width capped at `minWidth`.
+ * Missing room comes out of the columns that aren't `fit`, in proportion to
+ * how far each can shrink: a `minWidth` column down to its content width
+ * capped at `minWidth`, any other down to its min-content width,
+ * where its text wraps.
  */
 export function distributeColumnWidths(
   columns: ColumnSize[],
@@ -61,9 +64,11 @@ export function distributeColumnWidths(
       (width, i) => width + given[i] + (grows[i] ? share : 0),
     );
   } else {
-    const floors = columns.map((c) =>
-      Math.min(c.natural, c.minWidth ?? Infinity),
-    );
+    const floors = columns.map((c) => {
+      if (c.fit) return c.natural;
+      if (c.minWidth !== undefined) return Math.min(c.natural, c.minWidth);
+      return Math.min(c.natural, c.minContent ?? c.natural);
+    });
     const shrinkable = sum(natural) - sum(floors);
     const ratio = shrinkable > 0 ? Math.min(1, -spare / shrinkable) : 0;
     widths = natural.map((width, i) => width - (width - floors[i]) * ratio);
@@ -99,6 +104,8 @@ export function useEvenColumnWidths(
       table.style.setProperty("min-width", "0");
       table.style.setProperty("max-width", "none");
       const natural = headers.map((th) => th.getBoundingClientRect().width);
+      table.style.setProperty("width", "min-content");
+      const minContent = headers.map((th) => th.getBoundingClientRect().width);
       table.style.removeProperty("width");
       table.style.removeProperty("max-width");
 
@@ -123,6 +130,7 @@ export function useEvenColumnWidths(
             ? Number(th.dataset.minWidth)
             : undefined,
           wanted: wanted[i],
+          minContent: minContent[i],
         })),
         container.clientWidth,
       );
@@ -161,7 +169,11 @@ export function useEvenColumnWidths(
     const resizeObserver = new ResizeObserver(() => {
       if (container.clientWidth === containerWidth) return;
       containerWidth = container.clientWidth;
-      scheduleMeasure();
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      measure();
     });
     resizeObserver.observe(container);
 
