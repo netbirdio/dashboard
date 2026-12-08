@@ -91,6 +91,19 @@ describe("distributeColumnWidths", () => {
     ).toEqual([100, 100, 450]);
   });
 
+  it("lets fit columns share the spare width when they are fill", () => {
+    expect(
+      distributeColumnWidths(
+        [
+          column(100, { fill: true }),
+          column(100, { fit: true, fill: true }),
+          column(50),
+        ],
+        450,
+      ),
+    ).toEqual([200, 200, 50]);
+  });
+
   it("gives a fill column only what is left after other columns' wants", () => {
     expect(
       distributeColumnWidths(

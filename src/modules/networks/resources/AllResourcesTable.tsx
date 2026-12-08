@@ -110,7 +110,7 @@ export default function AllResourcesTable({
               size={"large"}
             />
           }
-          title={"Add New Resource"}
+          title={"Create New Resource"}
           description={
             hasNetworks
               ? "Your networks don't have any resources yet. Add a host, subnet or domain to control what peers can access."

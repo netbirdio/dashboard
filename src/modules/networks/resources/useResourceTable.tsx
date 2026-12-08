@@ -96,6 +96,7 @@ type ColumnOptions = {
   expose?: boolean;
 };
 
+// Every data column but Groups is `fill`: Groups already reserves room for its badges.
 export const resourceColumns = ({
   inset = false,
   expose = true,
@@ -108,7 +109,7 @@ export const resourceColumns = ({
   {
     id: "name",
     accessorKey: "name",
-    meta: { minWidth: 280 },
+    meta: { minWidth: 280, fill: true },
     header: ({ column }) => (
       <DataTableHeader column={column}>Resource</DataTableHeader>
     ),
@@ -126,7 +127,7 @@ export const resourceColumns = ({
   },
   {
     id: "address",
-    meta: { fit: true },
+    meta: { fit: true, fill: true },
     accessorKey: "address",
     header: ({ column }) => (
       <DataTableHeader column={column}>Address</DataTableHeader>
@@ -146,7 +147,7 @@ export const resourceColumns = ({
     id: ENABLED_COLUMN_ID,
     accessorKey: "enabled",
     enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true, fill: true },
     header: ({ column }) => {
       return (
         <DataTableHeader column={column} sorting={false}>
@@ -178,7 +179,7 @@ export const resourceColumns = ({
   },
   {
     id: "policies",
-    meta: { fit: true },
+    meta: { fit: true, fill: true },
     accessorKey: "id",
     header: ({ column }) => (
       <DataTableHeader column={column}>Policies</DataTableHeader>
@@ -200,7 +201,7 @@ export const resourceColumns = ({
             );
           },
           // Leaves with the Active column; the row menu offers Expose instead.
-          meta: { fit: true, className: ENABLED_COLUMN_CLASS.xl },
+          meta: { fit: true, fill: true, className: ENABLED_COLUMN_CLASS.xl },
           cell: ({ row }) => {
             return ownClicks(
               <ResourceExposeServiceCell resource={row.original} />,
@@ -211,7 +212,7 @@ export const resourceColumns = ({
     : []),
   {
     id: "network",
-    meta: { fit: true },
+    meta: { fit: true, fill: true },
     accessorFn: (resource) => networkOf(resource)?.name ?? "",
     header: ({ column }) => (
       <DataTableHeader column={column}>Network</DataTableHeader>
@@ -227,8 +228,6 @@ export const resourceColumns = ({
     id: "actions",
     accessorKey: "id",
     header: "",
-    // Takes the spare width, so the columns before it sit close together.
-    meta: { fill: true },
     cell: ({ row }) => {
       return ownClicks(
         expose ? (

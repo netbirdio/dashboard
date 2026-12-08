@@ -1,3 +1,4 @@
+import { DropdownInfoText } from "@components/DropdownInfoText";
 import HelpText from "@components/HelpText";
 import { Label } from "@components/Label";
 import {
@@ -5,6 +6,7 @@ import {
   SelectOption,
 } from "@components/select/SelectDropdown";
 import { SmallBadge } from "@components/ui/SmallBadge";
+import { cn } from "@utils/helpers";
 import { NetworkIcon, PlusCircle } from "lucide-react";
 import * as React from "react";
 import { useMemo, useState } from "react";
@@ -32,6 +34,27 @@ type Props = {
 };
 
 const OptionIcon = ({ size }: { size?: number }) => <NetworkIcon size={size} />;
+
+const NewNetworkButton = ({
+  onClick,
+  className,
+}: {
+  onClick: () => void;
+  className?: string;
+}) => (
+  <button
+    type={"button"}
+    className={cn(
+      "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-netbird hover:bg-nb-gray-800/60 transition-colors",
+      className,
+    )}
+    data-testid={"create-network-option"}
+    onClick={onClick}
+  >
+    <PlusCircle size={14} />
+    New Network
+  </button>
+);
 
 /** Picks the network something belongs to, with the option to create one. */
 export const NetworkSelect = ({
@@ -72,26 +95,37 @@ export const NetworkSelect = ({
       }
       searchPlaceholder={"Search networks..."}
       data-testid={dataTestId}
-      // Pinned below the options so scroll or search can't hide it.
+      emptyState={(close) => (
+        <div className={"px-4 pt-3 pb-3 flex flex-col items-center"}>
+          <DropdownInfoText className={"mb-0 text-sm max-w-xs"}>
+            {onCreateNetwork
+              ? "You don't have any networks yet. Create one to add this resource to."
+              : "You don't have any networks yet."}
+          </DropdownInfoText>
+          {onCreateNetwork && (
+            <NewNetworkButton
+              className={"mt-2 w-fit"}
+              onClick={() => {
+                close();
+                onCreateNetwork();
+              }}
+            />
+          )}
+        </div>
+      )}
+      // Pinned below the options so scrolling can't hide it.
       footerSeparator={false}
       footer={
         onCreateNetwork
           ? (close) => (
               <div className={"px-2 pb-2"}>
-                <button
-                  type={"button"}
-                  className={
-                    "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-netbird hover:bg-nb-gray-800/60 w-full transition-colors"
-                  }
-                  data-testid={"create-network-option"}
+                <NewNetworkButton
+                  className={"w-full"}
                   onClick={() => {
                     close();
                     onCreateNetwork();
                   }}
-                >
-                  <PlusCircle size={14} />
-                  New Network
-                </button>
+                />
               </div>
             )
           : undefined

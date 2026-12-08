@@ -12,6 +12,7 @@ import { usePermissions } from "@/contexts/PermissionsProvider";
 import ReverseProxiesProvider from "@/contexts/ReverseProxiesProvider";
 import { Network, NetworkResource } from "@/interfaces/Network";
 import PageContainer from "@/layouts/PageContainer";
+import NetworksTabs from "@/modules/networks/misc/NetworksTabs";
 import { NetworkAccessControlProvider } from "@/modules/networks/NetworkAccessControlProvider";
 import { NetworkProvider } from "@/modules/networks/NetworkProvider";
 import AllResourcesTable from "@/modules/networks/resources/AllResourcesTable";
@@ -37,8 +38,8 @@ export default function Resources() {
       <div className={"p-default py-6"}>
         <h1 ref={headingRef}>Resources</h1>
         <Paragraph>
-          All resources across your networks: the hosts, subnets and domains
-          your peers can reach.{" "}
+          Access internal resources in LANs and VPCs without installing NetBird
+          on every machine.{" "}
           <InlineLink
             href={"https://docs.netbird.io/how-to/networks#resources"}
             target={"_blank"}
@@ -48,6 +49,7 @@ export default function Resources() {
           </InlineLink>
         </Paragraph>
       </div>
+      <NetworksTabs current={"resources"} />
 
       <RestrictedAccess hasAccess={permission.networks.read}>
         <Suspense fallback={<SkeletonTable />}>

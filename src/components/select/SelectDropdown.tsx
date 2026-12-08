@@ -53,10 +53,12 @@ interface SelectDropdownProps {
   iconSize?: number;
   truncate?: boolean;
   compact?: boolean;
-  // Pinned below the options, outside the scroll area and the search filter.
+  // Pinned below the options, outside the scroll area; hidden when a search finds nothing.
   footer?: (close: () => void) => React.ReactNode;
   // Draws the line between the options and the footer.
   footerSeparator?: boolean;
+  // Shown instead of the search, the list and the footer when there are no options.
+  emptyState?: (close: () => void) => React.ReactNode;
   // For dismissals the Popover's own outside-detection can't see (a ReactFlow
   // pane that stops pointer propagation).
   open?: boolean;
@@ -90,6 +92,7 @@ export function SelectDropdown({
   compact = false,
   footer,
   footerSeparator = true,
+  emptyState,
   open: controlledOpen,
   onOpenChange,
   deferChange = false,
@@ -120,6 +123,7 @@ export function SelectDropdown({
   );
 
   const selected = options.find((o) => o.value === value);
+  const isEmptyState = !!emptyState && options.length === 0;
 
   const searchRef = React.useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
@@ -256,7 +260,9 @@ export function SelectDropdown({
           shouldFilter={false}
         >
           <CommandList className={"w-full"}>
-            {showSearch && (
+            {isEmptyState && emptyState(() => setOpen(false))}
+
+            {showSearch && !isEmptyState && (
               <SelectDropdownSearchInput
                 search={search}
                 setSearch={setSearch}
@@ -265,7 +271,7 @@ export function SelectDropdown({
               />
             )}
 
-            {filteredItems.length == 0 && (
+            {filteredItems.length == 0 && !isEmptyState && (
               <DropdownInfoText className={"max-w-sm mx-auto px-4"}>
                 There are no results matching your search. Please try a
                 different search term.
@@ -277,6 +283,7 @@ export function SelectDropdown({
                 "overflow-y-auto flex flex-col gap-1",
                 compact ? "pl-1 pr-1" : "pl-2 pr-3",
                 !showSearch && (compact ? "pt-1" : "pt-2"),
+                isEmptyState && "hidden",
               )}
               style={{
                 maxHeight: maxHeight ?? 380,
@@ -336,7 +343,7 @@ export function SelectDropdown({
                 )}
               </CommandGroup>
             </ScrollArea>
-            {footer && (
+            {footer && filteredItems.length > 0 && (
               <div
                 className={cn(
                   footerSeparator && "border-t dark:border-nb-gray-800/70",

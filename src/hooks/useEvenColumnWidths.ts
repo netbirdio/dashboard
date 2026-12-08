@@ -6,7 +6,7 @@ type ColumnSize = {
   /** Content width of the column at max-content table width. */
   natural: number;
   fit: boolean;
-  /** Takes the spare width nobody wants, instead of an equal share for all. */
+  /** Shares the spare width nobody wants with the other fill columns, even when `fit`. */
   fill?: boolean;
   minWidth?: number;
   wanted?: number;
@@ -59,7 +59,7 @@ export function distributeColumnWidths(
       ),
       spare,
     );
-    const fills = columns.map((c, i) => grows[i] && !!c.fill);
+    const fills = columns.map((c) => !!c.fill && c.natural > 0);
     const sharing = fills.some(Boolean) ? fills : grows;
     const share = Math.max(
       0,
@@ -85,7 +85,7 @@ export function distributeColumnWidths(
  * Gives every column its content width plus an equal share of the spare width,
  * instead of the browser's share in proportion to the content width.
  * Header cells marked `data-fit` keep their content width.
- * Header cells marked `data-fill` take the spare width for themselves.
+ * Header cells marked `data-fill` share the spare width among themselves.
  * Cell content marked `data-wanted-width` gets room up to that width first.
  * When the table is too narrow, `data-min-width` columns shrink instead,
  * but never below their content width capped at `data-min-width`.

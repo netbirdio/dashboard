@@ -48,6 +48,9 @@ export const NAV_SECTION_ROUTES: Record<NavSectionId, readonly string[]> = {
 /** Service Users is a tab on the Users page, so Users stays active there. */
 export const USERS_ACTIVE_ROUTES: readonly string[] = ["/team/service-users"];
 
+/** Resources is a tab on the Networks page, so Networks stays active there. */
+export const NETWORKS_ACTIVE_ROUTES: readonly string[] = ["/resources"];
+
 /** A network's own page highlights no entry but keeps Network Routing open. */
 export const NETWORKS_OPEN_ROUTES: readonly string[] = ["/network"];
 

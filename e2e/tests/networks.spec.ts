@@ -187,7 +187,8 @@ test.describe.serial("Networks @network", () => {
   test("Should list the resource with its network on the Resources page", async ({
     dashboardAsOwner: page,
   }) => {
-    await navigateTo(page, "/resources");
+    await navigateTo(page, "/networks");
+    await page.getByTestId("networks-tab-resources").click();
     await page.getByTestId("table-search-input").fill(resourceName);
 
     const row = page.locator("tr").filter({ hasText: resourceName });

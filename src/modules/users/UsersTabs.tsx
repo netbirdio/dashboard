@@ -39,7 +39,7 @@ export default function UsersTabs({
         const tab = USERS_TABS.find((t) => t.value === value);
         if (tab && tab.value !== current) router.push(tab.href);
       }}
-      className={"pb-6"}
+      className={"pb-6 -mt-3"}
     >
       <TabsList justify={"start"} className={"px-8"}>
         <TabsTrigger value={"users"} data-testid={"users-tab-users"}>

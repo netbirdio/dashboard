@@ -33,7 +33,7 @@ export const List: Story = { play: ready };
 export const Empty: Story = {
   parameters: { api: { "GET /networks/resources": [] } },
   play: async () => {
-    await findText(/Add New Resource/);
+    await findText(/Create New Resource/);
   },
 };
 
@@ -61,6 +61,17 @@ export const AddResourceNetworkSelect: Story = {
     await findDialog();
     await clickSelector("[data-testid='resource-network-select']");
     await findText("Staging");
+  },
+};
+
+/* Without networks the select only offers to create one. */
+export const AddResourceNoNetworks: Story = {
+  parameters: { api: { "GET /networks/resources": [], "GET /networks": [] } },
+  play: async () => {
+    await clickSelector("[data-testid='add-resource']");
+    await findDialog();
+    await clickSelector("[data-testid='resource-network-select']");
+    await findText(/any networks yet/);
   },
 };
 
