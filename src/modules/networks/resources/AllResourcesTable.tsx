@@ -113,8 +113,8 @@ export default function AllResourcesTable({
           title={"Add New Resource"}
           description={
             hasNetworks
-              ? "It looks like your networks don't have any resources. Add a host, a subnet or a domain to a network to control what peers can access."
-              : "Resources live inside networks. Add a resource and create its network along the way, so your peers can reach hosts, subnets and domains."
+              ? "Your networks don't have any resources yet. Add a host, subnet or domain to control what peers can access."
+              : "Add a host, subnet or domain for your peers to reach, and create its network along the way."
           }
           button={
             <div className={"gap-x-4 flex items-center justify-center"}>
