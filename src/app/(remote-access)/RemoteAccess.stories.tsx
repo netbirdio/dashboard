@@ -116,9 +116,21 @@ export const VNCPeerLoadFailed: Story = {
   },
 };
 
-/* The connection form is always shown first, before any overlay is brought up. */
+/* The connection form is always shown first, before any overlay is brought up.
+   The peer is a Linux machine with the NetBird server enabled, so the form
+   opens on the NetBird target with the Wayland notice under the session mode. */
 export const VNCConnect: Story = {
   parameters: vnc({ id: PEER.webServer }),
+  render: vncPage,
+  play: async () => {
+    await findText(/Wayland is not yet supported/);
+    await settle(800);
+  },
+};
+
+/* The external target swaps the session section for the port field. */
+export const VNCConnectExternal: Story = {
+  parameters: vnc({ id: PEER.webServer, target: "external" }),
   render: vncPage,
   play: async () => {
     await findText(/via VNC/);
