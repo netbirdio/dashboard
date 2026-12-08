@@ -5,10 +5,8 @@ import { ArrowRightIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
 
-// Every variant carries the bottom border,
-// so switching banners (MSP, remote, deployment, billing) never changes the height by a pixel.
 const variants = cva(
-  "border-b",
+  {},
   {
     variants: {
       variant: {
@@ -66,7 +64,9 @@ export const AnnouncementBanner = () => {
     <div
       ref={ref}
       className={cn(
-        "relative flex items-center justify-center text-left text-sm py-2 pl-4 pr-12 md:px-8 font-light",
+        // The border is on every variant, so switching banners (MSP, remote,
+        // deployment, billing) never changes the height by a pixel.
+        "relative flex items-center justify-center text-left text-sm border-b py-2 pl-4 pr-12 md:px-8 font-light",
         variants({ variant: announcement.variant }),
       )}
     >
