@@ -102,6 +102,9 @@ export const NetworkSelect = ({
 
 type FieldProps = {
   networks: Network[];
+  /** Networks created from this field; the caller keeps them while its form lives. */
+  createdNetworks: Network[];
+  onCreated: (network: Network) => void;
   value?: Network;
   onChange: (network?: Network) => void;
 };
@@ -109,15 +112,14 @@ type FieldProps = {
 /** The network of a new resource: pick an existing one or create it on the spot. */
 export const ResourceNetworkField = ({
   networks,
+  createdNetworks,
+  onCreated,
   value,
   onChange,
 }: FieldProps) => {
   const { permission } = usePermissions();
   const { mutate } = useSWRConfig();
   const [networkModal, setNetworkModal] = useState(false);
-  // The caller's list is a snapshot, so networks created from here
-  // are kept and offered after it.
-  const [createdNetworks, setCreatedNetworks] = useState<Network[]>([]);
   const selectable = useMemo(
     () => [...networks, ...createdNetworks],
     [networks, createdNetworks],
@@ -150,7 +152,7 @@ export const ResourceNetworkField = ({
         open={networkModal}
         setOpen={setNetworkModal}
         onCreated={(created) => {
-          setCreatedNetworks((prev) => [...prev, created]);
+          onCreated(created);
           onChange(created);
           mutate("/networks");
         }}

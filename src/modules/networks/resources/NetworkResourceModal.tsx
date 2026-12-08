@@ -120,6 +120,8 @@ export function ResourceModalContent({
     fixedNetwork ?? (networks?.length === 1 ? networks[0] : undefined),
   );
   const canPickNetwork = !fixedNetwork && !resource && !!networks;
+  // `networks` is a snapshot, and the field unmounts with its tab.
+  const [createdNetworks, setCreatedNetworks] = useState<Network[]>([]);
 
   const request = useApiCall<NetworkResource>("/networks");
 
@@ -316,6 +318,10 @@ export function ResourceModalContent({
             {canPickNetwork && (
               <ResourceNetworkField
                 networks={networks}
+                createdNetworks={createdNetworks}
+                onCreated={(created) =>
+                  setCreatedNetworks((prev) => [...prev, created])
+                }
                 value={network}
                 onChange={setNetwork}
               />
