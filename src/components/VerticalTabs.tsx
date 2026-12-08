@@ -6,6 +6,7 @@ import { cn } from "@utils/helpers";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
 import { headerHeight } from "@/layouts/Header";
 
 type Props = {
@@ -50,44 +51,9 @@ function VerticalTabs({ value, onChange, children }: Props) {
 function List({ children }: { children: React.ReactNode }) {
   const { bannerHeight } = useAnnouncement();
   const viewport = React.useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = React.useState({
-    start: false,
-    end: false,
-  });
-
   // A fade at whichever end still has tabs behind it, on top of the scrollbar
   // rather than instead of it.
-  React.useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-
-    const measure = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const start = el.scrollLeft > 1;
-      const end = el.scrollLeft < max - 1;
-      setOverflows((prev) =>
-        prev.start === start && prev.end === end ? prev : { start, end },
-      );
-    };
-
-    // ResizeObserver fires once on observe, which covers the initial state
-    // without calling setState straight from the effect body.
-    const resize = new ResizeObserver(measure);
-    resize.observe(el);
-
-    // A permission-gated trigger appearing later changes scrollWidth without
-    // resizing the element, which a ResizeObserver alone would miss.
-    const mutation = new MutationObserver(measure);
-    mutation.observe(el, { childList: true, subtree: true });
-
-    el.addEventListener("scroll", measure, { passive: true });
-
-    return () => {
-      resize.disconnect();
-      mutation.disconnect();
-      el.removeEventListener("scroll", measure);
-    };
-  }, []);
+  const overflows = useScrollEdges(viewport);
 
   const fade =
     "absolute top-0 bottom-2.5 w-16 pointer-events-none transition-opacity lg:hidden";

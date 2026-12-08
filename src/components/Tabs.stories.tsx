@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   TerminalSquare,
 } from "lucide-react";
+import { userEvent, waitFor } from "storybook/test";
 import { Controlled, padded } from "@/storybook/components";
 
 const meta: Meta = {
@@ -52,6 +53,109 @@ export const Horizontal: StoryObj = {
       </Tabs>
     </div>
   ),
+};
+
+const peerTabs = [
+  { value: "overview", label: "Overview", icon: MonitorSmartphoneIcon },
+  { value: "network-routes", label: "Network Routes", icon: FolderGit2 },
+  { value: "accessible-peers", label: "Accessible Peers", icon: ShieldCheck },
+  { value: "reverse-proxies", label: "Reverse Proxies", icon: GlobeIcon },
+  { value: "peer-job", label: "Remote Jobs", icon: TerminalSquare },
+];
+
+const PeerLikeTabs = () => (
+  <Tabs defaultValue={"overview"}>
+    <TabsList justify={"start"} className={"px-8"}>
+      {peerTabs.map(({ value, label, icon: Icon }) => (
+        <TabsTrigger key={value} value={value}>
+          <Icon size={16} />
+          {label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+    <TabsContent value={"overview"} className={"px-8 text-sm"}>
+      The tab bar must not show scrollbars when everything fits.
+    </TabsContent>
+  </Tabs>
+);
+
+// A throwing play function fails the visual regression capture,
+// so these layout checks run in a real browser on every PR.
+const assertTabBarLayout =
+  (expectHorizontalScroll: boolean) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const viewport = canvasElement.querySelector<HTMLElement>(
+      '[role="tablist"] [data-radix-scroll-area-viewport]',
+    );
+    if (!viewport) throw new Error("Tab bar viewport not found");
+
+    const wrapper = viewport.firstElementChild as HTMLElement;
+    const display = getComputedStyle(wrapper).display;
+    if (display !== "block") {
+      throw new Error(`Tab bar content wrapper is display: ${display}`);
+    }
+    if (viewport.scrollHeight > viewport.clientHeight) {
+      throw new Error("Tab bar overflows vertically");
+    }
+    const scrollsHorizontally = viewport.scrollWidth > viewport.clientWidth;
+    if (scrollsHorizontally !== expectHorizontalScroll) {
+      throw new Error(
+        `Tab bar ${
+          scrollsHorizontally ? "scrolls" : "does not scroll"
+        } horizontally`,
+      );
+    }
+
+    // The edge fade is measured after layout, so it may lag the first paint.
+    await waitFor(() => {
+      const faded = viewport.style.maskImage.includes("transparent");
+      if (faded !== expectHorizontalScroll) {
+        throw new Error(`Tab bar edge fade is ${faded ? "shown" : "missing"}`);
+      }
+    });
+    if (!expectHorizontalScroll) return;
+
+    // The scrollbar only mounts on hover, and has to sit above the triggers,
+    // or grabbing it activates the tab underneath instead of scrolling.
+    await userEvent.hover(viewport);
+    const thumb = await waitFor(() => {
+      const el = viewport.parentElement?.querySelector(
+        ':scope > [data-orientation="horizontal"] > div',
+      );
+      if (!el) throw new Error("Tab bar scrollbar did not appear on hover");
+      return el;
+    });
+    const rect = thumb.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    if (hit?.closest('[role="tab"]')) {
+      throw new Error("A tab covers the tab bar's scrollbar");
+    }
+  };
+
+/**
+ * Safari at a fractional zoom (115%) used to show both scrollbars on the
+ * tab bar. CSS `zoom` produces the same fractional sizes, so open this story
+ * in Safari to check it, or zoom the browser itself.
+ */
+export const HorizontalZoomed: StoryObj = {
+  render: () => (
+    <div className={"w-[900px]"} style={{ zoom: 1.15 }}>
+      <PeerLikeTabs />
+    </div>
+  ),
+  play: assertTabBarLayout(false),
+};
+
+export const HorizontalOverflow: StoryObj = {
+  render: () => (
+    <div className={"w-[420px]"}>
+      <PeerLikeTabs />
+    </div>
+  ),
+  play: assertTabBarLayout(true),
 };
 
 export const Segmented: StoryObj = {
