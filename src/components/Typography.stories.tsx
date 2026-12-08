@@ -8,7 +8,11 @@ import { Label } from "@components/Label";
 import Paragraph from "@components/Paragraph";
 import Separator from "@components/Separator";
 import SmallParagraph from "@components/SmallParagraph";
+import DescriptionWithTooltip, {
+  NameDescriptionStrut,
+} from "@components/ui/DescriptionWithTooltip";
 import { Mark } from "@components/ui/Mark";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AlertTriangle, ExternalLinkIcon } from "lucide-react";
 import { padded, Row, Stack } from "@/storybook/components";
@@ -40,6 +44,36 @@ export const Text: StoryObj = {
   ),
 };
 
+const NameRow = ({
+  name,
+  description,
+}: {
+  name: string;
+  description?: string;
+}) => (
+  <div
+    className={
+      "flex items-center gap-4 border border-dashed border-nb-gray-800 px-3"
+    }
+  >
+    <div className={"h-[38px] w-[38px] rounded-md bg-nb-gray-900 shrink-0"} />
+    <NameDescriptionStrut className={"-ml-4"} />
+    <div className={"flex flex-col min-w-0"}>
+      <TextWithTooltip text={name} />
+      {description && <DescriptionWithTooltip text={description} />}
+    </div>
+  </div>
+);
+
+export const NameDescriptionRows: StoryObj = {
+  render: () => (
+    <div className={"flex flex-col gap-2 max-w-[320px]"}>
+      <NameRow name={"Office Network"} description={"Berlin office"} />
+      <NameRow name={"Staging"} />
+    </div>
+  ),
+};
+
 export const Links: StoryObj = {
   tags: ["capture-hover", "capture-focus"],
   render: () => (
@@ -63,6 +97,17 @@ export const Links: StoryObj = {
         <ExternalLinkText href={"https://docs.netbird.io"}>
           docs.netbird.io
         </ExternalLinkText>
+      </Row>
+      <Row label={"external link, truncated"}>
+        <div className={"flex w-[160px]"}>
+          <ExternalLinkText
+            href={"https://docs.netbird.io"}
+            alwaysShowIcon
+            truncate
+          >
+            very-long-service-name.proxy.netbird.io
+          </ExternalLinkText>
+        </div>
       </Row>
       <Row label={"copy to clipboard"}>
         <CopyToClipboardText message={"Copied"}>
