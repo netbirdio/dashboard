@@ -171,6 +171,17 @@ test.describe.serial("Networks @network", () => {
     await page.getByTestId("submit-network").click();
 
     await expect(page.getByTestId("resource-network-select")).toContainText(newNetwork);
+
+    // The select unmounts with its tab; the created network must still be there after.
+    await page.getByTestId("resource-name-input").fill("tab-switch");
+    await page.getByTestId("resource-address-input").fill("10.60.0.2");
+    await page.getByTestId("resource-continue").click();
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByTestId("resource-network-select")).toContainText(newNetwork);
+
+    await page.getByTestId("resource-network-select").click();
+    await page.getByRole("option", { name: networkName }).click();
+    await expect(page.getByTestId("resource-network-select")).toContainText(networkName);
     await page.keyboard.press("Escape");
   });
 
