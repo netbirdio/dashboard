@@ -9,30 +9,24 @@ import {
 } from "@components/table/TableFilters";
 import NoResults from "@components/ui/NoResults";
 import { SortingState } from "@tanstack/react-table";
-import { ArrowUpRightIcon, Layers3Icon, PlusCircle } from "lucide-react";
+import { Layers3Icon, PlusCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { useState } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { NetworkResource } from "@/interfaces/Network";
 import { useNetworksContext } from "@/modules/networks/NetworkProvider";
-import {
-  RESOURCE_HIDDEN_COLUMNS,
-  useResourceTable,
-} from "@/modules/networks/resources/useResourceTable";
+import { RESOURCE_HIDDEN_COLUMNS } from "@/modules/networks/resources/resourceColumns";
+import { useResourceTable } from "@/modules/networks/resources/useResourceTable";
 
 type Props = {
   resources?: NetworkResource[];
   isLoading: boolean;
-  headingTarget?: HTMLHeadingElement | null;
-  isGroupPage?: boolean;
 };
 
 export default function ResourcesTable({
   resources,
   isLoading,
-  headingTarget,
-  isGroupPage,
 }: Readonly<Props>) {
   const { permission } = usePermissions();
   const params = useSearchParams();
@@ -59,7 +53,6 @@ export default function ResourcesTable({
     <DataTable
       wrapperComponent={Card}
       wrapperProps={{ className: "mt-6 pb-2 w-full" }}
-      headingTarget={headingTarget}
       sorting={sorting}
       setSorting={setSorting}
       minimal={true}
@@ -85,31 +78,12 @@ export default function ResourcesTable({
       getStartedCard={
         <NoResults
           className={"py-4"}
-          title={
-            isGroupPage
-              ? "This group has no assigned resources"
-              : "This network has no resources"
-          }
+          title={"This network has no resources"}
           description={
-            isGroupPage
-              ? "Assign this group to your resources inside your networks to see them listed here."
-              : "Add resources to this network to control what peers can access. Resources can be anything from a single IP, a subnet, or a domain."
+            "Add resources to this network to control what peers can access. Resources can be anything from a single IP, a subnet, or a domain."
           }
           icon={<Layers3Icon size={20} className={"text-nb-gray-400"} />}
-        >
-          {isGroupPage && permission?.networks?.create && (
-            <>
-              <Button
-                variant={"primary"}
-                className={"mt-4"}
-                onClick={() => router.push("/networks")}
-              >
-                Go to Networks
-                <ArrowUpRightIcon size={16} />
-              </Button>
-            </>
-          )}
-        </NoResults>
+        />
       }
       columnVisibility={{ ...RESOURCE_HIDDEN_COLUMNS, network: false }}
       cellClassName={fadeDisabledRowCells}
@@ -119,22 +93,18 @@ export default function ResourcesTable({
           : undefined
       }
       paginationPaddingClassName={"px-0 pt-8"}
-      rightSide={
-        !isGroupPage
-          ? () => (
-              <Button
-                variant={"primary"}
-                className={"ml-auto mr-4"}
-                onClick={() => network && openResourceModal(network)}
-                disabled={!permission.networks.update}
-                data-testid={"add-resource"}
-              >
-                <PlusCircle size={16} />
-                Add
-              </Button>
-            )
-          : undefined
-      }
+      rightSide={() => (
+        <Button
+          variant={"primary"}
+          className={"ml-auto mr-4"}
+          onClick={() => network && openResourceModal(network)}
+          disabled={!permission.networks.update}
+          data-testid={"add-resource"}
+        >
+          <PlusCircle size={16} />
+          Add
+        </Button>
+      )}
     >
       {(table) => (
         <>

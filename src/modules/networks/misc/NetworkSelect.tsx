@@ -22,7 +22,6 @@ type Props = {
   /** Adds "New Network", pinned below the list. */
   onCreateNetwork?: () => void;
   maxHeight?: number;
-  placeholder?: string;
   "data-testid"?: string;
 };
 
@@ -35,9 +34,6 @@ export const NetworkSelect = ({
   options,
   onCreateNetwork,
   maxHeight,
-  placeholder = onCreateNetwork
-    ? "Select or create network..."
-    : "Select a network...",
   "data-testid": dataTestId,
 }: Props) => {
   const selectOptions = useMemo<SelectOption[]>(
@@ -65,7 +61,9 @@ export const NetworkSelect = ({
       options={selectOptions}
       showSearch={true}
       maxHeight={maxHeight}
-      placeholder={placeholder}
+      placeholder={
+        onCreateNetwork ? "Select or create network..." : "Select a network..."
+      }
       searchPlaceholder={"Search networks..."}
       data-testid={dataTestId}
       // Pinned below the options so scroll or search can't hide it.

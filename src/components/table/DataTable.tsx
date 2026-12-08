@@ -69,6 +69,11 @@ declare module "@tanstack/table-core" {
      */
     fit?: boolean;
     /**
+     * Give the table's spare width to this column alone,
+     * so the other columns sit close together at their content width.
+     */
+    fill?: boolean;
+    /**
      * Let the column shrink and truncate when the table runs out of room,
      * down to its content width capped at this many pixels.
      * The cell must truncate its own content, e.g. `TextWithTooltip fluid`,
@@ -505,7 +510,9 @@ export function DataTable<TData, TValue>({
     tableElement,
     table
       .getVisibleLeafColumns()
-      .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth),
+      .some(
+        ({ columnDef: { meta } }) => meta?.fit || meta?.fill || meta?.minWidth,
+      ),
   );
 
   const content = (
@@ -583,6 +590,9 @@ export function DataTable<TData, TValue>({
                             )}
                             data-fit={
                               header.column.columnDef.meta?.fit || undefined
+                            }
+                            data-fill={
+                              header.column.columnDef.meta?.fill || undefined
                             }
                             data-min-width={
                               header.column.columnDef.meta?.minWidth

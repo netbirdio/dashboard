@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import NetworkResourcesPage from "@/app/(dashboard)/resources/page";
+import ResourcesPage from "@/app/(dashboard)/resources/page";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import {
   clickSelector,
@@ -17,7 +17,7 @@ const meta: Meta = {
   parameters: { nextjs: { navigation: { pathname: "/resources" } } },
   render: () => (
     <DashboardLayout>
-      <NetworkResourcesPage />
+      <ResourcesPage />
     </DashboardLayout>
   ),
 };

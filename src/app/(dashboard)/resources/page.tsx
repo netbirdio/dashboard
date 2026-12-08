@@ -17,7 +17,7 @@ import { NetworkProvider } from "@/modules/networks/NetworkProvider";
 import AllResourcesTable from "@/modules/networks/resources/AllResourcesTable";
 import { resourcesWithNetwork } from "@/modules/networks/resources/resourcesWithNetwork";
 
-export default function NetworkResources() {
+export default function Resources() {
   const { permission } = usePermissions();
   const { data: resources, isLoading: isResourcesLoading } = useFetchApi<
     NetworkResource[]

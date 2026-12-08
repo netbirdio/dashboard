@@ -1,6 +1,3 @@
-import DataTableHeader from "@components/table/DataTableHeader";
-import { ENABLED_COLUMN_ID } from "@components/table/disabledRowCells";
-import { ENABLED_COLUMN_CLASS } from "@components/table/enabledColumnClass";
 import {
   CheckboxListPicker,
   CheckboxOption,
@@ -15,10 +12,8 @@ import {
   RadioOption,
   RadioPicker,
 } from "@components/table/filters/RadioPicker";
-import { stopRowClick } from "@components/table/DataTable";
 import { TableFilterDef } from "@components/table/TableFilters";
-import { CellContext, ColumnDef } from "@tanstack/react-table";
-import { cn, removeAllSpaces } from "@utils/helpers";
+import { ColumnDef } from "@tanstack/react-table";
 import * as React from "react";
 import { useMemo } from "react";
 import {
@@ -26,34 +21,8 @@ import {
   useReverseProxies,
 } from "@/contexts/ReverseProxiesProvider";
 import { Group } from "@/interfaces/Group";
-import {
-  Network,
-  NetworkResource,
-  NetworkResourceWithNetwork,
-} from "@/interfaces/Network";
-import { ResourceActionCell } from "@/modules/networks/resources/ResourceActionCell";
-import ResourceAddressCell from "@/modules/networks/resources/ResourceAddressCell";
-import { ResourceEnabledCell } from "@/modules/networks/resources/ResourceEnabledCell";
-import {
-  ResourceExposeServiceCell,
-  useExposeResource,
-} from "@/modules/networks/resources/ResourceExposeServiceCell";
-import { ResourceGroupCell } from "@/modules/networks/resources/ResourceGroupCell";
-import ResourceNameCell from "@/modules/networks/resources/ResourceNameCell";
-import { ResourceNetworkCell } from "@/modules/networks/resources/ResourceNetworkCell";
-import { ResourcePolicyCell } from "@/modules/networks/resources/ResourcePolicyCell";
-
-export const networkOf = (resource: NetworkResource): Network | undefined =>
-  (resource as Partial<NetworkResourceWithNetwork>).network;
-
-/** The columns that only help filtering and searching, never shown. */
-export const RESOURCE_HIDDEN_COLUMNS = {
-  description: false,
-  id: false,
-  group_names: false,
-  exposed: false,
-  network_id: false,
-};
+import { Network, NetworkResource } from "@/interfaces/Network";
+import { resourceColumns } from "@/modules/networks/resources/resourceColumns";
 
 type Options = {
   resources?: NetworkResource[];
@@ -65,7 +34,7 @@ type Options = {
 };
 
 /**
- * The columns and filters every resources table shares.
+ * The columns and filters of the resources tables that can expose services.
  * The "network" column is for the account-wide list;
  * a table inside one network hides it through `columnVisibility`.
  */
@@ -102,22 +71,7 @@ export const useResourceTable = ({ resources, networks }: Options) => {
 
   const columns = useMemo<ColumnDef<NetworkResource>[]>(
     () => [
-      ...NetworkResourceColumns.map((column) =>
-        acrossNetworks && column.id === "name"
-          ? {
-              ...column,
-              cell: ({ row }: CellContext<NetworkResource, unknown>) =>
-                ownClicks(
-                  <ResourceNameCell
-                    resource={row.original}
-                    inClickableRow
-                    inset
-                    fluid
-                  />,
-                ),
-            }
-          : column,
-      ),
+      ...resourceColumns({ inset: acrossNetworks }),
       {
         id: "exposed",
         accessorFn: (resource) =>
@@ -231,149 +185,3 @@ export const useResourceTable = ({ resources, networks }: Options) => {
 
   return { columns, filterDefs };
 };
-
-/**
- * A cell whose controls act on their own.
- * It is only as wide as its content,
- * so the rest of the cell still counts as a click on the row.
- */
-export const ownClicks = (cell: React.ReactNode, className?: string) => (
-  <div
-    className={cn("w-fit max-w-full min-w-0", className)}
-    onClick={stopRowClick}
-  >
-    {cell}
-  </div>
-);
-
-/** The row menu, with Expose for screens that hide the Expose column. */
-const ResourceRowActions = ({ resource }: { resource: NetworkResource }) => {
-  const expose = useExposeResource(resource);
-  return <ResourceActionCell resource={resource} onExpose={expose} />;
-};
-
-const NetworkResourceColumns: ColumnDef<NetworkResource>[] = [
-  {
-    id: "id",
-    accessorKey: "id",
-    filterFn: "exactMatch",
-  },
-  {
-    id: "name",
-    accessorKey: "name",
-    meta: { minWidth: 280 },
-    header: ({ column }) => {
-      return <DataTableHeader column={column}>Resource</DataTableHeader>;
-    },
-    cell: ({ row }) => {
-      return ownClicks(
-        <ResourceNameCell resource={row.original} inClickableRow fluid />,
-      );
-    },
-  },
-  {
-    id: "description",
-    accessorKey: "description",
-    accessorFn: (resource) =>
-      removeAllSpaces(resource?.description || "").toLowerCase(),
-  },
-  {
-    id: "address",
-    accessorKey: "address",
-    header: ({ column }) => {
-      return <DataTableHeader column={column}>Address</DataTableHeader>;
-    },
-    cell: ({ row }) => {
-      return ownClicks(<ResourceAddressCell resource={row.original} />);
-    },
-  },
-  {
-    id: "network",
-    accessorFn: (resource) => networkOf(resource)?.name ?? "",
-    header: ({ column }) => {
-      return <DataTableHeader column={column}>Network</DataTableHeader>;
-    },
-    cell: ({ row }) => {
-      const network = networkOf(row.original);
-      return network
-        ? ownClicks(<ResourceNetworkCell network={network} />)
-        : null;
-    },
-  },
-  {
-    id: "network_id",
-    accessorFn: (resource) => {
-      const id = networkOf(resource)?.id;
-      return id ? [id] : [];
-    },
-    filterFn: "arrIncludesSome",
-  },
-  {
-    id: ENABLED_COLUMN_ID,
-    accessorKey: "enabled",
-    enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
-    header: ({ column }) => {
-      return (
-        <DataTableHeader column={column} sorting={false}>
-          Active
-        </DataTableHeader>
-      );
-    },
-    cell: ({ row }) =>
-      ownClicks(<ResourceEnabledCell resource={row.original} />),
-  },
-  {
-    id: "groups",
-    accessorFn: (resource) => {
-      let groups = (resource?.groups ?? []) as Group[];
-      return groups.map((group) => group.name).join(", ");
-    },
-    header: ({ column }) => {
-      return <DataTableHeader column={column}>Groups</DataTableHeader>;
-    },
-    cell: ({ row }) => {
-      return ownClicks(<ResourceGroupCell resource={row.original} />);
-    },
-  },
-  {
-    id: "group_names",
-    accessorFn: (resource) => {
-      const groups = (resource?.groups ?? []) as Group[];
-      return groups.map((g) => g.name).filter((n): n is string => !!n);
-    },
-    filterFn: "arrIncludesSome",
-  },
-  {
-    id: "policies",
-    accessorKey: "id",
-    header: ({ column }) => {
-      return <DataTableHeader column={column}>Policies</DataTableHeader>;
-    },
-    cell: ({ row }) => {
-      return ownClicks(<ResourcePolicyCell resource={row.original} />);
-    },
-  },
-  {
-    id: "expose_service",
-    accessorKey: "id",
-    header: "",
-    // Leaves with the Active column; the row menu offers Expose instead.
-    meta: { fit: true, className: ENABLED_COLUMN_CLASS.xl },
-    cell: ({ row }) => {
-      return ownClicks(<ResourceExposeServiceCell resource={row.original} />);
-    },
-  },
-  {
-    id: "actions",
-    accessorKey: "id",
-    header: "",
-    meta: { fit: true },
-    cell: ({ row }) => {
-      return ownClicks(
-        <ResourceRowActions resource={row.original} />,
-        "ml-auto",
-      );
-    },
-  },
-];

@@ -33,21 +33,15 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import React, { useMemo, useRef, useState } from "react";
-import { useSWRConfig } from "swr";
 import { useDialog } from "@/contexts/DialogProvider";
-import { usePermissions } from "@/contexts/PermissionsProvider";
 import { usePolicies } from "@/contexts/PoliciesProvider";
 import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource } from "@/interfaces/Network";
 import { Policy } from "@/interfaces/Policy";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
-import {
-  NetworkSelect,
-  NetworkSelectOption,
-} from "@/modules/networks/misc/NetworkSelect";
-import NetworkModal from "@/modules/networks/NetworkModal";
 import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 import NetworkResourceAccessControl from "@/modules/networks/resources/NetworkResourceAccessControl";
+import { ResourceNetworkField } from "@/modules/networks/resources/ResourceNetworkField";
 import { ResourceSingleAddressInput } from "@/modules/networks/resources/ResourceSingleAddressInput";
 
 type Props = {
@@ -126,26 +120,6 @@ export function ResourceModalContent({
     fixedNetwork ?? (networks?.length === 1 ? networks[0] : undefined),
   );
   const canPickNetwork = !fixedNetwork && !resource && !!networks;
-  // The caller's list is a snapshot, so networks created from this modal
-  // are added to a local copy.
-  const [selectableNetworks, setSelectableNetworks] = useState<Network[]>(
-    networks ?? [],
-  );
-  const [createdIds, setCreatedIds] = useState<string[]>([]);
-  const [networkModal, setNetworkModal] = useState(false);
-  const { permission } = usePermissions();
-  const { mutate } = useSWRConfig();
-  const canCreateNetwork = canPickNetwork && permission.networks.create;
-  const networkOptions = useMemo<NetworkSelectOption[]>(
-    () =>
-      selectableNetworks.map((n) => ({
-        value: n.id,
-        name: n.name,
-        description: n.description,
-        isNew: createdIds.includes(n.id),
-      })),
-    [selectableNetworks, createdIds],
-  );
 
   const request = useApiCall<NetworkResource>("/networks");
 
@@ -340,31 +314,11 @@ export function ResourceModalContent({
         <TabsContent value={"resource"} className={"pb-4"}>
           <div className={"px-8 flex-col flex gap-6"}>
             {canPickNetwork && (
-              <div>
-                <Label>Network</Label>
-                <HelpText>Select the network this resource belongs to</HelpText>
-                <NetworkSelect
-                  value={network?.id ?? ""}
-                  onChange={(id) =>
-                    setNetwork(selectableNetworks.find((n) => n.id === id))
-                  }
-                  options={networkOptions}
-                  onCreateNetwork={
-                    canCreateNetwork ? () => setNetworkModal(true) : undefined
-                  }
-                  data-testid={"resource-network-select"}
-                />
-                <NetworkModal
-                  open={networkModal}
-                  setOpen={setNetworkModal}
-                  onCreated={(created) => {
-                    setSelectableNetworks((prev) => [...prev, created]);
-                    setCreatedIds((prev) => [...prev, created.id]);
-                    setNetwork(created);
-                    mutate("/networks");
-                  }}
-                />
-              </div>
+              <ResourceNetworkField
+                networks={networks}
+                value={network}
+                onChange={setNetwork}
+              />
             )}
             <div>
               <Label>Name</Label>

@@ -106,6 +106,7 @@ export const NetworkProvider = ({
   const [routingPeerModal, setRoutingPeerModal] = useState(false);
   const [networkModal, setNetworkModal] = useState(false);
   const [resourceModal, setResourceModal] = useState(false);
+  const [selectableNetworks, setSelectableNetworks] = useState<Network[]>();
   const [resourceGroupModal, setResourceGroupModal] = useState(false);
   const [policyModal, setPolicyModal] = useState(false);
 
@@ -143,8 +144,6 @@ export const NetworkProvider = ({
     setResourceModalInitialTab(initialTab);
     setResourceModal(true);
   };
-
-  const [selectableNetworks, setSelectableNetworks] = useState<Network[]>();
 
   const openNewResourceModal = (networks: Network[]) => {
     setCurrentNetwork(undefined);
