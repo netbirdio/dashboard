@@ -562,7 +562,7 @@
 
 
 .table-fixed-scroll {
-    display: block;
+    display: table;
     position: relative;
     width: 100%;
 }
