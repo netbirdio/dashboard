@@ -12,7 +12,7 @@ import { Policy } from "@/interfaces/Policy";
 import { Route } from "@/interfaces/Route";
 import { SetupKey } from "@/interfaces/SetupKey";
 import { User } from "@/interfaces/User";
-import { resourcesWithNetwork } from "@/modules/networks/resources/resourcesWithNetwork";
+import { resourcesWithNetwork } from "@/modules/networks/resources/useResourceTable";
 import useFetchApi from "@/utils/api";
 
 export interface GroupDetails extends Group {

@@ -39,9 +39,9 @@ import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource } from "@/interfaces/Network";
 import { Policy } from "@/interfaces/Policy";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
+import { ResourceNetworkField } from "@/modules/networks/misc/NetworkSelect";
 import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 import NetworkResourceAccessControl from "@/modules/networks/resources/NetworkResourceAccessControl";
-import { ResourceNetworkField } from "@/modules/networks/resources/ResourceNetworkField";
 import { ResourceSingleAddressInput } from "@/modules/networks/resources/ResourceSingleAddressInput";
 
 type Props = {

@@ -16,7 +16,7 @@ import { useState } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { NetworkResource } from "@/interfaces/Network";
 import { useNetworksContext } from "@/modules/networks/NetworkProvider";
-import { RESOURCE_HIDDEN_COLUMNS } from "@/modules/networks/resources/resourceColumns";
+import { RESOURCE_HIDDEN_COLUMNS } from "@/modules/networks/resources/useResourceTable";
 import { useResourceTable } from "@/modules/networks/resources/useResourceTable";
 
 type Props = {

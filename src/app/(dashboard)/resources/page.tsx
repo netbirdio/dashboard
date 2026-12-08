@@ -15,7 +15,7 @@ import PageContainer from "@/layouts/PageContainer";
 import { NetworkAccessControlProvider } from "@/modules/networks/NetworkAccessControlProvider";
 import { NetworkProvider } from "@/modules/networks/NetworkProvider";
 import AllResourcesTable from "@/modules/networks/resources/AllResourcesTable";
-import { resourcesWithNetwork } from "@/modules/networks/resources/resourcesWithNetwork";
+import { resourcesWithNetwork } from "@/modules/networks/resources/useResourceTable";
 
 export default function Resources() {
   const { permission } = usePermissions();

@@ -20,7 +20,7 @@ import {
   networkOf,
   RESOURCE_HIDDEN_COLUMNS,
   resourceColumns,
-} from "@/modules/networks/resources/resourceColumns";
+} from "@/modules/networks/resources/useResourceTable";
 
 const GroupResourcesColumns = resourceColumns({ expose: false });
 

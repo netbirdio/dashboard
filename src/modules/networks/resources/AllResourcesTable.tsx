@@ -30,7 +30,7 @@ import {
 import {
   networkOf,
   RESOURCE_HIDDEN_COLUMNS,
-} from "@/modules/networks/resources/resourceColumns";
+} from "@/modules/networks/resources/useResourceTable";
 import { useResourceTable } from "@/modules/networks/resources/useResourceTable";
 
 type Props = {

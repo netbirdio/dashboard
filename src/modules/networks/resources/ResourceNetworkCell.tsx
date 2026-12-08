@@ -4,7 +4,7 @@ import { NetworkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { Network } from "@/interfaces/Network";
-import { NoRoutingPeerBadge } from "@/modules/networks/misc/NoRoutingPeerBadge";
+import { NoRoutingPeerBadge } from "@/modules/networks/table/NetworkRoutingPeerCell";
 
 type Props = {
   network: Network;

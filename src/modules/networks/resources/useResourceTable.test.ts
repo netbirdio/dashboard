@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Network, NetworkResource } from "@/interfaces/Network";
-import { resourcesWithNetwork } from "@/modules/networks/resources/resourcesWithNetwork";
+import { resourcesWithNetwork } from "@/modules/networks/resources/useResourceTable";
 
 const resource = (id: string): NetworkResource => ({
   id,

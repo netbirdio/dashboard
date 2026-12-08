@@ -3,13 +3,12 @@ import Button from "@components/Button";
 import FullTooltip from "@components/FullTooltip";
 import { stopRowClick } from "@components/table/DataTable";
 import { cn } from "@utils/helpers";
-import { HelpCircle, PlusCircle } from "lucide-react";
+import { AlertTriangleIcon, HelpCircle, PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useMemo } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { Network } from "@/interfaces/Network";
-import { NoRoutingPeerBadge } from "@/modules/networks/misc/NoRoutingPeerBadge";
 import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 
 type Props = {
@@ -113,3 +112,44 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
     </div>
   );
 }
+
+/** Warns that the network cannot route yet, and opens the add routing peer modal for it. */
+export const NoRoutingPeerBadge = ({ network }: { network: Network }) => {
+  const { permission } = usePermissions();
+  const { openAddRoutingPeerModal } = useNetworksContext();
+
+  return (
+    <FullTooltip
+      interactive={false}
+      content={
+        <div className={"max-w-xs text-xs"}>
+          <div>Resources not reachable without a routing peer.</div>
+          {permission.networks.update && (
+            <div className={"mt-1"}>
+              Add one or multiple peers as routing peers.
+            </div>
+          )}
+        </div>
+      }
+    >
+      {/* A real button, so the modal takes focus from a clicked control;
+          after a click on a plain element the browser draws a focus ring
+          on whatever the modal focuses first. */}
+      <button
+        type={"button"}
+        className={"rounded-md"}
+        aria-label={"No routing peer"}
+        disabled={!permission.networks.update}
+        onClick={() => openAddRoutingPeerModal(network)}
+      >
+        <Badge
+          variant={"yellow"}
+          className={"min-h-[34px] px-2.5"}
+          useHover={permission.networks.update}
+        >
+          <AlertTriangleIcon size={14} className={"shrink-0"} />
+        </Badge>
+      </button>
+    </FullTooltip>
+  );
+};
