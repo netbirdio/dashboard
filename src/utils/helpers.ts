@@ -72,12 +72,14 @@ export const validator = {
       allowWildcard?: boolean;
       allowOnlyTld?: boolean;
       preventLeadingAndTrailingDots?: boolean;
+      allowUnderscore?: boolean;
     },
   ) => {
     const {
       allowWildcard = true,
       allowOnlyTld = true,
       preventLeadingAndTrailingDots = false,
+      allowUnderscore = false,
     } = options || {
       allowWildcard: true,
       allowOnlyTld: true,
@@ -93,7 +95,9 @@ export const validator = {
        * Allow any Unicode number
        * Allow hyphen, dot and asterisks
        */
-      const domainRegex = /^(?!-)[\p{L}\p{N}.*-]+(?<!-)$/u;
+      const domainRegex = allowUnderscore
+        ? /^(?!-)[\p{L}\p{N}.*_-]+(?<!-)$/u
+        : /^(?!-)[\p{L}\p{N}.*-]+(?<!-)$/u;
       const isValidUnicodeDomain = domainRegex.test(domain);
 
       if (
