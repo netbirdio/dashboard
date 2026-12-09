@@ -6,8 +6,9 @@ import {
 import loadConfig from "@utils/config";
 import { sleep } from "@utils/helpers";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { isExpired } from "react-jwt";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { useErrorBoundary } from "@/contexts/ErrorBoundary";
 
@@ -176,6 +177,31 @@ export default function useFetchApi<T>(
     isValidating,
     mutate,
   } as const;
+}
+
+/**
+ * Warms the cache for requests another page makes with `useFetchApi`,
+ * so that page renders with data instead of a loading state.
+ */
+export function usePrefetchApi(urls: readonly string[], enabled = true) {
+  const { fetch } = useNetBirdFetch(true);
+  const { globalApiParams } = useApplicationContext();
+  const { cache, mutate } = useSWRConfig();
+  const key = urls.join(" ");
+
+  useEffect(() => {
+    if (!enabled) return;
+    for (const url of key.split(" ").filter(Boolean)) {
+      if (cache.get(url)?.data !== undefined) continue;
+      const request = apiRequest(fetch, "GET", url, undefined, {
+        globalParams: globalApiParams,
+      });
+      // The page reports a failure itself once it mounts and reads this key.
+      mutate(url, request, { revalidate: false }).catch(() => {});
+    }
+    // Runs once per page visit: `fetch` and the params get a new identity on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, enabled]);
 }
 
 export function useApiCall<T>(

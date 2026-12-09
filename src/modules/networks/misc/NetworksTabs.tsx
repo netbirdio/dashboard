@@ -1,9 +1,11 @@
 "use client";
 
 import { Tabs, TabsList, TabsTrigger } from "@components/Tabs";
+import { usePrefetchApi } from "@utils/api";
 import { useGuardedRouter } from "@utils/navigation-guard";
 import { Layers3Icon, NetworkIcon } from "lucide-react";
 import * as React from "react";
+import { useEffect } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 
 const NETWORKS_TABS = [
@@ -12,12 +14,14 @@ const NETWORKS_TABS = [
     href: "/networks",
     label: "Networks",
     icon: NetworkIcon,
+    data: ["/networks"],
   },
   {
     value: "resources",
     href: "/resources",
     label: "Resources",
     icon: Layers3Icon,
+    data: ["/networks/resources", "/networks"],
   },
 ] as const;
 
@@ -29,11 +33,27 @@ export default function NetworksTabs({
 }: Readonly<{ current: NetworksTab }>) {
   const router = useGuardedRouter();
   const { permission } = usePermissions();
-  if (!permission.networks.read) return null;
+  const canRead = permission.networks.read;
+  const others = NETWORKS_TABS.filter((tab) => tab.value !== current);
+
+  // The other tab is a page of its own; loading it ahead makes the switch instant.
+  const own: readonly string[] =
+    NETWORKS_TABS.find((tab) => tab.value === current)?.data ?? [];
+  usePrefetchApi(
+    others.flatMap((tab) => tab.data).filter((url) => !own.includes(url)),
+    canRead,
+  );
+  useEffect(() => {
+    if (canRead) others.forEach((tab) => router.prefetch(tab.href));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canRead, current]);
+
+  if (!canRead) return null;
 
   return (
     <Tabs
       value={current}
+      indicatorId={"networks-tabs"}
       // Manual activation: arrow keys move focus, Enter or a click navigates.
       activationMode={"manual"}
       onValueChange={(value) => {
