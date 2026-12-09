@@ -68,6 +68,8 @@ declare module "@tanstack/table-core" {
      * evenly over the other columns, see `useEvenColumnWidths`.
      */
     fit?: boolean;
+    /** Share the table's spare width among the `fill` columns only, `fit` ones included. */
+    fill?: boolean;
     /**
      * Let the column shrink and truncate when the table runs out of room,
      * down to its content width capped at this many pixels.
@@ -505,7 +507,9 @@ export function DataTable<TData, TValue>({
     tableElement,
     table
       .getVisibleLeafColumns()
-      .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth),
+      .some(
+        ({ columnDef: { meta } }) => meta?.fit || meta?.fill || meta?.minWidth,
+      ),
   );
 
   const content = (
@@ -583,6 +587,9 @@ export function DataTable<TData, TValue>({
                             )}
                             data-fit={
                               header.column.columnDef.meta?.fit || undefined
+                            }
+                            data-fill={
+                              header.column.columnDef.meta?.fill || undefined
                             }
                             data-min-width={
                               header.column.columnDef.meta?.minWidth

@@ -42,7 +42,7 @@ import {
 import * as React from "react";
 import { useEffect } from "react";
 import DialogProvider, { useDialog } from "@/contexts/DialogProvider";
-import { waitForOverlay } from "@/storybook/components";
+import { clickOpen, waitForOverlay } from "@/storybook/components";
 
 /* Modals render open from the start (controlled `open`), so no play
    function is needed; the overlay covers the whole viewport. */
@@ -124,6 +124,8 @@ export const Default: StoryObj = {
 
 export const BesideAssistantPanel: StoryObj = {
   render: () => <BesideAssistant />,
+  // Starts closed, unlike the other stories here, so it has to open its modal.
+  play: clickOpen(/Open modal/, "[role=dialog]"),
 };
 
 function BesideAssistant() {

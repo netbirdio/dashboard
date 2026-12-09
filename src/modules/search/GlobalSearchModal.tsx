@@ -68,6 +68,7 @@ const searchPredicate = (item: AnySearchResult, query: string) => {
   return false;
 };
 
+/** Not mounted at the moment; kept as the starting point for a global search. */
 export const GlobalSearchModal = ({ open, setOpen }: Props) => {
   return open && <GlobalSearchModalContent open={open} setOpen={setOpen} />;
 };

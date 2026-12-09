@@ -79,13 +79,11 @@ export const NetworkInformationSquare = ({
             className={"font-normal text-left"}
           />
         ) : (
-          <p
-            className={
-              "font-medium text-left whitespace-nowrap text-xl leading-none mb-0.5"
-            }
-          >
-            {name}
-          </p>
+          <TextWithTooltip
+            text={name}
+            fluid={true}
+            className={"font-medium text-left text-xl leading-tight"}
+          />
         )}
         <DescriptionWithTooltip
           className={cn("text-left", size == "lg" && "text-md mt-0.5")}

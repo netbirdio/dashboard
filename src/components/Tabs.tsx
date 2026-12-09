@@ -14,26 +14,77 @@ export const useTabContext = () => {
   return React.useContext(TabContext);
 };
 
+// The id scopes the sliding indicator to one tab bar, so separate bars never share it.
+const TabIndicatorContext = React.createContext({ id: "", value: "" });
+
+// Tab bars whose tabs are separate pages remount on every switch.
+// The bar on the new page reads where the switch started and slides from there.
+const pageSwitches = new Map<string, { from: string; at: number }>();
+const PAGE_SWITCH_WINDOW_MS = 3000;
+
+const pageSwitchOrigin = (id: string | undefined, value: string) => {
+  const last = id ? pageSwitches.get(id) : undefined;
+  if (!last || last.from === value) return undefined;
+  return Date.now() - last.at < PAGE_SWITCH_WINDOW_MS ? last.from : undefined;
+};
+
+type HoverLine = {
+  left: number;
+  width: number;
+  visible: boolean;
+  slide: boolean;
+};
+
+const HOVER_RETURN_MS = 300;
+
+const TabHoverContext = React.createContext<
+  (trigger: HTMLElement | null) => void
+>(() => {});
+
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
->(({ className, onValueChange, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root> & {
+    /**
+     * Set the same id on a tab bar that several pages render,
+     * so the underline slides when a tab leads to another page.
+     */
+    indicatorId?: string;
+  }
+>(({ className, onValueChange, indicatorId: fixedId, ...props }, ref) => {
   const [tabValue, setTabValue] = useState(
     props.defaultValue ? props.defaultValue : "",
   );
+  const id = React.useId();
+  const value = props.value ? props.value : tabValue;
+  const [origin, setOrigin] = useState(() => pageSwitchOrigin(fixedId, value));
+
+  // One frame under the previous tab is enough for the indicator to slide from it.
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setOrigin(undefined));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const indicator = React.useMemo(
+    () => ({ id, value: origin ?? value }),
+    [id, origin, value],
+  );
 
   return (
-    <TabContext.Provider value={props.value ? props.value : tabValue}>
-      <TabsPrimitive.Root
-        ref={ref}
-        value={props.value ? props.value : tabValue}
-        onValueChange={(v) => {
-          setTabValue(v);
-          onValueChange && onValueChange(v);
-        }}
-        className={cn("relative min-w-0", className)}
-        {...props}
-      />
+    <TabContext.Provider value={value}>
+      <TabIndicatorContext.Provider value={indicator}>
+        <TabsPrimitive.Root
+          ref={ref}
+          value={value}
+          onValueChange={(v) => {
+            if (fixedId)
+              pageSwitches.set(fixedId, { from: value, at: Date.now() });
+            setTabValue(v);
+            onValueChange && onValueChange(v);
+          }}
+          className={cn("relative min-w-0", className)}
+          {...props}
+        />
+      </TabIndicatorContext.Provider>
     </TabContext.Provider>
   );
 });
@@ -50,6 +101,33 @@ const TabsList = React.forwardRef<
 >(({ className, justify = "center", hidden = false, ...props }, ref) => {
   const viewport = React.useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(viewport);
+  const [hover, setHover] = useState<HoverLine>({
+    left: 0,
+    width: 0,
+    visible: false,
+    slide: false,
+  });
+
+  const leftAt = React.useRef(0);
+
+  const onHover = React.useCallback((trigger: HTMLElement | null) => {
+    if (!trigger) {
+      leftAt.current = performance.now();
+      return setHover((prev) => ({ ...prev, visible: false }));
+    }
+    // Grazing the edge of the bar on the way to another tab still counts as
+    // moving between tabs, so the line slides on instead of restarting.
+    const justLeft = performance.now() - leftAt.current < HOVER_RETURN_MS;
+    const { offsetLeft: left, offsetWidth: width } = trigger;
+    // Slides only between tabs: when the pointer enters the bar,
+    // the line fades in at that tab instead of travelling to it.
+    setHover((prev) => ({
+      left,
+      width,
+      visible: true,
+      slide: prev.visible || justLeft,
+    }));
+  }, []);
 
   return (
     !hidden && (
@@ -87,8 +165,30 @@ const TabsList = React.forwardRef<
           >
             {/* No z-index here: the scrollbar has to stay above the triggers,
                 or dragging it clicks the tab underneath instead. */}
-            <div className={"relative flex flex-nowrap min-w-full w-max"}>
-              {props.children}
+            <div
+              className={"relative flex flex-nowrap min-w-full w-max"}
+              onMouseLeave={() => onHover(null)}
+            >
+              {/* Before the tabs, so the active tab's underline paints over it. */}
+              <span
+                className={cn(
+                  "absolute bottom-0 left-0 h-[1px] w-px origin-left pointer-events-none",
+                  "bg-neutral-300 dark:bg-nb-gray-700",
+                  // Touch fires a hover on tap, where the line would stick.
+                  "hidden [@media(hover:hover)_and_(pointer:fine)]:block",
+                  "duration-150 ease-out-quint motion-reduce:transition-none",
+                  hover.slide
+                    ? "transition-[transform,opacity]"
+                    : "transition-opacity",
+                  hover.visible ? "opacity-100" : "opacity-0",
+                )}
+                style={{
+                  transform: `translateX(${hover.left}px) scaleX(${hover.width})`,
+                }}
+              />
+              <TabHoverContext.Provider value={onHover}>
+                {props.children}
+              </TabHoverContext.Provider>
             </div>
           </ScrollAreaViewport>
         </ScrollArea>
@@ -117,28 +217,34 @@ const TabsTrigger = React.forwardRef<
     "data-testid"?: string;
   }
 >(({ className, "data-testid": dataTestId, ...props }, ref) => {
-  const currentValue = useTabContext();
+  const indicator = React.useContext(TabIndicatorContext);
+  const onHover = React.useContext(TabHoverContext);
 
   return (
     <TabsPrimitive.Trigger ref={ref} asChild={true} {...props}>
       <div
         data-testid={dataTestId}
+        onMouseEnter={(e) => onHover(e.currentTarget)}
         className={cn(
-          "inline-flex items-center transition-all justify-center whitespace-nowrap px-3 pt-1.5 pb-3 text-sm font-normal",
+          "inline-flex items-center transition-colors duration-150 ease-out-quint justify-center whitespace-nowrap px-3 pt-1.5 pb-3 text-sm font-normal",
           "data-[state=active]:text-netbird cursor-pointer  dark:data-[state=active]:text-netbird group/trigger gap-2",
           "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
           "relative data-[state=inactive]:hover:text-neutral-900 dark:data-[state=inactive]:hover:text-nb-gray-500",
           className,
         )}
       >
-        <motion.div
-          className={cn(
-            "absolute w-full h-[1px] left-0 right-0 bottom-[0px] transition-all",
-            currentValue === props.value
-              ? "bg-netbird text-netbird"
-              : "dark:bg-nb-gray-900 bg-neutral-200 group-hover/trigger:dark:bg-nb-gray-700 group-hover/trigger:bg-neutral-300",
-          )}
-        ></motion.div>
+        {indicator.value === props.value && (
+          <motion.div
+            layoutId={`tab-indicator-${indicator.id}`}
+            // Only a tab change moves it with a slide.
+            // Anything else that shifts the bar, like the sidebar collapsing, must not.
+            layoutDependency={indicator.value}
+            className={
+              "absolute h-[1px] left-0 right-0 bottom-[0px] bg-netbird"
+            }
+            transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+          />
+        )}
 
         {props.children}
       </div>

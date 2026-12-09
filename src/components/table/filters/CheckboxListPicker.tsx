@@ -35,7 +35,7 @@ export function CheckboxListPicker<V extends string | number>({
   };
 
   return (
-    <div className={"flex flex-col gap-0.5"}>
+    <div className={"flex flex-col gap-0.5 max-h-[260px] overflow-y-auto"}>
       {options.map((option) => {
         const isSelected = selected.includes(option.value);
         return (
@@ -56,8 +56,12 @@ export function CheckboxListPicker<V extends string | number>({
               }
             }}
           >
-            <Checkbox checked={isSelected} tabIndex={-1} />
-            {option.label}
+            <span className={"shrink-0"}>
+              <Checkbox checked={isSelected} tabIndex={-1} />
+            </span>
+            <span className={"truncate min-w-0"} title={option.label}>
+              {option.label}
+            </span>
           </div>
         );
       })}

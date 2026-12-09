@@ -35,6 +35,7 @@ export const NAV_SECTION_ROUTES: Record<NavSectionId, readonly string[]> = {
     "/posture-checks",
     "/networks",
     "/network",
+    "/resources",
     "/network-routes",
     "/reverse-proxy",
     "/dns",
@@ -44,18 +45,14 @@ export const NAV_SECTION_ROUTES: Record<NavSectionId, readonly string[]> = {
   account: ["/settings", "/integrations", "/events/audit", "/tenants"],
 };
 
-/**
- * The pages an entry stands for besides its own list page, so it stays
- * active there (SidebarItem `activeRoutes`): a list's detail page, or a
- * page reached through tabs on it.
- */
-export const USERS_ACTIVE_ROUTES: readonly string[] = [
-  "/team/service-users",
-  "/team/user",
-];
-export const PEERS_ACTIVE_ROUTES: readonly string[] = ["/peer"];
-export const GROUPS_ACTIVE_ROUTES: readonly string[] = ["/group"];
-export const NETWORKS_ACTIVE_ROUTES: readonly string[] = ["/network"];
+/** Service Users is a tab on the Users page, so Users stays active there. */
+export const USERS_ACTIVE_ROUTES: readonly string[] = ["/team/service-users"];
+
+/** Resources is a tab on the Networks page, so Networks stays active there. */
+export const NETWORKS_ACTIVE_ROUTES: readonly string[] = ["/resources"];
+
+/** A network's own page highlights no entry but keeps Network Routing open. */
+export const NETWORKS_OPEN_ROUTES: readonly string[] = ["/network"];
 
 /** True when `path` is `root` or a page below it. */
 export const isUnder = (path: string | null | undefined, root: string) =>

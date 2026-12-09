@@ -21,6 +21,7 @@ import TrafficEventsIcon from "@/assets/icons/TrafficEventsIcon";
 import UsageLogsIcon from "@/assets/icons/UsageLogsIcon";
 import { DistributorNavigation } from "@/cloud/distributor/DistributorNavigation";
 import { MSPNavigationItem } from "@/cloud/msp/MSPNavigationItem";
+import { HoverHighlightArea } from "@/components/HoverHighlightArea";
 import SidebarItem from "@/components/SidebarItem";
 import SidebarItemGroup from "@/components/SidebarItemGroup";
 import { NavigationVersionInfo } from "@/components/VersionInfo";
@@ -36,10 +37,8 @@ import { NavigationUsageInfo } from "@/modules/billing/NavigationUsageInfo";
 import {
   accountPageAccess,
   agentNetworkPageAccess,
-  GROUPS_ACTIVE_ROUTES,
   hasNetworkingAccess,
   type NavSectionId,
-  PEERS_ACTIVE_ROUTES,
   USERS_ACTIVE_ROUTES,
   visibleSections,
 } from "@/modules/navigation/sections";
@@ -126,7 +125,13 @@ export default function Navigation({
               : "100%",
           }}
         >
-          <div
+          <HoverHighlightArea
+            // Only the vertical position follows the item:
+            // the sidebar's width animates when the collapsed rail opens.
+            axis={"y"}
+            highlightClassName={
+              "left-3 right-3 rounded-lg bg-gray-200 dark:bg-nb-gray-900/50"
+            }
             className={cn(
               // Clipped even when expanded: a long nowrap label would otherwise
               // widen the `ScrollArea`'s content box.
@@ -156,7 +161,6 @@ export default function Navigation({
                 icon={<PeerIcon />}
                 label="Peers"
                 href={"/peers"}
-                activeRoutes={PEERS_ACTIVE_ROUTES}
                 // Restricted users get the add-your-device view there, so
                 // the link stays even in the limited (user role) sidebar.
                 visible={true}
@@ -165,8 +169,6 @@ export default function Navigation({
                 icon={<TeamIcon />}
                 label="Users"
                 href={"/team/users"}
-                // Service Users is a tab on the Users page, and a user's own
-                // page sits at /team/user; Users stays active on both.
                 activeRoutes={USERS_ACTIVE_ROUTES}
                 visible={permission.users.read}
               />
@@ -174,7 +176,6 @@ export default function Navigation({
                 icon={<GroupsIcon />}
                 label="Groups"
                 href={"/groups"}
-                activeRoutes={GROUPS_ACTIVE_ROUTES}
                 // The Groups page's own check. Both products' policies are
                 // written against groups, so Agent Network admins need it as
                 // much as network admins; the limited (user role) view keeps
@@ -260,7 +261,7 @@ export default function Navigation({
             )}
 
             {/* Pushes the account area to the bottom while there is room. */}
-            <div className={"flex-1"} />
+            <div className={"flex-1"} data-hover-break />
 
             {/* The account area: how the account is set up and what changed
                 in it. Both products share it. Documentation lives in the
@@ -293,7 +294,7 @@ export default function Navigation({
             )}
             <NavigationUsageInfo />
             <NavigationVersionInfo />
-          </div>
+          </HoverHighlightArea>
         </ScrollArea>
       </div>
     </div>
