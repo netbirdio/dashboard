@@ -193,14 +193,16 @@ export function usePrefetchApi(urls: readonly string[], enabled = true) {
     if (!enabled) return;
     for (const url of key.split(" ").filter(Boolean)) {
       if (cache.get(url)?.data !== undefined) continue;
-      // Written to the cache only once it succeeded: a pending or failed
-      // mutation would make SWR discard the page's own request for this key.
+      // Written to the cache only once it succeeded, and never while the page
+      // is fetching the key itself: a mutation makes SWR discard that request,
+      // which may be newer than this one.
       // On failure the page fetches and reports the error itself.
       apiRequest(fetch, "GET", url, undefined, {
         globalParams: globalApiParams,
       })
         .then((data) => {
-          if (cache.get(url)?.data !== undefined) return;
+          const entry = cache.get(url);
+          if (entry?.data !== undefined || entry?.isValidating) return;
           return mutate(url, data, { revalidate: false });
         })
         .catch(() => {});
