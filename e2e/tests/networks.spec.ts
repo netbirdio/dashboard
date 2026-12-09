@@ -189,6 +189,8 @@ test.describe.serial("Networks @network", () => {
   }) => {
     await navigateTo(page, "/networks");
     await page.getByTestId("networks-tab-resources").click();
+    // The Networks page stays mounted until the route commits, and shares the search test id.
+    await expect(page.getByTestId("networks-tab-resources")).toHaveAttribute("aria-selected", "true");
     await page.getByTestId("table-search-input").fill(resourceName);
 
     const row = page.locator("tr").filter({ hasText: resourceName });
