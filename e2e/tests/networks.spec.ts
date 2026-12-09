@@ -198,7 +198,7 @@ test.describe.serial("Networks @network", () => {
     await expect(row.getByTestId("resource-network")).toHaveText(networkName);
 
     await row.getByTestId("resource-network").click();
-    await expect(page.locator('[role="tab"]').filter({ hasText: "Resource" })).toBeVisible();
+    await expect(page.getByTestId("network-tab-routing-peers")).toBeVisible();
   });
 
   test("Should delete the network and clean up", async ({ dashboardAsOwner: page }) => {
