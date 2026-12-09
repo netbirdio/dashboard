@@ -193,11 +193,17 @@ export function usePrefetchApi(urls: readonly string[], enabled = true) {
     if (!enabled) return;
     for (const url of key.split(" ").filter(Boolean)) {
       if (cache.get(url)?.data !== undefined) continue;
-      const request = apiRequest(fetch, "GET", url, undefined, {
+      // Written to the cache only once it succeeded: a pending or failed
+      // mutation would make SWR discard the page's own request for this key.
+      // On failure the page fetches and reports the error itself.
+      apiRequest(fetch, "GET", url, undefined, {
         globalParams: globalApiParams,
-      });
-      // The page reports a failure itself once it mounts and reads this key.
-      mutate(url, request, { revalidate: false }).catch(() => {});
+      })
+        .then((data) => {
+          if (cache.get(url)?.data !== undefined) return;
+          return mutate(url, data, { revalidate: false });
+        })
+        .catch(() => {});
     }
     // Runs once per page visit: `fetch` and the params get a new identity on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -39,6 +39,8 @@ const NO_ROUTES: readonly string[] = [];
 type SidebarHover = {
   hoveredId: string | undefined;
   onHover: (id: string, item: HTMLElement) => void;
+  /** The item is gone, e.g. its section closed: drop the highlight if it is on it. */
+  onRemove: (id: string) => void;
 };
 
 const SidebarHoverContext = React.createContext<SidebarHover | null>(null);
@@ -104,8 +106,19 @@ export function SidebarHoverArea(
     [],
   );
 
+  const onRemove = React.useCallback(
+    (id: string) =>
+      setHighlight((previous) =>
+        previous.id === id ? { ...previous, id: undefined } : previous,
+      ),
+    [],
+  );
+
   const hoveredId = highlight.id;
-  const hover = useMemo(() => ({ hoveredId, onHover }), [hoveredId, onHover]);
+  const hover = useMemo(
+    () => ({ hoveredId, onHover, onRemove }),
+    [hoveredId, onHover, onRemove],
+  );
 
   return (
     <div
@@ -114,7 +127,13 @@ export function SidebarHoverArea(
       className={cn("relative isolate", props.className)}
       onMouseLeave={clear}
       onMouseOver={(e) => {
-        if ((e.target as Element).closest("[data-nav-hover-break]")) clear();
+        const target = e.target as Element;
+        // Gaps keep the highlight, but another control does not:
+        // a section heading can close the list the highlight sits in.
+        const control = target.closest("button, a");
+        const onOtherControl =
+          !!control && !control.hasAttribute("data-nav-hover-item");
+        if (onOtherControl || target.closest("[data-nav-hover-break]")) clear();
       }}
     >
       <SidebarHoverContext.Provider value={hover}>
@@ -157,6 +176,8 @@ export default function SidebarItem({
   const id = React.useId();
   const hover = React.useContext(SidebarHoverContext);
   const isHovered = hover?.hoveredId === id;
+  const onRemove = hover?.onRemove;
+  useEffect(() => () => onRemove?.(id), [id, onRemove]);
 
   // Hrefs of nested child items, so a collapsible parent without its
   // own href (e.g. "Network Routing") can still tell when one of its
@@ -260,6 +281,7 @@ export default function SidebarItem({
                   : "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300"),
             )}
             data-hovered={isHovered || undefined}
+            data-nav-hover-item={""}
             onMouseEnter={(e) => hover?.onHover(id, e.currentTarget)}
             onClick={handleClick}
             data-testid={"left-navigation-item"}
