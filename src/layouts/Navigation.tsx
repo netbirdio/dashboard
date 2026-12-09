@@ -21,7 +21,8 @@ import TrafficEventsIcon from "@/assets/icons/TrafficEventsIcon";
 import UsageLogsIcon from "@/assets/icons/UsageLogsIcon";
 import { DistributorNavigation } from "@/cloud/distributor/DistributorNavigation";
 import { MSPNavigationItem } from "@/cloud/msp/MSPNavigationItem";
-import SidebarItem, { SidebarHoverArea } from "@/components/SidebarItem";
+import { HoverHighlightArea } from "@/components/HoverHighlightArea";
+import SidebarItem from "@/components/SidebarItem";
 import SidebarItemGroup from "@/components/SidebarItemGroup";
 import { NavigationVersionInfo } from "@/components/VersionInfo";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
@@ -124,7 +125,13 @@ export default function Navigation({
               : "100%",
           }}
         >
-          <SidebarHoverArea
+          <HoverHighlightArea
+            // Only the vertical position follows the item:
+            // the sidebar's width animates when the collapsed rail opens.
+            axis={"y"}
+            highlightClassName={
+              "left-3 right-3 rounded-lg bg-gray-200 dark:bg-nb-gray-900/50"
+            }
             className={cn(
               // Clipped even when expanded: a long nowrap label would otherwise
               // widen the `ScrollArea`'s content box.
@@ -254,7 +261,7 @@ export default function Navigation({
             )}
 
             {/* Pushes the account area to the bottom while there is room. */}
-            <div className={"flex-1"} data-nav-hover-break />
+            <div className={"flex-1"} data-hover-break />
 
             {/* The account area: how the account is set up and what changed
                 in it. Both products share it. Documentation lives in the
@@ -287,7 +294,7 @@ export default function Navigation({
             )}
             <NavigationUsageInfo />
             <NavigationVersionInfo />
-          </SidebarHoverArea>
+          </HoverHighlightArea>
         </ScrollArea>
       </div>
     </div>

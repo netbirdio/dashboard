@@ -1,5 +1,6 @@
 "use client";
 
+import { useHoverHighlightItem } from "@components/HoverHighlightArea";
 import * as Collapsible from "@radix-ui/react-collapsible";
 import { cn } from "@utils/helpers";
 import { useGuardedRouter } from "@utils/navigation-guard";
@@ -36,128 +37,6 @@ export type SidebarItemProps = {
 
 const NO_ROUTES: readonly string[] = [];
 
-type SidebarHover = {
-  hoveredId: string | undefined;
-  onHover: (id: string, item: HTMLElement) => void;
-  /** The item is gone, e.g. its section closed: drop the highlight if it is on it. */
-  onRemove: (id: string) => void;
-};
-
-const SidebarHoverContext = React.createContext<SidebarHover | null>(null);
-
-type Highlight = {
-  id: string | undefined;
-  top: number;
-  height: number;
-  slide: boolean;
-  /** Which side of the `data-nav-hover-break` element the item is on. */
-  afterBreak: boolean;
-};
-
-/**
- * Wraps the sidebar's items and draws one hover highlight for all of them.
- * It slides from item to item and stays put while the pointer crosses
- * the gaps between them, instead of blinking off and on for each item.
- * It appears and disappears without a fade.
- * An element marked `data-nav-hover-break` splits the items into separate lists.
- */
-export function SidebarHoverArea(
-  props: Readonly<React.HTMLAttributes<HTMLDivElement>>,
-) {
-  const area = React.useRef<HTMLDivElement>(null);
-  const [highlight, setHighlight] = React.useState<Highlight>({
-    id: undefined,
-    top: 0,
-    height: 0,
-    slide: false,
-    afterBreak: false,
-  });
-
-  const onHover = React.useCallback((id: string, item: HTMLElement) => {
-    // Touch fires a hover on tap, where the highlight would stick.
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches)
-      return;
-    if (!area.current) return;
-    const top =
-      item.getBoundingClientRect().top -
-      area.current.getBoundingClientRect().top;
-    // Slides only between items: when the pointer enters the sidebar,
-    // the highlight appears at that item instead of travelling to it.
-    const gap = area.current.querySelector("[data-nav-hover-break]");
-    const afterBreak =
-      !!gap &&
-      !!(gap.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
-    setHighlight((previous) => ({
-      id,
-      top,
-      height: item.offsetHeight,
-      // The lists on either side of the break are separate:
-      // the highlight never travels from one to the other.
-      slide: previous.id !== undefined && previous.afterBreak === afterBreak,
-      afterBreak,
-    }));
-  }, []);
-
-  const clear = React.useCallback(
-    () =>
-      setHighlight((previous) =>
-        previous.id === undefined ? previous : { ...previous, id: undefined },
-      ),
-    [],
-  );
-
-  const onRemove = React.useCallback(
-    (id: string) =>
-      setHighlight((previous) =>
-        previous.id === id ? { ...previous, id: undefined } : previous,
-      ),
-    [],
-  );
-
-  const hoveredId = highlight.id;
-  const hover = useMemo(
-    () => ({ hoveredId, onHover, onRemove }),
-    [hoveredId, onHover, onRemove],
-  );
-
-  return (
-    <div
-      {...props}
-      ref={area}
-      className={cn("relative isolate", props.className)}
-      onMouseLeave={clear}
-      onMouseOver={(e) => {
-        const target = e.target as Element;
-        // Gaps keep the highlight, but another control does not:
-        // a section heading can close the list the highlight sits in.
-        const control = target.closest("button, a");
-        const onOtherControl =
-          !!control && !control.hasAttribute("data-nav-hover-item");
-        if (onOtherControl || target.closest("[data-nav-hover-break]")) clear();
-      }}
-    >
-      <SidebarHoverContext.Provider value={hover}>
-        {props.children}
-      </SidebarHoverContext.Provider>
-      {/* After the items, because the first group drops its divider with `first:`;
-          the negative z-index keeps it behind their labels. */}
-      <span
-        className={cn(
-          "absolute left-3 right-3 top-0 -z-10 rounded-lg pointer-events-none",
-          "bg-gray-200 dark:bg-nb-gray-900/50",
-          highlight.slide &&
-            "transition-transform duration-100 ease-out-quint motion-reduce:transition-none",
-          hoveredId === undefined ? "opacity-0" : "opacity-100",
-        )}
-        style={{
-          height: highlight.height,
-          transform: `translateY(${highlight.top}px)`,
-        }}
-      />
-    </div>
-  );
-}
-
 export default function SidebarItem({
   icon,
   children,
@@ -173,11 +52,8 @@ export default function SidebarItem({
   visible,
 }: Readonly<SidebarItemProps>) {
   const path = usePathname();
-  const id = React.useId();
-  const hover = React.useContext(SidebarHoverContext);
-  const isHovered = hover?.hoveredId === id;
-  const onRemove = hover?.onRemove;
-  useEffect(() => () => onRemove?.(id), [id, onRemove]);
+  const hover = useHoverHighlightItem();
+  const isHovered = hover.isHovered;
 
   // Hrefs of nested child items, so a collapsible parent without its
   // own href (e.g. "Network Routing") can still tell when one of its
@@ -276,13 +152,12 @@ export default function SidebarItem({
               // Inside a hover area the shared highlight is the background,
               // and the text follows it rather than the pointer.
               !isActive &&
-                (hover
+                (hover.inArea
                   ? "data-[hovered]:text-gray-800 dark:data-[hovered]:text-nb-gray-300"
                   : "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300"),
             )}
             data-hovered={isHovered || undefined}
-            data-nav-hover-item={""}
-            onMouseEnter={(e) => hover?.onHover(id, e.currentTarget)}
+            {...hover.itemProps}
             onClick={handleClick}
             data-testid={"left-navigation-item"}
           >
@@ -313,7 +188,7 @@ export default function SidebarItem({
                       ? "[&>svg:not(.lucide)]:fill-gray-900 dark:[&>svg:not(.lucide)]:fill-white"
                       : cn(
                           "dark:[&>svg:not(.lucide)]:fill-nb-gray-350/90",
-                          hover
+                          hover.inArea
                             ? "group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300"
                             : "group-hover/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-hover/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300",
                         ),
