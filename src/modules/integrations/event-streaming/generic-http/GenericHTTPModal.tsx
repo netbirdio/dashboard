@@ -27,12 +27,17 @@ import {
 import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import integrationImage from "@/assets/integrations/generic-http.png";
-import { useDialog } from "@/contexts/DialogProvider";
-import { EventStream } from "@/interfaces/EventStream";
-import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 import { useWebhookConfig } from "@/cloud/webhooks/useWebhookConfig";
 import { WebhookGeneralTabContent } from "@/cloud/webhooks/WebhookGeneralTabContent";
 import { WebhookHeadersTabContent } from "@/cloud/webhooks/WebhookHeadersTabContent";
+import { useDialog } from "@/contexts/DialogProvider";
+import { EventStream, EventType } from "@/interfaces/EventStream";
+import {
+  fromApiEventTypes,
+  toApiEventTypes,
+} from "@/modules/integrations/event-streaming/eventTypes";
+import { StreamFields } from "@/modules/integrations/event-streaming/EventTypesSelector";
+import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 
 type Props = {
   open: boolean;
@@ -104,6 +109,10 @@ export function GenericHTTPModalContent({
   });
 
   const [tab, setTab] = useState("general");
+  const [name, setName] = useState(stream?.name ?? "Generic HTTP");
+  const [eventTypes, setEventTypes] = useState<EventType[]>(
+    fromApiEventTypes(stream?.event_types),
+  );
   const modalWidth = useMemo(
     () => (tab === "general" ? "max-w-xl" : "max-w-2xl"),
     [tab],
@@ -137,6 +146,8 @@ export function GenericHTTPModalContent({
     const payload = {
       platform: "generic_http",
       enabled: true,
+      event_types: toApiEventTypes(eventTypes),
+      name: name.trim() || "Generic HTTP",
       config: {
         url: config.url,
         headers: formatHeadersForApi(),
@@ -159,8 +170,10 @@ export function GenericHTTPModalContent({
     if (!stream) return;
     const headers = formatHeadersForApi();
 
+    // enabled is left out, so editing keeps the sink on or off
     const payload = {
-      enabled: stream?.enabled || true,
+      event_types: toApiEventTypes(eventTypes),
+      name: name.trim() || "Generic HTTP",
       config: {
         url: config.url,
         headers,
@@ -284,7 +297,14 @@ export function GenericHTTPModalContent({
           value={config}
           urlHelpText="Full HTTP(S) URL where events will be sent later via a POST request."
           mask={!!stream}
-        />
+        >
+          <StreamFields
+            name={name}
+            onNameChange={setName}
+            eventTypes={eventTypes}
+            onEventTypesChange={setEventTypes}
+          />
+        </WebhookGeneralTabContent>
         <WebhookHeadersTabContent value={config} />
 
         <TabsContent value={"template"} className={"px-8"}>
