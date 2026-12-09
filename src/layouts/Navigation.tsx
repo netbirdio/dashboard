@@ -254,7 +254,7 @@ export default function Navigation({
             )}
 
             {/* Pushes the account area to the bottom while there is room. */}
-            <div className={"flex-1"} />
+            <div className={"flex-1"} data-nav-hover-break />
 
             {/* The account area: how the account is set up and what changed
                 in it. Both products share it. Documentation lives in the

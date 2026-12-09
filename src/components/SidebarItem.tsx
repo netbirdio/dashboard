@@ -48,6 +48,8 @@ type Highlight = {
   top: number;
   height: number;
   slide: boolean;
+  /** Which side of the `data-nav-hover-break` element the item is on. */
+  afterBreak: boolean;
 };
 
 /**
@@ -55,6 +57,7 @@ type Highlight = {
  * It slides from item to item and stays put while the pointer crosses
  * the gaps between them, instead of blinking off and on for each item.
  * It appears and disappears without a fade.
+ * An element marked `data-nav-hover-break` splits the items into separate lists.
  */
 export function SidebarHoverArea(
   props: Readonly<React.HTMLAttributes<HTMLDivElement>>,
@@ -65,6 +68,7 @@ export function SidebarHoverArea(
     top: 0,
     height: 0,
     slide: false,
+    afterBreak: false,
   });
 
   const onHover = React.useCallback((id: string, item: HTMLElement) => {
@@ -77,13 +81,28 @@ export function SidebarHoverArea(
       area.current.getBoundingClientRect().top;
     // Slides only between items: when the pointer enters the sidebar,
     // the highlight appears at that item instead of travelling to it.
+    const gap = area.current.querySelector("[data-nav-hover-break]");
+    const afterBreak =
+      !!gap &&
+      !!(gap.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
     setHighlight((previous) => ({
       id,
       top,
       height: item.offsetHeight,
-      slide: previous.id !== undefined,
+      // The lists on either side of the break are separate:
+      // the highlight never travels from one to the other.
+      slide: previous.id !== undefined && previous.afterBreak === afterBreak,
+      afterBreak,
     }));
   }, []);
+
+  const clear = React.useCallback(
+    () =>
+      setHighlight((previous) =>
+        previous.id === undefined ? previous : { ...previous, id: undefined },
+      ),
+    [],
+  );
 
   const hoveredId = highlight.id;
   const hover = useMemo(() => ({ hoveredId, onHover }), [hoveredId, onHover]);
@@ -93,9 +112,10 @@ export function SidebarHoverArea(
       {...props}
       ref={area}
       className={cn("relative isolate", props.className)}
-      onMouseLeave={() =>
-        setHighlight((previous) => ({ ...previous, id: undefined }))
-      }
+      onMouseLeave={clear}
+      onMouseOver={(e) => {
+        if ((e.target as Element).closest("[data-nav-hover-break]")) clear();
+      }}
     >
       <SidebarHoverContext.Provider value={hover}>
         {props.children}
