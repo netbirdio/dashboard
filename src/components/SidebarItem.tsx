@@ -36,6 +36,89 @@ export type SidebarItemProps = {
 
 const NO_ROUTES: readonly string[] = [];
 
+type SidebarHover = {
+  hoveredId: string | undefined;
+  onHover: (id: string, item: HTMLElement) => void;
+};
+
+const SidebarHoverContext = React.createContext<SidebarHover | null>(null);
+
+type Highlight = {
+  id: string | undefined;
+  top: number;
+  height: number;
+  slide: boolean;
+};
+
+/**
+ * Wraps the sidebar's items and draws one hover highlight for all of them.
+ * It slides from item to item and stays put while the pointer crosses
+ * the gaps between them, instead of blinking off and on for each item.
+ * It appears and disappears without a fade.
+ */
+export function SidebarHoverArea(
+  props: Readonly<React.HTMLAttributes<HTMLDivElement>>,
+) {
+  const area = React.useRef<HTMLDivElement>(null);
+  const [highlight, setHighlight] = React.useState<Highlight>({
+    id: undefined,
+    top: 0,
+    height: 0,
+    slide: false,
+  });
+
+  const onHover = React.useCallback((id: string, item: HTMLElement) => {
+    // Touch fires a hover on tap, where the highlight would stick.
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+      return;
+    if (!area.current) return;
+    const top =
+      item.getBoundingClientRect().top -
+      area.current.getBoundingClientRect().top;
+    // Slides only between items: when the pointer enters the sidebar,
+    // the highlight appears at that item instead of travelling to it.
+    setHighlight((previous) => ({
+      id,
+      top,
+      height: item.offsetHeight,
+      slide: previous.id !== undefined,
+    }));
+  }, []);
+
+  const hoveredId = highlight.id;
+  const hover = useMemo(() => ({ hoveredId, onHover }), [hoveredId, onHover]);
+
+  return (
+    <div
+      {...props}
+      ref={area}
+      className={cn("relative isolate", props.className)}
+      onMouseLeave={() =>
+        setHighlight((previous) => ({ ...previous, id: undefined }))
+      }
+    >
+      <SidebarHoverContext.Provider value={hover}>
+        {props.children}
+      </SidebarHoverContext.Provider>
+      {/* After the items, because the first group drops its divider with `first:`;
+          the negative z-index keeps it behind their labels. */}
+      <span
+        className={cn(
+          "absolute left-3 right-3 top-0 -z-10 rounded-lg pointer-events-none",
+          "bg-gray-200 dark:bg-nb-gray-900/50",
+          highlight.slide &&
+            "transition-transform duration-150 ease-out-quint motion-reduce:transition-none",
+          hoveredId === undefined ? "opacity-0" : "opacity-100",
+        )}
+        style={{
+          height: highlight.height,
+          transform: `translateY(${highlight.top}px)`,
+        }}
+      />
+    </div>
+  );
+}
+
 export default function SidebarItem({
   icon,
   children,
@@ -51,6 +134,9 @@ export default function SidebarItem({
   visible,
 }: Readonly<SidebarItemProps>) {
   const path = usePathname();
+  const id = React.useId();
+  const hover = React.useContext(SidebarHoverContext);
+  const isHovered = hover?.hoveredId === id;
 
   // Hrefs of nested child items, so a collapsible parent without its
   // own href (e.g. "Network Routing") can still tell when one of its
@@ -140,13 +226,21 @@ export default function SidebarItem({
         <li className={"px-3 cursor-pointer list-none"}>
           <button
             className={classNames(
-              "group/nav-item rounded-lg text-xsm w-full relative font-normal transition-colors duration-100",
+              "group/nav-item rounded-lg text-xsm w-full relative font-normal",
               className,
               isChild ? "pl-6.5 pr-2 py-1.5 mt-px" : "py-1.5 pl-2.5 pr-3",
               isActive
                 ? "text-gray-900 bg-gray-200 dark:text-white dark:bg-nb-gray-900"
-                : "text-gray-600 hover:bg-gray-200 hover:text-gray-800 dark:text-nb-gray-350/90 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300",
+                : "text-gray-600 dark:text-nb-gray-350/90",
+              // Inside a hover area the shared highlight is the background,
+              // and the text follows it rather than the pointer.
+              !isActive &&
+                (hover
+                  ? "data-[hovered]:text-gray-800 dark:data-[hovered]:text-nb-gray-300"
+                  : "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300"),
             )}
+            data-hovered={isHovered || undefined}
+            onMouseEnter={(e) => hover?.onHover(id, e.currentTarget)}
             onClick={handleClick}
             data-testid={"left-navigation-item"}
           >
@@ -172,10 +266,15 @@ export default function SidebarItem({
                 // Fills skip Lucide icons, which are outlines in the text colour.
                 <span
                   className={cn(
-                    "flex w-[16px] shrink-0 justify-center [&>svg]:transition-colors [&>svg]:duration-100",
+                    "flex w-[16px] shrink-0 justify-center",
                     isActive
                       ? "[&>svg:not(.lucide)]:fill-gray-900 dark:[&>svg:not(.lucide)]:fill-white"
-                      : "dark:[&>svg:not(.lucide)]:fill-nb-gray-350/90 group-hover/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-hover/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300",
+                      : cn(
+                          "dark:[&>svg:not(.lucide)]:fill-nb-gray-350/90",
+                          hover
+                            ? "group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300"
+                            : "group-hover/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-hover/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300",
+                        ),
                   )}
                 >
                   {withDefaultIconSize(icon)}

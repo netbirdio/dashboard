@@ -21,7 +21,7 @@ import TrafficEventsIcon from "@/assets/icons/TrafficEventsIcon";
 import UsageLogsIcon from "@/assets/icons/UsageLogsIcon";
 import { DistributorNavigation } from "@/cloud/distributor/DistributorNavigation";
 import { MSPNavigationItem } from "@/cloud/msp/MSPNavigationItem";
-import SidebarItem from "@/components/SidebarItem";
+import SidebarItem, { SidebarHoverArea } from "@/components/SidebarItem";
 import SidebarItemGroup from "@/components/SidebarItemGroup";
 import { NavigationVersionInfo } from "@/components/VersionInfo";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
@@ -124,7 +124,7 @@ export default function Navigation({
               : "100%",
           }}
         >
-          <div
+          <SidebarHoverArea
             className={cn(
               // Clipped even when expanded: a long nowrap label would otherwise
               // widen the `ScrollArea`'s content box.
@@ -287,7 +287,7 @@ export default function Navigation({
             )}
             <NavigationUsageInfo />
             <NavigationVersionInfo />
-          </div>
+          </SidebarHoverArea>
         </ScrollArea>
       </div>
     </div>
