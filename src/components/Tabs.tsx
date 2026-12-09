@@ -242,7 +242,7 @@ const TabsTrigger = React.forwardRef<
             className={
               "absolute h-[1px] left-0 right-0 bottom-[0px] bg-netbird"
             }
-            transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.2 }}
           />
         )}
 

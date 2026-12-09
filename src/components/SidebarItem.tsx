@@ -107,7 +107,7 @@ export function SidebarHoverArea(
           "absolute left-3 right-3 top-0 -z-10 rounded-lg pointer-events-none",
           "bg-gray-200 dark:bg-nb-gray-900/50",
           highlight.slide &&
-            "transition-transform duration-150 ease-out-quint motion-reduce:transition-none",
+            "transition-transform duration-100 ease-out-quint motion-reduce:transition-none",
           hoveredId === undefined ? "opacity-0" : "opacity-100",
         )}
         style={{
