@@ -2,7 +2,7 @@ import InlineLink from "@components/InlineLink";
 import { cn } from "@utils/helpers";
 import { cva, VariantProps } from "class-variance-authority";
 import { ArrowRightIcon, XIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
 
 const variants = cva(
@@ -11,23 +11,26 @@ const variants = cva(
     variants: {
       variant: {
         default:
-          "bg-nb-gray-900/50 border-nb-gray-800/30 border-b text-nb-gray-200",
+          "bg-neutral-100 border-neutral-200 text-neutral-700 dark:bg-nb-gray-900/50 dark:border-nb-gray-800/30 dark:text-nb-gray-200",
         important:
-          "from-netbird to-netbird-400 bg-gradient-to-b text-black font-normal",
+          "bg-gradient-to-b from-netbird to-netbird-400 border-netbird-400 text-black font-normal",
       },
       tagBadge: {
-        default: "bg-nb-gray-200/10 text-nb-gray-100 font-medium",
-        important: "bg-nb-gray-900 text-nb-gray-200 font-medium",
+        default:
+          "bg-neutral-200 text-neutral-700 dark:bg-nb-gray-200/10 dark:text-nb-gray-100 font-medium",
+        important:
+          "bg-zinc-800 text-gray-200 dark:bg-nb-gray-900 dark:text-nb-gray-200 font-medium",
       },
       closeButton: {
         default:
-          "bg-nb-gray-900 rounded-md p-1 text-nb-gray-300 hover:bg-nb-gray-800",
+          "bg-neutral-200 text-neutral-600 hover:bg-neutral-300 dark:bg-nb-gray-900 dark:text-nb-gray-300 dark:hover:bg-nb-gray-800 rounded-md p-1",
         important:
-          "bg-netbird rounded-md p-1 text-nb-gray-900 hover:bg-nb-gray-900 hover:text-nb-gray-200",
+          "rounded-md p-1 bg-netbird text-black hover:bg-zinc-800 hover:text-gray-200 dark:text-nb-gray-900 dark:hover:bg-nb-gray-900 dark:hover:text-nb-gray-200",
       },
       inlineLink: {
         default: "text-nb-blue-400 hover:underline",
-        important: "!text-black underline hover:opacity-80",
+        important:
+          "!text-black underline hover:opacity-80",
       },
     },
   },
@@ -41,14 +44,16 @@ export const AnnouncementBanner = () => {
   const announcement = announcements?.find((a) => a.isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Measured before paint, so the header never shows a frame sized for the
+  // previous banner. offsetHeight rather than getBoundingClientRect: the
+  // latter includes transforms, and the mobile navigation scales the page.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !announcement) {
       setBannerHeight(0);
       return;
     }
-    const measure = () =>
-      setBannerHeight(Math.ceil(el.getBoundingClientRect().height));
+    const measure = () => setBannerHeight(el.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -59,11 +64,14 @@ export const AnnouncementBanner = () => {
     <div
       ref={ref}
       className={cn(
-        "flex items-center justify-center text-left text-sm py-2 pl-4 pr-12 md:px-8 font-light",
+        // The border is on every variant, so switching banners (MSP, remote,
+        // deployment, billing) never changes the height by a pixel.
+        "relative flex items-center justify-center text-left text-sm border-b py-2 pl-4 pr-12 md:px-8 font-light",
         variants({ variant: announcement.variant }),
       )}
     >
-      <div className={"flex items-center gap-2 leading-tight"}>
+      {/* min-h-5 matches the tag badge, so a banner without a tag is as tall as one with it. */}
+      <div className={"flex items-center gap-2 leading-tight min-h-5"}>
         {announcement.tag && (
           <div
             className={cn(

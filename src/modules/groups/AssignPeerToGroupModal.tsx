@@ -214,6 +214,7 @@ export const AssignGroupToPeerModalContent = ({
 
   return (
     <ModalContent
+      flow={useSave ? "group" : undefined}
       maxWidthClass={"max-w-4xl"}
       className={cn(peers && peers.length > 0 ? "pb-0" : "pb-8")}
       showClose={showClose}
@@ -238,7 +239,7 @@ export const AssignGroupToPeerModalContent = ({
                   {groupName !== "All" && (
                     <button
                       className={
-                        "flex items-center gap-2 dark:text-neutral-300 text-neutral-500 hover:text-neutral-100 transition-all hover:bg-nb-gray-800/60 py-2 px-3 rounded-md cursor-pointer"
+                        "flex items-center gap-2 text-nb-gray-300 dark:text-neutral-300 hover:text-nb-gray-100 dark:hover:text-neutral-100 transition-all hover:bg-nb-gray-800/60 py-2 px-3 rounded-md cursor-pointer"
                       }
                       onClick={() => setGroupNameModal(true)}
                     >
@@ -340,6 +341,7 @@ export const AssignGroupToPeerModalContent = ({
 export const PeersTableColumns: ColumnDef<Peer>[] = [
   {
     id: "select",
+    meta: { fit: true },
     header: ({ table, column }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
@@ -370,7 +372,10 @@ export const PeersTableColumns: ColumnDef<Peer>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
-    cell: ({ row }) => <PeerNameCell peer={row.original} linkToPeer={false} />,
+    meta: { minWidth: 280 },
+    cell: ({ row }) => (
+      <PeerNameCell peer={row.original} linkToPeer={false} fluid={true} />
+    ),
   },
   {
     id: "approval_required",
@@ -400,7 +405,8 @@ export const PeersTableColumns: ColumnDef<Peer>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Address</DataTableHeader>;
     },
-    cell: ({ row }) => <PeerAddressCell peer={row.original} />,
+    meta: { minWidth: 300 },
+    cell: ({ row }) => <PeerAddressCell peer={row.original} fluid={true} />,
   },
   {
     accessorKey: "group_name_strings",

@@ -115,7 +115,7 @@ const PeersTableColumns: ColumnDef<Peer>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
-    meta: { minWidth: 280 },
+    meta: { minWidth: 280, className: "group/name-cell" },
     cell: ({ row }) => <PeerNameCell peer={row.original} fluid={true} />,
   },
   {
@@ -548,7 +548,6 @@ export default function PeersTable({
 
             <ButtonGroup disabled={isLoading}>
               <ButtonGroup.Button
-                className={"h-[42px]"}
                 variant={kind === "users" ? "tertiary" : "secondary"}
                 onClick={() => {
                   // Reset to the first page: the new subset may have fewer
@@ -563,7 +562,7 @@ export default function PeersTable({
               <ButtonGroup.Button
                 // Drop the left border so it doesn't stack with the first
                 // button's right border into a doubled divider.
-                className={"h-[42px] !border-l-0"}
+                className={"!border-l-0"}
                 variant={kind === "servers" ? "tertiary" : "secondary"}
                 onClick={() => {
                   table.setPageIndex(0);

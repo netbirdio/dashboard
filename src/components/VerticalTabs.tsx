@@ -6,6 +6,7 @@ import { cn } from "@utils/helpers";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 import { useAnnouncement } from "@/contexts/AnnouncementProvider";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
 import { headerHeight } from "@/layouts/Header";
 
 type Props = {
@@ -50,44 +51,9 @@ function VerticalTabs({ value, onChange, children }: Props) {
 function List({ children }: { children: React.ReactNode }) {
   const { bannerHeight } = useAnnouncement();
   const viewport = React.useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = React.useState({
-    start: false,
-    end: false,
-  });
-
   // A fade at whichever end still has tabs behind it, on top of the scrollbar
   // rather than instead of it.
-  React.useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-
-    const measure = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const start = el.scrollLeft > 1;
-      const end = el.scrollLeft < max - 1;
-      setOverflows((prev) =>
-        prev.start === start && prev.end === end ? prev : { start, end },
-      );
-    };
-
-    // ResizeObserver fires once on observe, which covers the initial state
-    // without calling setState straight from the effect body.
-    const resize = new ResizeObserver(measure);
-    resize.observe(el);
-
-    // A permission-gated trigger appearing later changes scrollWidth without
-    // resizing the element, which a ResizeObserver alone would miss.
-    const mutation = new MutationObserver(measure);
-    mutation.observe(el, { childList: true, subtree: true });
-
-    el.addEventListener("scroll", measure, { passive: true });
-
-    return () => {
-      resize.disconnect();
-      mutation.disconnect();
-      el.removeEventListener("scroll", measure);
-    };
-  }, []);
+  const overflows = useScrollEdges(viewport);
 
   const fade =
     "absolute top-0 bottom-2.5 w-16 pointer-events-none transition-opacity lg:hidden";
@@ -95,7 +61,8 @@ function List({ children }: { children: React.ReactNode }) {
   return (
     <Tabs.List
       className={cn(
-        "shrink-0 bg-nb-gray border-b-0 border-nb-gray-930",
+        "shrink-0 bg-nb-gray",
+        "border-b lg:border-b-0 lg:border-r border-nb-gray-800 dark:border-nb-gray-930",
         // PageContainer is the scroll container, so without this the tab list
         // scrolls away with the tab content. Pinned to the top of it instead,
         // and given its own overflow so a list taller than the viewport can
@@ -133,7 +100,7 @@ function List({ children }: { children: React.ReactNode }) {
           <div
             className={cn(
               "flex flex-nowrap gap-[1px] whitespace-nowrap items-start",
-              "px-4 pt-4 pb-3 lg:p-4 lg:flex-col lg:gap-1",
+              "px-4 pt-3 pb-3 lg:px-3 lg:pt-2.5 lg:pb-4 lg:flex-col lg:gap-0.75",
             )}
           >
             {children}
@@ -181,13 +148,13 @@ function Trigger({
       disabled={disabled}
       data-testid={dataTestId}
       className={cn(
-        "py-2 text-base rounded-md w-full transition-all data-[disabled]:opacity-10",
-        "lg:pl-6 lg:pr-8 pl-4 pr-4 text-center lg:text-left",
+        "py-1.25 text-smd rounded-md w-full transition-all data-[disabled]:opacity-10",
+        "lg:pl-3.5 lg:pr-6.5 px-3 text-center lg:text-left",
         value == currentValue
           ? "bg-nb-gray-920"
           : disabled
           ? ""
-          : "text-nb-gray-500 hover:bg-nb-gray-900/50",
+          : "text-nb-gray-500/85 dark:text-nb-gray-400/90 hover:bg-nb-gray-900/50",
       )}
       value={value}
       onClick={() => {
