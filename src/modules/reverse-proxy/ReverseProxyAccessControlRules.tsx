@@ -240,15 +240,16 @@ export const ReverseProxyAccessControlRules = ({
     }
   }, [supportsCrowdSec]);
 
-  useEffect(() => {
-    if (!supportsAppSec) {
-      setAppsecMode(AppSecMode.OFF);
-    }
-  }, [supportsAppSec]);
+  // Only a domain that is known not to support AppSec switches it off. While the domains are
+  // still loading the capability is undefined, and the saved mode has to survive that.
+  const effectiveAppsecMode =
+    supportsAppSec === false ? AppSecMode.OFF : appsecMode;
 
   useEffect(() => {
-    onChangeRef.current(rulesToRestrictions(rules, crowdsecMode, appsecMode));
-  }, [rules, crowdsecMode, appsecMode]);
+    onChangeRef.current(
+      rulesToRestrictions(rules, crowdsecMode, effectiveAppsecMode),
+    );
+  }, [rules, crowdsecMode, effectiveAppsecMode]);
 
   useEffect(() => {
     onValidationChangeRef.current?.(hasErrors);

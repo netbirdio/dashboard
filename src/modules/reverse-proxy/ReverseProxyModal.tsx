@@ -545,7 +545,12 @@ export default function ReverseProxyModal({
         pass_host_header: isL4Mode ? undefined : passHostHeader,
         rewrite_redirects: isL4Mode ? undefined : rewriteRedirects,
         auth: isL4Mode ? undefined : auth,
-        access_restrictions: accessRestrictions,
+        // AppSec inspects HTTP requests only. The rules tab can be unmounted while the service
+        // mode changes, so a mode chosen for HTTP is dropped here for L4.
+        access_restrictions:
+          isL4Mode && accessRestrictions
+            ? { ...accessRestrictions, appsec_mode: undefined }
+            : accessRestrictions,
         private: isPrivate ? true : undefined,
         access_groups: isPrivate
           ? savedAccessGroups.map((g) => g.id as string)
