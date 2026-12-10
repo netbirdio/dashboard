@@ -1,5 +1,5 @@
-import Breadcrumbs from "@components/Breadcrumbs";
 import Button from "@components/Button";
+import { Callout } from "@components/Callout";
 import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import HelpText from "@components/HelpText";
 import InlineLink from "@components/InlineLink";
@@ -11,7 +11,8 @@ import {
   SelectDropdown,
   SelectOption,
 } from "@components/select/SelectDropdown";
-import { Callout } from "@components/Callout";
+import { SkeletonSettings } from "@components/skeletons/SkeletonSettings";
+import { SmallBadge } from "@components/ui/SmallBadge";
 import { useHasChanges } from "@hooks/useHasChanges";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useApiCall } from "@utils/api";
@@ -20,21 +21,19 @@ import {
   AlertTriangle,
   ClockFadingIcon,
   ExternalLinkIcon,
-  MonitorSmartphoneIcon,
   RefreshCcw,
+  ShieldCheck,
+  TagIcon,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import AgentNetworkIcon from "@/assets/icons/AgentNetworkIcon";
-import SettingsIcon from "@/assets/icons/SettingsIcon";
-import { usePermissions } from "@/contexts/PermissionsProvider";
-import { Account } from "@/interfaces/Account";
-import { SmallBadge } from "@components/ui/SmallBadge";
 import ReverseProxyIcon from "@/assets/icons/ReverseProxyIcon";
+import { useGroups } from "@/contexts/GroupsProvider";
+import { usePermissions } from "@/contexts/PermissionsProvider";
+import { Account, PostQuantumMode } from "@/interfaces/Account";
 import { useAgentNetworkMode } from "@/modules/agent-network/useAgentNetworkMode";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
-import { useGroups } from "@/contexts/GroupsProvider";
-import { SkeletonSettings } from "@components/skeletons/SkeletonSettings";
 
 type Props = {
   account: Account;
@@ -52,6 +51,21 @@ const latestOrCustomVersion = [
   {
     label: "Custom Version",
     value: "custom",
+  },
+] as SelectOption[];
+
+const postQuantumModes = [
+  {
+    label: "Off",
+    value: "off",
+  },
+  {
+    label: "Permissive",
+    value: "permissive",
+  },
+  {
+    label: "Strict",
+    value: "strict",
   },
 ] as SelectOption[];
 
@@ -80,6 +94,10 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     account.settings?.agent_network_only ?? false,
   );
 
+  const [hostnameCollisionRejected, setHostnameCollisionRejected] = useState(
+    account.settings?.peer_hostname_collision_rejected ?? false,
+  );
+
   const autoUpdateSetting = account.settings?.auto_update_version;
   const isAutoUpdateEnabled =
     !!autoUpdateSetting && autoUpdateSetting !== "disabled";
@@ -94,6 +112,10 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
 
   const [autoUpdateAlways, setAutoUpdateAlways] = useState(
     account.settings?.auto_update_always ?? false,
+  );
+
+  const [postQuantumMode, setPostQuantumMode] = useState<PostQuantumMode>(
+    account.settings?.pq_mlkem_mode ?? "off",
   );
 
   const [peerExposeEnabled, setPeerExposeEnabled] = useState<boolean>(
@@ -112,6 +134,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     autoUpdateMethod,
     autoUpdateCustomVersion,
     autoUpdateAlways,
+    postQuantumMode,
     peerExposeEnabled,
     peerExposeGroupNames,
   ]);
@@ -169,8 +192,12 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             ...account.settings,
             auto_update_version: autoUpdateCustomVersion || autoUpdateMethod,
             auto_update_always: autoUpdateAlways,
+            pq_mlkem_mode: postQuantumMode,
             peer_expose_enabled: peerExposeEnabled,
             peer_expose_groups: peerExposeGroupIds,
+            lazy_connection_enabled: lazyConnection,
+            agent_network_only: agentNetworkOnly,
+            peer_hostname_collision_rejected: hostnameCollisionRejected,
           },
         })
         .then(() => {
@@ -179,6 +206,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             autoUpdateMethod,
             autoUpdateCustomVersion,
             autoUpdateAlways,
+            postQuantumMode,
             peerExposeEnabled,
             peerExposeGroupNames,
           ]);
@@ -209,6 +237,28 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     });
   };
 
+  const toggleHostnameCollisionRejected = async (toggle: boolean) => {
+    notify({
+      title: "Unique Peer Hostnames",
+      description: `Unique peer hostnames successfully ${
+        toggle ? "enabled" : "disabled"
+      }.`,
+      promise: saveRequest
+        .put({
+          id: account.id,
+          settings: {
+            ...account.settings,
+            peer_hostname_collision_rejected: toggle,
+          },
+        })
+        .then(() => {
+          setHostnameCollisionRejected(toggle);
+          mutate("/accounts");
+        }),
+      loadingMessage: "Updating unique peer hostnames setting...",
+    });
+  };
+
   const toggleAgentNetworkOnly = async (toggle: boolean) => {
     notify({
       title: "Agent Network Focused View",
@@ -234,20 +284,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
   return (
     <Tabs.Content value={"clients"}>
       <div className={"p-default py-6 max-w-2xl"}>
-        <Breadcrumbs>
-          <Breadcrumbs.Item
-            href={"/settings"}
-            label={"Settings"}
-            icon={<SettingsIcon size={13} />}
-          />
-          <Breadcrumbs.Item
-            href={"/settings?tab=clients"}
-            label={"Clients"}
-            icon={<MonitorSmartphoneIcon size={14} />}
-            active
-          />
-        </Breadcrumbs>
-        <div className={"flex items-start justify-between"}>
+        <div className={"flex items-start justify-between -mt-1"}>
           <h1>Clients</h1>
           <Button
             variant={"primary"}
@@ -275,7 +312,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
               Configure how NetBird clients receive update notifications. When
               enabled, users will be prompted to install the selected version.
               This requires at least NetBird{" "}
-              <span className={"text-white font-medium"}>v0.61.0</span>.{" "}
+              <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.61.0</span>.{" "}
               <InlineLink
                 href={"https://docs.netbird.io/manage/peers/auto-update"}
                 target={"_blank"}
@@ -340,16 +377,71 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             )}
           </div>
 
+          <div className={"flex flex-col relative"}>
+            <Label>
+              <ShieldCheck size={15} />
+              Post-Quantum Key Exchange
+              <SmallBadge
+                text={"Beta"}
+                variant={"sky"}
+                className={"text-[9px] leading-none py-[3px] px-[5px]"}
+                textClassName={"top-0"}
+              />
+            </Label>
+            <HelpText>
+              Set the minimum ML-KEM mode for peer connections. Clients run the
+              stricter of this and their local setting. Permissive uses ML-KEM
+              where both peers support it; Strict requires it for every
+              connection, so peers without ML-KEM can&apos;t connect. Requires
+              NetBird{" "}
+              <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.85.0</span> or later.{" "}
+              <InlineLink
+                href={
+                  "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                }
+                target={"_blank"}
+              >
+                Learn more
+                <ExternalLinkIcon size={12} />
+              </InlineLink>
+            </HelpText>
+            <div className={"grid grid-cols-2"}>
+              <SelectDropdown
+                value={postQuantumMode}
+                onChange={(v) => setPostQuantumMode(v as PostQuantumMode)}
+                options={postQuantumModes}
+                disabled={!permission.settings.update}
+                data-testid="pq-mlkem-mode"
+              />
+            </div>
+            {postQuantumMode === "strict" && (
+              <Callout
+                className={"mt-3"}
+                variant={"warning"}
+                icon={
+                  <AlertTriangle
+                    size={14}
+                    className={"shrink-0 relative top-[3px]"}
+                  />
+                }
+              >
+                In strict mode, peers cannot reach peers that do not run ML-KEM,
+                including clients that do not support it yet. Make sure all
+                clients support ML-KEM before enabling strict mode.
+              </Callout>
+            )}
+          </div>
+
           <div>
             <div>
               <Label>
-                <ReverseProxyIcon size={15} className={"fill-nb-gray-300"} />
+                <ReverseProxyIcon size={15} className={"text-nb-gray-300"} />
                 Expose Services from CLI
               </Label>
               <HelpText>
                 Allow peers to expose local services through the NetBird reverse
                 proxy using the CLI. <br /> This requires at least NetBird{" "}
-                <span className={"text-white font-medium"}>v0.66.0</span>.{" "}
+                <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.66.0</span>.{" "}
                 <InlineLink
                   href={
                     "https://docs.netbird.io/manage/reverse-proxy/expose-from-cli"
@@ -428,6 +520,29 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
                   required. Changes will take effect after restarting the
                   clients.
                 </>
+              }
+              disabled={!permission.settings.update}
+            />
+          </div>
+
+          <div>
+            <Label>
+              <TagIcon size={15} />
+              Unique Peer Hostnames
+            </Label>
+            <HelpText>
+              By default, a peer registering or being renamed with a hostname
+              that is already in use receives an IP-based suffix on its DNS
+              label.
+            </HelpText>
+            <FancyToggleSwitch
+              className={"mt-2"}
+              value={hostnameCollisionRejected}
+              onChange={toggleHostnameCollisionRejected}
+              data-testid="peer-hostname-collision-rejected"
+              label={"Reject Hostname Collisions"}
+              helpText={
+                "When enabled, registering or renaming a peer to a hostname that is already in use fails instead of receiving a suffix. This applies to ephemeral peers as well."
               }
               disabled={!permission.settings.update}
             />

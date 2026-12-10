@@ -1,7 +1,8 @@
-import Breadcrumbs from "@components/Breadcrumbs";
 import Button from "@components/Button";
+import { Callout } from "@components/Callout";
 import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import HelpText from "@components/HelpText";
+import { InlineButtonLink } from "@components/InlineLink";
 import { Input } from "@components/Input";
 import { Label } from "@components/Label";
 import { notify } from "@components/Notification";
@@ -14,23 +15,19 @@ import { isEmpty } from "lodash";
 import {
   AlertCircle,
   Braces,
-  FolderGit2Icon,
   FolderInput,
   FolderSync,
   ShieldCheck,
   X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
-import SettingsIcon from "@/assets/icons/SettingsIcon";
 import Badge from "@/components/Badge";
 import { useDialog } from "@/contexts/DialogProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useHasChanges } from "@/hooks/useHasChanges";
 import { Account } from "@/interfaces/Account";
-import { Callout } from "@components/Callout";
-import { InlineButtonLink } from "@components/InlineLink";
-import { useRouter } from "next/navigation";
 
 type Props = {
   account: Account;
@@ -90,7 +87,7 @@ export default function GroupsSettings({ account }: Props) {
           children: (
             <div
               className={
-                "flex gap-2 items-center text-xs bg-netbird-950 px-4 justify-center py-3 rounded-md border border-netbird-500 text-netbird-200"
+                "flex gap-2 items-center text-xs bg-netbird-100 px-4 justify-center py-3 rounded-md border border-netbird-500 text-netbird-700 dark:bg-netbird-950 dark:text-netbird-200"
               }
             >
               <AlertCircle size={14} />
@@ -136,20 +133,7 @@ export default function GroupsSettings({ account }: Props) {
   return (
     <Tabs.Content value={"groups"} className={"w-full"}>
       <div className={"p-default py-6 max-w-xl"}>
-        <Breadcrumbs>
-          <Breadcrumbs.Item
-            href={"/settings"}
-            label={"Settings"}
-            icon={<SettingsIcon size={13} />}
-          />
-          <Breadcrumbs.Item
-            href={"/settings"}
-            label={"User Groups"}
-            icon={<FolderGit2Icon size={14} />}
-            active
-          />
-        </Breadcrumbs>
-        <div className={"flex items-start justify-between"}>
+        <div className={"flex items-start justify-between -mt-1"}>
           <h1>User Groups</h1>
           <Button
             variant={"primary"}
@@ -301,7 +285,7 @@ export default function GroupsSettings({ account }: Props) {
                     {jwtAllowGroupsWarning && (
                       <div
                         className={
-                          "flex gap-2 items-center text-xs bg-netbird-950 px-4 justify-center py-3 rounded-md border border-netbird-500 text-netbird-200"
+                          "flex gap-2 items-center text-xs bg-netbird-100 px-4 justify-center py-3 rounded-md border border-netbird-500 text-netbird-700 dark:bg-netbird-950 dark:text-netbird-200"
                         }
                       >
                         <AlertCircle size={14} />

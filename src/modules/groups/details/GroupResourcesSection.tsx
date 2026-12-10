@@ -3,6 +3,7 @@ import Card from "@components/Card";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
+import { ENABLED_COLUMN_CLASS } from "@components/table/enabledColumnClass";
 import NoResults from "@components/ui/NoResults";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { removeAllSpaces } from "@utils/helpers";
@@ -10,11 +11,11 @@ import { ArrowUpRightIcon, Layers3Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
-import { NetworkAccessControlProvider } from "@/modules/networks/NetworkAccessControlProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { Group } from "@/interfaces/Group";
 import { NetworkResourceWithNetwork } from "@/interfaces/Network";
 import { GroupDetailsTableContainer } from "@/modules/groups/details/GroupDetailsTableContainer";
+import { NetworkAccessControlProvider } from "@/modules/networks/NetworkAccessControlProvider";
 import { NetworkProvider } from "@/modules/networks/NetworkProvider";
 import { ResourceActionCell } from "@/modules/networks/resources/ResourceActionCell";
 import ResourceAddressCell from "@/modules/networks/resources/ResourceAddressCell";
@@ -32,11 +33,12 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
   {
     id: "name",
     accessorKey: "name",
+    meta: { minWidth: 280 },
     header: ({ column }) => {
       return <DataTableHeader column={column}>Resource</DataTableHeader>;
     },
     cell: ({ row }) => {
-      return <ResourceNameCell resource={row.original} />;
+      return <ResourceNameCell resource={row.original} fluid />;
     },
   },
   {
@@ -58,8 +60,14 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
   {
     id: "enabled",
     accessorKey: "enabled",
+    enableSorting: false,
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
     header: ({ column }) => {
-      return <DataTableHeader column={column}>Active</DataTableHeader>;
+      return (
+        <DataTableHeader column={column} sorting={false}>
+          Active
+        </DataTableHeader>
+      );
     },
     cell: ({ row }) => (
       <ResourceEnabledCell
@@ -95,6 +103,7 @@ const GroupResourcesColumns: ColumnDef<NetworkResourceWithNetwork>[] = [
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => {
       return <ResourceActionCell resource={row.original} />;
     },
@@ -150,7 +159,7 @@ export const GroupResourcesSection = ({
               description={
                 "Assign this group to your resources inside your networks to see them listed here."
               }
-              icon={<Layers3Icon size={20} />}
+              icon={<Layers3Icon size={20} className={"text-nb-gray-300"} />}
             >
               {permission?.networks?.create && (
                 <>

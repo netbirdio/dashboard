@@ -45,7 +45,8 @@ export const NetworkTableColumns: ColumnDef<Network>[] = [
       <DataTableHeader column={column}>Network</DataTableHeader>
     ),
     sortingFn: "text",
-    cell: ({ row }) => <NetworkNameCell network={row.original} />,
+    meta: { minWidth: 220, className: "group/name-cell" },
+    cell: ({ row }) => <NetworkNameCell network={row.original} fluid={true} />,
   },
   {
     accessorKey: "description",
@@ -81,6 +82,7 @@ export const NetworkTableColumns: ColumnDef<Network>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <NetworkActionCell network={row.original} />,
   },
 ];
@@ -217,18 +219,18 @@ export default function NetworksTable({
                   filters={filterDefs}
                   disabled={data?.length == 0}
                 />
+                <DataTableRefreshButton
+                  isDisabled={data?.length == 0}
+                  onClick={() => {
+                    mutate("/networks").then();
+                  }}
+                />
                 <DataTableResetFilterButton
                   table={table}
                   onClick={() => {
                     table.setPageIndex(0);
                     table.resetColumnFilters();
                     table.resetGlobalFilter();
-                  }}
-                />
-                <DataTableRefreshButton
-                  isDisabled={data?.length == 0}
-                  onClick={() => {
-                    mutate("/networks").then();
                   }}
                 />
               </>

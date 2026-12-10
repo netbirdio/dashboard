@@ -1,10 +1,13 @@
+import { ScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
 import { TabContext, useTabContext } from "@components/Tabs";
 import * as Tabs from "@radix-ui/react-tabs";
 import { TabsTrigger } from "@radix-ui/react-tabs";
 import { cn } from "@utils/helpers";
-import { useIsLg } from "@utils/responsive";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
+import { useAnnouncement } from "@/contexts/AnnouncementProvider";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { headerHeight } from "@/layouts/Header";
 
 type Props = {
   value: string;
@@ -46,19 +49,81 @@ function VerticalTabs({ value, onChange, children }: Props) {
 }
 
 function List({ children }: { children: React.ReactNode }) {
-  const isLg = useIsLg();
+  const { bannerHeight } = useAnnouncement();
+  const viewport = React.useRef<HTMLDivElement>(null);
+  // A fade at whichever end still has tabs behind it, on top of the scrollbar
+  // rather than instead of it.
+  const overflows = useScrollEdges(viewport);
+
+  const fade =
+    "absolute top-0 bottom-2.5 w-16 pointer-events-none transition-opacity lg:hidden";
+
   return (
     <Tabs.List
       className={cn(
-        "px-4 py-4 whitespace-nowrap overflow-y-hidden shrink-0 no-scrollbar",
-        "lg:h-full items-start bg-nb-gray border-b-0 border-nb-gray-930",
-        "flex lg:flex-col lg:gap-1",
+        "shrink-0 bg-nb-gray",
+        "border-b lg:border-b-0 lg:border-r border-nb-gray-800 dark:border-nb-gray-930",
+        // PageContainer is the scroll container, so without this the tab list
+        // scrolls away with the tab content. Pinned to the top of it instead,
+        // and given its own overflow so a list taller than the viewport can
+        // still be reached.
+        //
+        // The height has to come from CSS, not a JS media query: as a flex item
+        // with height auto the list stretches to the full content height, and a
+        // sticky element as tall as its containing block has nowhere to stick.
+        // useMediaQuery reports false during SSR and the first client render,
+        // so that is exactly what the desktop sidebar got until it resolved.
+        //
+        // The offset is the header plus whatever the announcement banner is
+        // taking, the same figure DashboardLayout and Navigation use. It comes
+        // through a variable so the breakpoint stays in CSS, and it is always a
+        // length, so the height never falls back to auto.
+        "h-auto lg:h-[calc(100vh_-_var(--nb-tabs-offset))] lg:sticky lg:top-0 lg:overflow-y-auto",
       )}
-      style={{
-        height: isLg ? "calc(100vh - 75px)" : "auto",
-      }}
+      style={
+        {
+          // bannerHeight is undefined outside the provider, and NaNpx would make
+          // the calc invalid and drop the height back to auto.
+          "--nb-tabs-offset": `${headerHeight + (bannerHeight ?? 0)}px`,
+        } as React.CSSProperties
+      }
     >
-      {children}
+      {/* Below lg the tabs are a horizontal strip, and ScrollArea gives it the
+          same styled scrollbar the rest of the app uses. On lg the Root and
+          Viewport are display:contents, so they leave the layout and the tab
+          column sits directly in the list as before. */}
+      <ScrollArea className={"w-full lg:contents"} withoutViewport>
+        <ScrollAreaViewport ref={viewport} className={"lg:contents"}>
+          {/* The padding belongs inside the scroll area: outside it, the
+              scrollbar sits over the items, and the leading gap does not
+              travel with the content. */}
+          <div
+            className={cn(
+              "flex flex-nowrap gap-[1px] whitespace-nowrap items-start",
+              "px-4 pt-3 pb-3 lg:px-3 lg:pt-2.5 lg:pb-4 lg:flex-col lg:gap-0.75",
+            )}
+          >
+            {children}
+          </div>
+        </ScrollAreaViewport>
+
+        <div
+          aria-hidden
+          className={cn(
+            fade,
+            "left-0 bg-gradient-to-r from-nb-gray to-transparent",
+            overflows.start ? "opacity-100" : "opacity-0",
+          )}
+        />
+        <div
+          aria-hidden
+          className={cn(
+            fade,
+            "right-0 bg-gradient-to-l from-nb-gray to-transparent",
+            overflows.end ? "opacity-100" : "opacity-0",
+          )}
+        />
+      </ScrollArea>
     </Tabs.List>
   );
 }
@@ -83,13 +148,13 @@ function Trigger({
       disabled={disabled}
       data-testid={dataTestId}
       className={cn(
-        "py-2 text-base rounded-md w-full transition-all data-[disabled]:opacity-10",
-        "lg:pl-6 lg:pr-8 pl-4 pr-4 text-center lg:text-left",
+        "py-1.25 text-smd rounded-md w-full transition-all data-[disabled]:opacity-10",
+        "lg:pl-3.5 lg:pr-6.5 px-3 text-center lg:text-left",
         value == currentValue
           ? "bg-nb-gray-920"
           : disabled
           ? ""
-          : "text-nb-gray-500 hover:bg-nb-gray-900/50",
+          : "text-nb-gray-500/85 dark:text-nb-gray-400/90 hover:bg-nb-gray-900/50",
       )}
       value={value}
       onClick={() => {

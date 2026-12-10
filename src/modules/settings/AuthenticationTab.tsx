@@ -1,4 +1,3 @@
-import Breadcrumbs from "@components/Breadcrumbs";
 import Button from "@components/Button";
 import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import FullTooltip from "@components/FullTooltip";
@@ -8,7 +7,6 @@ import { Input } from "@components/Input";
 import { Label } from "@components/Label";
 import { notify } from "@components/Notification";
 import Paragraph from "@components/Paragraph";
-import { SmallBadge } from "@components/ui/SmallBadge";
 import {
   Select,
   SelectContent,
@@ -17,30 +15,33 @@ import {
   SelectValue,
 } from "@components/Select";
 import Separator from "@components/Separator";
+import { SmallBadge } from "@components/ui/SmallBadge";
 import { useExpirationState } from "@hooks/useExpirationState";
 import { convertToSeconds } from "@hooks/useTimeFormatter";
 import * as Tabs from "@radix-ui/react-tabs";
 import { IconDevicesCheck } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
 import { cn } from "@utils/helpers";
+import { isNetBirdCloud } from "@utils/netbird";
 import {
   CalendarClock,
   ExternalLinkIcon,
   KeyRound,
-  ShieldIcon,
   ShieldUserIcon,
   TimerResetIcon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
-import SettingsIcon from "@/assets/icons/SettingsIcon";
 import { AccountMFASettings } from "@/cloud/mfa/AccountMFASettings";
+import {
+  SignInDomainsSettings,
+  useCanViewSignInDomains,
+} from "@/cloud/sign-in-domains/SignInDomainsSettings";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useHasChanges } from "@/hooks/useHasChanges";
 import { Account } from "@/interfaces/Account";
 import { LockedFeatureBadge } from "@/modules/billing/locked-feature/LockedFeatureBadge";
 import { useIntegrations } from "@/modules/integrations/edr/useIntegrations";
-import { isNetBirdCloud } from "@utils/netbird";
 
 type Props = {
   account: Account;
@@ -48,6 +49,7 @@ type Props = {
 
 export default function AuthenticationTab({ account }: Readonly<Props>) {
   const { permission } = usePermissions();
+  const canViewSignInDomains = useCanViewSignInDomains();
 
   const { mutate } = useSWRConfig();
 
@@ -177,41 +179,18 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   return (
     <Tabs.Content value={"authentication"}>
       <div className={"p-default py-6 max-w-2xl"}>
-        <Breadcrumbs>
-          <Breadcrumbs.Item
-            href={"/settings"}
-            label={"Settings"}
-            icon={<SettingsIcon size={13} />}
-          />
-          <Breadcrumbs.Item
-            href={"/settings"}
-            label={"Authentication"}
-            icon={<ShieldIcon size={14} />}
-            active
-          />
-        </Breadcrumbs>
-        <div className={"flex items-start justify-between"}>
+        <div className={"flex items-start justify-between -mt-1"}>
           <div>
             <h1>Authentication</h1>
-            <Paragraph>
-              Learn more about
+            <Paragraph className={"block"}>
+              Control how peers and users authenticate.{" "}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/enforce-periodic-user-authentication"
                 }
                 target={"_blank"}
               >
-                Authentication
-                <ExternalLinkIcon size={12} />
-              </InlineLink>
-              or{" "}
-              <InlineLink
-                href={
-                  "https://docs.netbird.io/how-to/multi-factor-authentication"
-                }
-                target={"_blank"}
-              >
-                MFA
+                Learn more
                 <ExternalLinkIcon size={12} />
               </InlineLink>
             </Paragraph>
@@ -424,9 +403,20 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
       {isNetBirdCloud() && (
         <>
           <Separator />
-          <div className={"p-default py-8 max-w-2xl"}>
+          <div className={"p-default py-8 pb-0 max-w-2xl"}>
             <div className={"max-w-6xl"}>
               <AccountMFASettings />
+            </div>
+          </div>
+        </>
+      )}
+
+      {canViewSignInDomains && (
+        <>
+          <Separator />
+          <div className={"p-default py-8 max-w-2xl"}>
+            <div className={"max-w-6xl"}>
+              <SignInDomainsSettings />
             </div>
           </div>
         </>

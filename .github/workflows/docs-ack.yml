@@ -11,6 +11,8 @@ permissions:
 jobs:
   docs-ack:
     name: Require docs PR URL or explicit "not needed"
+    # Dependabot writes its own PR description, which never carries the docs checkboxes.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
@@ -78,7 +80,7 @@ jobs:
 
       - name: Verify docs PR exists (and is open or merged)
         if: steps.validate.outputs.mode == 'added'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         id: verify
         env:
           PR_NUMBER: ${{ steps.extract.outputs.pr_number }}

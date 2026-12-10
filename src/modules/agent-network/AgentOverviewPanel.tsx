@@ -25,8 +25,12 @@ import { useMemo, useState } from "react";
 import { Bar } from "react-chartjs-2";
 import AgentNetworkIcon from "@/assets/icons/AgentNetworkIcon";
 import { useGroups } from "@/contexts/GroupsProvider";
+import { useTheme } from "@/contexts/ThemeProvider";
 import { useUsers } from "@/contexts/UsersProvider";
-import { useAccessLogFilters } from "@/modules/agent-network/AccessLogFilters";
+import {
+  AccessLogFilterId,
+  useAccessLogFilters,
+} from "@/modules/agent-network/AccessLogFilters";
 import {
   APIAgentNetworkUsageBucket,
   buildUsageOverviewQuery,
@@ -62,11 +66,23 @@ type DayBucket = {
 // chart with a Tokens / Cost switch, and a standard data table of the same
 // per-day buckets underneath. Data comes pre-aggregated from the server's
 // /agent-network/usage/overview endpoint (day granularity); the shared filter
-// bar (Date / User / Group / Provider / Model) drives the query.
-export default function AgentOverviewPanel() {
+// bar (Date / User / Group / Provider / Model) drives the query. With
+// selfScoped the server answers with the caller's own rows only, so the
+// identity filters (which the server overrides anyway) are dropped —
+// Date, Provider, and Model stay: the providers endpoint self-scopes too,
+// so the caller's own authorized providers back those options.
+const SELF_SCOPED_FILTERS = {
+  include: ["date", "provider", "model"] as AccessLogFilterId[],
+};
+
+export default function AgentOverviewPanel({
+  selfScoped = false,
+}: {
+  selfScoped?: boolean;
+} = {}) {
   const [metric, setMetric] = useState<Metric>("tokens");
   const { columnFilters, filtersButton, filterChips, resetButton } =
-    useAccessLogFilters();
+    useAccessLogFilters(selfScoped ? SELF_SCOPED_FILTERS : undefined);
   const { groups } = useGroups();
   const { users } = useUsers();
   const { enabled: agentNetworkEnabled } = useAgentNetworkMode();
@@ -93,11 +109,13 @@ export default function AgentOverviewPanel() {
     [columnFilters, groupIdByName, userIdByEmail],
   );
 
+  // Self-scoped callers can't always resolve the feature flag (it needs
+  // accounts read); reaching this panel configured is proof enough.
   const { data: buckets } = useFetchApi<APIAgentNetworkUsageBucket[]>(
     `/agent-network/usage/overview?${query}`,
     false,
     true,
-    agentNetworkEnabled,
+    agentNetworkEnabled || selfScoped,
   );
 
   const daily = useMemo(() => toDailyBuckets(buckets ?? []), [buckets]);
@@ -352,7 +370,7 @@ function DailyBreakdownTable({ daily }: { daily: DayBucket[] }) {
           icon={
             <SquareIcon
               icon={
-                <AgentNetworkIcon className={"fill-nb-gray-200"} size={20} />
+                <AgentNetworkIcon className={"text-nb-gray-200"} size={20} />
               }
               color={"gray"}
               size={"large"}
@@ -365,7 +383,10 @@ function DailyBreakdownTable({ daily }: { daily: DayBucket[] }) {
           learnMore={
             <>
               Learn more about
-              <InlineLink href={"https://docs.netbird.io/"} target={"_blank"}>
+              <InlineLink
+                href={"https://docs.netbird.io/agent-network"}
+                target={"_blank"}
+              >
                 Agent Network
                 <ExternalLinkIcon size={12} />
               </InlineLink>
@@ -445,6 +466,13 @@ function ConsumptionByDayChart({
   daily: DayBucket[];
   metric: Metric;
 }) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
+  // Chart.js paints to a canvas and parses colours itself, so CSS variables
+  // can't be used here. Light mirrors nb-gray-400 from the light ramp; dark
+  // keeps its existing values. Grid lines are a faint tint of the text colour.
+  const axisText = isLight ? "#6c6c6c" : "#9ca3af";
+  const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.04)";
   const labels = daily.map((d) => dayjs(d.key).format("MMM D"));
 
   const data =
@@ -488,7 +516,7 @@ function ConsumptionByDayChart({
           legend: {
             display: metric === "tokens",
             position: "bottom",
-            labels: { color: "#9ca3af" },
+            labels: { color: axisText },
           },
           tooltip: {
             callbacks: {
@@ -523,20 +551,20 @@ function ConsumptionByDayChart({
         scales: {
           x: {
             stacked: metric === "tokens",
-            ticks: { color: "#9ca3af", maxRotation: 0, autoSkip: true },
-            grid: { color: "rgba(255,255,255,0.04)" },
+            ticks: { color: axisText, maxRotation: 0, autoSkip: true },
+            grid: { color: gridLine },
           },
           y: {
             stacked: metric === "tokens",
             beginAtZero: true,
             ticks: {
-              color: "#9ca3af",
+              color: axisText,
               callback: (value) =>
                 metric === "cost"
                   ? `$${Number(value).toFixed(2)}`
                   : Number(value).toLocaleString(),
             },
-            grid: { color: "rgba(255,255,255,0.04)" },
+            grid: { color: gridLine },
           },
         },
       }}

@@ -2,9 +2,10 @@ import Button from "@components/Button";
 import { Modal, ModalContent, ModalFooter } from "@components/modal/Modal";
 import { GradientFadedBackground } from "@components/ui/GradientFadedBackground";
 import { useLocalStorage } from "@hooks/useLocalStorage";
+import { useGuardedRouter } from "@utils/navigation-guard";
 import dayjs from "dayjs";
 import { MailIcon } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import NetBirdIcon from "@/assets/icons/NetBirdIcon";
@@ -46,7 +47,7 @@ const LimitReachedContent = () => {
     undefined,
   );
 
-  const router = useRouter();
+  const router = useGuardedRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const tab = params.get("tab");
@@ -95,7 +96,11 @@ const LimitReachedContent = () => {
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
-      <ModalContent showClose={canClose} maxWidthClass={"max-w-md z-[9999]"}>
+      <ModalContent
+        flow="usage_limits"
+        showClose={canClose}
+        maxWidthClass={"max-w-md z-[9999]"}
+      >
         <GradientFadedBackground />
         <div className={"flex items-center justify-center flex-col gap-2 px-8"}>
           <div

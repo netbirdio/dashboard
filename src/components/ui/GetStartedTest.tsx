@@ -10,6 +10,8 @@ type Props = {
   description?: string;
   button?: React.ReactNode;
   learnMore?: React.ReactNode;
+  // Also drops the card chrome, for empty states that sit on a canvas rather
+  // than a table.
   showBackground?: boolean;
 };
 
@@ -23,12 +25,17 @@ export default function GetStartedTest({
 }: Props) {
   return (
     <div className={"px-8 mt-8"}>
-      <Card className={"w-full relative overflow-hidden"}>
+      <Card
+        className={cn(
+          "w-full relative overflow-hidden",
+          !showBackground && "bg-transparent border-0",
+        )}
+      >
         {showBackground && (
           <>
             <div
               className={
-                "absolute z-20 bg-gradient-to-b  dark:to-nb-gray-950 dark:from-nb-gray-950/40 w-full h-full"
+                "absolute z-20 bg-gradient-to-b to-nb-gray-940 from-nb-gray-940/40 dark:to-nb-gray-950 dark:from-nb-gray-950/40 w-full h-full"
               }
             ></div>
             <div

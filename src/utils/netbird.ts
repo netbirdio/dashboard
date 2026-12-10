@@ -15,6 +15,13 @@ export const getInstallUrl = () => {
   return window.location.origin + "/install";
 };
 
+// getScimBaseUrl returns the SCIM endpoint of this management server, so the
+// setup wizards show the self-hosted domain instead of NetBird Cloud's.
+export const getScimBaseUrl = () => {
+  const origin = config.apiOrigin || window.location.origin;
+  return origin.replace(/\/+$/, "") + "/api/scim/v2";
+};
+
 export type Edition = "cloud" | "licensed" | "oss";
 
 // testOnboardingEnabled lets e2e tests opt into rendering the onboarding flow,
@@ -25,6 +32,20 @@ export const testOnboardingEnabled = (): boolean => {
   if (typeof window === "undefined") return false;
   try {
     return window.localStorage.getItem("netbird-test-onboarding") === "true";
+  } catch (e) {
+    return false;
+  }
+};
+
+// e2eHooksEnabled gates the window mirrors of React-only state (e.g. the
+// Control Center draft changeset) that e2e specs assert on. Test builds always
+// expose them; a production build only once a spec opts in via localStorage,
+// so the suite can also run against a deployed dashboard.
+export const e2eHooksEnabled = (): boolean => {
+  if (process.env.APP_ENV === "test") return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem("netbird-e2e-hooks") === "true";
   } catch (e) {
     return false;
   }
@@ -55,11 +76,7 @@ export const isNetBirdCloud = () => {
   if (override) return override === "cloud";
   if (process.env.APP_ENV === "test") return true;
   if (config.cloud) return true;
-  const hostname = window.location.hostname;
-  if (hostname.includes("selfhosted")) return false;
-  return (
-    hostname.endsWith(".netbird.io") || hostname.endsWith(".wiretrustee.com")
-  );
+  return false;
 };
 
 // hasLicensedFlag returns true when the deployment declares a self-hosted

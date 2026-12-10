@@ -1,9 +1,9 @@
 import Button from "@components/Button";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
+import { useGuardedRouter } from "@utils/navigation-guard";
 import { isNetBirdCloud } from "@utils/netbird";
 import { MonitorSmartphoneIcon, Users2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
@@ -28,9 +28,11 @@ export const NavigationUsageInfo = () => {
     <div
       className={cn(
         "px-4 py-4 animate-fade-in",
+        // In the icon-only sidebar the card keeps its full-width height while
+        // hidden, so showing it on hover doesn't push the account area up.
         isNavigationCollapsed &&
           !mobileNavOpen &&
-          "hidden md:group-hover/navigation:block",
+          "max-md:hidden md:invisible md:w-56 md:group-hover/navigation:visible",
       )}
     >
       <NavigationUsageInfoContent />
@@ -49,7 +51,7 @@ const NavigationUsageInfoContent = () => {
     isTrial,
   } = useBilling();
 
-  const router = useRouter();
+  const router = useGuardedRouter();
   const { permission } = usePermissions();
   const { trackEvent } = useAnalytics();
 
@@ -64,7 +66,7 @@ const NavigationUsageInfoContent = () => {
       className={cn(
         "w-full rounded-md text-xs flex flex-col gap-3 whitespace-normal border text-left",
         isFreePlan
-          ? "bg-nb-gray-900/20 py-4 px-4 border-nb-gray-800/30"
+          ? "bg-white dark:bg-nb-gray-900/20 py-4 px-4 border-nb-gray-800/30"
           : "hover:border-nb-gray-900 p-3 border-transparent hover:bg-nb-gray-900/70 cursor-pointer transition-all",
         !permission?.billing?.update && "pointer-events-none",
       )}
@@ -91,7 +93,7 @@ const NavigationUsageInfoContent = () => {
             <div className={"flex gap-2 items-center"}>
               <Users2Icon size={13} />
               <div>
-                <span className={"font-medium text-white"}>
+                <span className={"font-medium text-neutral-900 dark:text-white"}>
                   {stats?.active_users}
                 </span>
                 {isFreePlan ? (
@@ -110,7 +112,7 @@ const NavigationUsageInfoContent = () => {
             <div className={"flex gap-2 items-center"}>
               <MonitorSmartphoneIcon size={13} />
               <div>
-                <span className={"font-medium text-white"}>
+                <span className={"font-medium text-neutral-900 dark:text-white"}>
                   {stats?.active_peers}
                 </span>
                 <span className={"text-nb-gray-300"}> of {maxPeers} Peers</span>

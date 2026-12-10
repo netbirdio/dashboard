@@ -50,7 +50,10 @@ const ReverseProxyColumns: ColumnDef<ReverseProxy>[] = [
       return <DataTableHeader column={column}>Domain</DataTableHeader>;
     },
     sortingFn: "text",
-    cell: ({ row }) => <ReverseProxyNameCell reverseProxy={row.original} />,
+    meta: { minWidth: 270 },
+    cell: ({ row }) => (
+      <ReverseProxyNameCell reverseProxy={row.original} fluid={true} />
+    ),
   },
   {
     accessorKey: "mode",
@@ -87,6 +90,7 @@ const ReverseProxyColumns: ColumnDef<ReverseProxy>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <ReverseProxyActionCell reverseProxy={row.original} />,
   },
   {
@@ -212,7 +216,7 @@ export default function ReverseProxyTable({ headingTarget }: Readonly<Props>) {
           icon={
             <SquareIcon
               icon={
-                <ReverseProxyIcon className={"fill-nb-gray-200"} size={20} />
+                <ReverseProxyIcon className={"text-nb-gray-200"} size={20} />
               }
               color={"gray"}
               size={"large"}
@@ -268,18 +272,18 @@ export default function ReverseProxyTable({ headingTarget }: Readonly<Props>) {
             filters={filterDefs}
             disabled={reverseProxies?.length == 0}
           />
+          <DataTableRefreshButton
+            isDisabled={reverseProxies?.length == 0}
+            onClick={() => {
+              mutate("/reverse-proxies/services").then();
+            }}
+          />
           <DataTableResetFilterButton
             table={table}
             onClick={() => {
               table.setPageIndex(0);
               table.resetColumnFilters();
               table.resetGlobalFilter();
-            }}
-          />
-          <DataTableRefreshButton
-            isDisabled={reverseProxies?.length == 0}
-            onClick={() => {
-              mutate("/reverse-proxies/services").then();
             }}
           />
         </>

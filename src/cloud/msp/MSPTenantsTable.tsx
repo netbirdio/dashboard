@@ -35,6 +35,7 @@ const TenantsTableColumns: ColumnDef<Tenant>[] = [
     header: ({ column }) => (
       <DataTableHeader column={column}>Tenant</DataTableHeader>
     ),
+    meta: { minWidth: 240 },
     cell: ({ row }) => <TenantNameCell tenant={row.original} />,
   },
   {
@@ -103,6 +104,7 @@ const TenantsTableColumns: ColumnDef<Tenant>[] = [
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <TenantActionCell tenant={row.original} />,
   },
   {
@@ -192,7 +194,7 @@ export default function MSPTenantsTable({
             <GetStartedTest
               icon={
                 <SquareIcon
-                  icon={<MSPIcon size={20} />}
+                  icon={<MSPIcon size={20} className={"fill-nb-gray-200"} />}
                   color={"gray"}
                   size={"large"}
                 />

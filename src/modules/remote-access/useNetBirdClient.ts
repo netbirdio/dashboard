@@ -5,7 +5,6 @@ import { generateKeypair } from "@utils/wireguard";
 import { trim } from "lodash";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { IronRDPWASMBridge } from "@/modules/remote-access/rdp/ironrdp-wasm-bridge";
-import { RDPCertificateHandler } from "@/modules/remote-access/rdp/rdp-certificate-handler";
 import { installWebSocketProxy } from "@/modules/remote-access/rdp/websocket-proxy";
 
 const config = loadConfig();
@@ -33,6 +32,17 @@ type NetBirdState = {
   status: NetBirdStatus;
   wasmStatus: WASMStatus;
   error: string;
+};
+
+// TemporaryConnectResult is returned by connectTemporary. targetPubKey is
+// the destination peer's identity public key reported by management;
+// null on the early-exit path. keySessionId is the opaque handle for
+// the per-session X25519 keypair the wasm helper minted (the private
+// half stays inside wasm).
+export type TemporaryConnectResult = {
+  connected: boolean;
+  targetPubKey: string | null;
+  keySessionId: string | null;
 };
 
 class NetBirdStore {
@@ -72,8 +82,7 @@ export const useNetBirdClient = () => {
 
   const rdpComponents = useRef<{
     bridge: IronRDPWASMBridge | null;
-    certificateHandler: typeof RDPCertificateHandler | null;
-  }>({ bridge: null, certificateHandler: null });
+  }>({ bridge: null });
 
   const loadWASMRuntime = useCallback((): Promise<void> => {
     if (document.querySelector(`script[src="${WASM_CONFIG.SCRIPT_PATH}"]`)) {
@@ -115,7 +124,6 @@ export const useNetBirdClient = () => {
     installWebSocketProxy();
     rdpComponents.current = {
       bridge: new IronRDPWASMBridge(),
-      certificateHandler: RDPCertificateHandler,
     };
   }, []);
 
@@ -208,12 +216,19 @@ export const useNetBirdClient = () => {
     return Promise.resolve();
   }, []);
 
+  // A terminal that mounts while another one's overlay is already up never ran
+  // initialize, so its own ref is empty; the connected client is published on
+  // window for exactly that case.
+  const connectedClient = () =>
+    netBirdClient.current ?? (window as any).netbird;
+
   const detectSSHServerType = useCallback(
     async (host: string, port: number, timeoutMs: number): Promise<boolean> => {
-      if (!netBirdClient.current?.detectSSHServerType) {
+      const goClient = connectedClient();
+      if (!goClient?.detectSSHServerType) {
         throw new Error("NetBird client not ready");
       }
-      return netBirdClient.current.detectSSHServerType(host, port, timeoutMs);
+      return goClient.detectSSHServerType(host, port, timeoutMs);
     },
     [],
   );
@@ -226,10 +241,11 @@ export const useNetBirdClient = () => {
       jwtToken?: string,
       ipVersion?: string,
     ): Promise<any> => {
-      if (!netBirdClient.current?.createSSHConnection) {
+      const goClient = connectedClient();
+      if (!goClient?.createSSHConnection) {
         throw new Error("Go client not ready");
       }
-      return netBirdClient.current.createSSHConnection(
+      return goClient.createSSHConnection(
         host,
         port,
         username,
@@ -265,13 +281,24 @@ export const useNetBirdClient = () => {
   );
 
   const connectTemporary = useCallback(
-    async (peerId: string, rules?: string[]) => {
+    async (
+      peerId: string,
+      rules?: string[],
+      // vncSessionKey asks for the per-session keypair a NetBird VNC session
+      // authenticates with. SSH, RDP and VNC to an external server do not use
+      // it, so it is minted only on request.
+      options?: { vncSessionKey?: boolean },
+    ): Promise<TemporaryConnectResult> => {
       const currentStatus = netBirdStore.getState().status;
       if (
         currentStatus === NetBirdStatus.CONNECTING ||
         currentStatus === NetBirdStatus.CONNECTED
       ) {
-        return currentStatus === NetBirdStatus.CONNECTED;
+        return {
+          connected: currentStatus === NetBirdStatus.CONNECTED,
+          targetPubKey: null,
+          keySessionId: null,
+        };
       }
 
       netBirdStore.setState({ status: NetBirdStatus.CONNECTING });
@@ -285,21 +312,44 @@ export const useNetBirdClient = () => {
             : trim(
                 `${browser.name.toLowerCase()}-${browser.version.toLowerCase()}-browser-client`,
               );
-        await peerRequest.post(
+        // Mint a per-session X25519 keypair inside wasm; only the
+        // session-id handle and the public key cross the JS boundary.
+        // The wasm bundle must be initialized first.
+        await initialize();
+        let sessionPub: string | undefined;
+        let keySessionId: string | null = null;
+        const wasmGenerate = options?.vncSessionKey
+          ? (window as any).netbirdGenerateVNCSessionKey
+          : undefined;
+        if (typeof wasmGenerate === "function") {
+          const sk = wasmGenerate();
+          if (
+            sk &&
+            typeof sk === "object" &&
+            typeof sk.publicKey === "string"
+          ) {
+            sessionPub = sk.publicKey;
+            keySessionId = sk.sessionId ?? null;
+          }
+        }
+        const resp = (await peerRequest.post(
           {
             name,
             wg_pub_key: keyPairs.publicKey,
             rules: rules ?? ["tcp/22022", "tcp/3389", "tcp/44338", "netbird-ssh/22"],
+            ...(sessionPub ? { session_pub_key: sessionPub } : {}),
           },
           `/${peerId}/temporary-access`,
-        );
-        return await connect(keyPairs.privateKey);
+        )) as { target_pub_key?: string } | undefined;
+        const targetPubKey = resp?.target_pub_key ?? null;
+        const connected = await connect(keyPairs.privateKey);
+        return { connected, targetPubKey, keySessionId };
       } catch (error) {
         netBirdStore.setState({ status: NetBirdStatus.DISCONNECTED });
         throw error;
       }
     },
-    [connect, peerRequest],
+    [connect, peerRequest, initialize],
   );
 
   useEffect(() => {
@@ -312,7 +362,6 @@ export const useNetBirdClient = () => {
     error,
     client: netBirdClient.current,
     ironRDPBridge: rdpComponents.current.bridge,
-    rdpCertificateHandler: rdpComponents.current.certificateHandler,
     initialize,
     initializeIronRDP,
     connect,

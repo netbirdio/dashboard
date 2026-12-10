@@ -26,11 +26,19 @@ interface Config {
   // agentNetworkEnabled: the regular UI plus the Agent Network menu item (Beta).
   agentNetworkOnly: boolean;
   agentNetworkEnabled: boolean;
+  // Empty disables the assistant; there is no separate flag.
+  assistantApiOrigin: string;
   hubspotPortalId?: string;
   hubspotSignupFormId?: string;
   hubspotOnboardingFormId?: string;
   hubspotSurveyFormId?: string;
+  matomoUrl?: string;
+  matomoSiteId?: string;
   analyticsExcludedEmails: string[];
+  // announcement: text the operator wants every user of this deployment to
+  // see in a permanent banner (NETBIRD_ANNOUNCEMENT), e.g. which environment
+  // or backend instance a dashboard belongs to. Unset for none.
+  announcement?: string;
 }
 
 /**
@@ -50,6 +58,8 @@ const loadConfig = (): Config => {
     configJson = require("@/config/production");
   }
 
+  configJson = configJson ?? {};
+
   if (configJson.redirectURI) {
     redirectURI = configJson.redirectURI;
   }
@@ -62,7 +72,7 @@ const loadConfig = (): Config => {
     tokenSource = configJson.tokenSource;
   }
 
-  const authority = configJson.authAuthority.replace(/\/+$/, "");
+  const authority = (configJson.authAuthority ?? "").replace(/\/+$/, "");
 
   return {
     auth0Auth: configJson.auth0Auth == "true", // Due to substitution we can't use boolean in the config
@@ -82,19 +92,26 @@ const loadConfig = (): Config => {
     googleTagManagerID: configJson?.googleTagManagerID || undefined,
     authServiceUrl: configJson?.authServiceUrl ?? undefined,
     wasmPath:
-      configJson?.wasmPath || "https://pkgs.netbird.io/wasm/client/v0.74.2",
+      configJson?.wasmPath || "https://pkgs.netbird.io/wasm/client/v0.85.0",
     licensed: configJson?.licensed === "true",
     cloud: configJson?.cloud === "true",
     agentNetworkOnly: configJson?.agentNetworkOnly === "true",
     agentNetworkEnabled: configJson?.agentNetworkEnabled === "true",
+    assistantApiOrigin: (configJson?.assistantApiOrigin || "").replace(
+      /\/+$/,
+      "",
+    ),
     hubspotPortalId: configJson?.hubspotPortalId || undefined,
     hubspotSignupFormId: configJson?.hubspotSignupFormId || undefined,
     hubspotOnboardingFormId: configJson?.hubspotOnboardingFormId || undefined,
     hubspotSurveyFormId: configJson?.hubspotSurveyFormId || undefined,
+    matomoUrl: configJson?.matomoUrl?.replace(/\/+$/, "") || undefined,
+    matomoSiteId: configJson?.matomoSiteId || undefined,
     analyticsExcludedEmails: (configJson?.analyticsExcludedEmails || "")
       .split(",")
       .map((email: string) => email.trim())
       .filter(Boolean),
+    announcement: configJson?.announcement || undefined,
   } as Config;
 };
 

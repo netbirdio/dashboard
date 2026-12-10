@@ -33,6 +33,7 @@ import {
 import GetStartedTest from "@components/ui/GetStartedTest";
 import MultipleGroups from "@components/ui/MultipleGroups";
 import ButtonGroup from "@components/ButtonGroup";
+import { getAvatarStyle } from "@utils/avatar";
 import { cn, formatDuration } from "@utils/helpers";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import dayjs from "dayjs";
@@ -45,7 +46,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 import AgentNetworkIcon from "@/assets/icons/AgentNetworkIcon";
 import { useGroups } from "@/contexts/GroupsProvider";
@@ -59,6 +60,9 @@ import {
   AIProvider,
   AIProviderId,
   formatDenyReason,
+  formatErrorReason,
+  resolveBlockedBy,
+  sessionReasonEntry,
 } from "@/modules/agent-network/data/mockData";
 import { formatDateChip } from "@/modules/agent-network/AccessLogFilters";
 import {
@@ -68,8 +72,21 @@ import {
   APIAgentNetworkAccessLogSession,
 } from "@/modules/agent-network/agentAccessLogApi";
 import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
+
+// Self-scoped callers keep the non-identity filters: the server pins
+// user/group to the caller regardless, while the provider and model
+// options come from the self-scoped providers list.
+const SELF_SCOPED_LOG_FILTER_IDS = new Set([
+  "timestamp",
+  "path",
+  "provider",
+  "model",
+]);
 import AIProviderLogo from "@/modules/agent-network/AIProviderLogo";
-import AgentAccessLogExpandedRow from "@/modules/agent-network/AgentAccessLogExpandedRow";
+import { useProviderCatalog } from "@/modules/agent-network/useProviderCatalog";
+import AgentAccessLogExpandedRow, {
+  BlockedByLink,
+} from "@/modules/agent-network/AgentAccessLogExpandedRow";
 import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { generateColorFromUser } from "@utils/helpers";
@@ -80,6 +97,11 @@ type Props = {
   // per-request rows. The owning page swaps the data endpoint to match.
   grouped?: boolean;
   onGroupedChange?: (value: boolean) => void;
+  // The server answers with the caller's own requests only (no
+  // agent_network.logs grant), so the identity and provider filters —
+  // which need permissions the caller doesn't hold and would be
+  // overridden anyway — are dropped; Date and Path stay.
+  selfScoped?: boolean;
 };
 
 // csvToArray splits a comma-separated filter value (the form the
@@ -92,8 +114,10 @@ export default function AgentAccessLogTable({
   headingTarget,
   grouped = false,
   onGroupedChange,
+  selfScoped = false,
 }: Readonly<Props>) {
   const { providers } = useAIProviders();
+  const { catalog } = useProviderCatalog();
   const { users } = useUsers();
   const { peers } = usePeers();
   const { groups } = useGroups();
@@ -178,10 +202,19 @@ export default function AgentAccessLogTable({
     return map;
   }, [providers]);
 
-  const resolveProvider = (entry: AIAccessLogEntry) =>
-    entry.resolvedProviderId
-      ? providerByConfigId.get(entry.resolvedProviderId)
-      : undefined;
+  // Catalog display names, for requests that carry a vendor but no resolved
+  // provider — so the column can say "OpenAI API" instead of "openai_api".
+  const catalogNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    catalog.forEach((p) => map.set(p.id, p.name));
+    return map;
+  }, [catalog]);
+
+  const providerDisplay = useCallback(
+    (entry: AIAccessLogEntry): ProviderDisplay =>
+      resolveProviderDisplay(entry, providerByConfigId, catalogNameById),
+    [providerByConfigId, catalogNameById],
+  );
 
   const columns = useMemo<ColumnDef<AIAccessLogEntry>[]>(
     () => [
@@ -206,6 +239,7 @@ export default function AgentAccessLogTable({
             User / Agent
           </DataTableHeader>
         ),
+        meta: { minWidth: 200 },
         cell: ({ row }) => <UserCell entry={row.original} />,
       },
       {
@@ -222,23 +256,23 @@ export default function AgentAccessLogTable({
       },
       {
         id: "provider",
-        accessorFn: (row) => {
-          const resolved = resolveProvider(row);
-          // Include the resolved name, the raw vendor id, and the model so the
-          // search matches whether the operator types "OpenAI API" or "openai".
-          return `${resolved?.name ?? ""} ${row.providerId} ${
+        accessorFn: (row) =>
+          // Include the displayed name, the raw vendor label, and the model so
+          // the search matches whether the operator types "OpenAI API" or
+          // "openai".
+          `${providerDisplay(row).name} ${row.providerVendor ?? ""} ${
             row.model
-          }`.trim();
-        },
+          }`.trim(),
         header: ({ column }) => (
           <DataTableHeader column={column} name="provider" sorting={false}>
             Provider
           </DataTableHeader>
         ),
+        meta: { minWidth: 160 },
         cell: ({ row }) => (
           <ProviderCell
             entry={row.original}
-            resolved={resolveProvider(row.original)}
+            display={providerDisplay(row.original)}
           />
         ),
       },
@@ -283,9 +317,7 @@ export default function AgentAccessLogTable({
           <div className={"flex items-center gap-3"}>
             <StatusCell entry={row.original} />
             <span
-              className={
-                "text-nb-gray-300 text-[0.82rem] px-3 py-2 font-mono"
-              }
+              className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 font-mono"}
             >
               {formatDuration(row.original.durationMs)}
             </span>
@@ -300,7 +332,10 @@ export default function AgentAccessLogTable({
             Reason
           </DataTableHeader>
         ),
-        cell: ({ row }) => <ReasonCell entry={row.original} />,
+        meta: { minWidth: 180 },
+        cell: ({ row }) => (
+          <ReasonCell entry={row.original} selfScoped={selfScoped} />
+        ),
       },
       // Hidden columns backing the Model and Path filters. Filtering is
       // server-side (manualFiltering), so these only need to exist for the
@@ -316,7 +351,7 @@ export default function AgentAccessLogTable({
         enableGlobalFilter: false,
       },
     ],
-    [providerByConfigId, principalSearchById],
+    [providerDisplay, principalSearchById, selfScoped],
   );
 
   // Session-grouped columns. Filter ids (timestamp / user / group / provider /
@@ -346,6 +381,7 @@ export default function AgentAccessLogTable({
             User / Agent
           </DataTableHeader>
         ),
+        meta: { minWidth: 200 },
         cell: ({ row }) => (
           <UserCell
             entry={
@@ -371,16 +407,21 @@ export default function AgentAccessLogTable({
       },
       {
         id: "provider",
-        accessorFn: (row) => row.models.join(" "),
+        accessorFn: (row) =>
+          [
+            ...row.models,
+            ...row.entries.map((e) => providerDisplay(e).name),
+          ].join(" "),
         header: ({ column }) => (
           <DataTableHeader column={column} sorting={false}>
             Provider
           </DataTableHeader>
         ),
+        meta: { minWidth: 160 },
         cell: ({ row }) => (
           <SessionProviderCell
             session={row.original}
-            resolveProvider={resolveProvider}
+            providerDisplay={providerDisplay}
           />
         ),
       },
@@ -444,15 +485,13 @@ export default function AgentAccessLogTable({
             Reason
           </DataTableHeader>
         ),
-        // Same Reason cell as the flat view (deny reason, or the authorising
-        // policy link). A session is one policy decision in practice; surface a
-        // denied request when present, otherwise the first entry.
+        meta: { minWidth: 180 },
+        // Same Reason cell as the flat view, for the entry sessionReasonEntry
+        // picks to stand for the session.
         cell: ({ row }) => {
-          const entries = row.original.entries;
-          const representative =
-            entries.find((e) => e.decision === "deny") ?? entries[0];
+          const representative = sessionReasonEntry(row.original.entries);
           return representative ? (
-            <ReasonCell entry={representative} />
+            <ReasonCell entry={representative} selfScoped={selfScoped} />
           ) : (
             <EmptyRow />
           );
@@ -471,7 +510,7 @@ export default function AgentAccessLogTable({
         enableGlobalFilter: false,
       },
     ],
-    [providerByConfigId, principalSearchById],
+    [providerDisplay, principalSearchById, selfScoped],
   );
 
   const [sorting, setSorting] = useState<SortingState>([
@@ -508,7 +547,7 @@ export default function AgentAccessLogTable({
       .map((m) => ({ value: m, label: m }));
   }, [providers]);
 
-  const filterDefs = useMemo<TableFilterDef[]>(
+  const allFilterDefs = useMemo<TableFilterDef[]>(
     () => [
       {
         // Backed by the real "timestamp" column so the shared filter adapter can
@@ -646,6 +685,14 @@ export default function AgentAccessLogTable({
     ],
   );
 
+  const filterDefs = useMemo<TableFilterDef[]>(
+    () =>
+      selfScoped
+        ? allFilterDefs.filter((d) => SELF_SCOPED_LOG_FILTER_IDS.has(d.id))
+        : allFilterDefs,
+    [allFilterDefs, selfScoped],
+  );
+
   // Seed the DataTable's column-filter chips from the active server query so a
   // shared/deep link or a remount shows the chips that match what's fetched.
   const initialColumnFilters = useMemo<{ id: string; value: unknown }[]>(() => {
@@ -707,13 +754,21 @@ export default function AgentAccessLogTable({
       aboveTable={(table) => (
         <TableFilterChips table={table} filters={filterDefs} />
       )}
-      renderExpandedRow={(row) =>
-        grouped ? (
-          <SessionEntriesRow session={row as AIAccessLogSession} />
-        ) : (
-          <AgentAccessLogExpandedRow entry={row as AIAccessLogEntry} />
-        )
-      }
+      renderExpandedRow={(row) => (
+        <div className={"w-0 min-w-full"}>
+          {grouped ? (
+            <SessionEntriesRow
+              session={row as AIAccessLogSession}
+              selfScoped={selfScoped}
+            />
+          ) : (
+            <AgentAccessLogExpandedRow
+              entry={row as AIAccessLogEntry}
+              selfScoped={selfScoped}
+            />
+          )}
+        </div>
+      )}
       searchPlaceholder={"Search by user, agent, model, prompt…"}
       text={grouped ? "Sessions" : "Requests"}
       uniqueKey={
@@ -726,7 +781,7 @@ export default function AgentAccessLogTable({
           icon={
             <SquareIcon
               icon={
-                <AgentNetworkIcon className={"fill-nb-gray-200"} size={20} />
+                <AgentNetworkIcon className={"text-nb-gray-200"} size={20} />
               }
               color={"gray"}
               size={"large"}
@@ -734,12 +789,15 @@ export default function AgentAccessLogTable({
           }
           title={"No Access Log Entries Yet"}
           description={
-            "No agent-network requests detected yet. This may be because no AI providers are connected, policies don’t allow traffic to them, log collection is disabled, or no traffic has occurred."
+            "No agent network requests yet. Check that providers are connected, policies allow traffic, and log collection is on."
           }
           learnMore={
             <>
               Learn more about
-              <InlineLink href={"https://docs.netbird.io/"} target={"_blank"}>
+              <InlineLink
+                href={"https://docs.netbird.io/agent-network"}
+                target={"_blank"}
+              >
                 Agent Network
                 <ExternalLinkIcon size={12} />
               </InlineLink>
@@ -757,7 +815,6 @@ export default function AgentAccessLogTable({
           />
           <ButtonGroup disabled={isLoading}>
             <ButtonGroup.Button
-              className={"h-[42px]"}
               variant={grouped ? "secondary" : "tertiary"}
               onClick={() => onGroupedChange?.(false)}
             >
@@ -766,7 +823,7 @@ export default function AgentAccessLogTable({
             <ButtonGroup.Button
               // Drop the left border so it doesn't stack with the first
               // button's right border into a doubled divider.
-              className={"h-[42px] !border-l-0"}
+              className={"!border-l-0"}
               variant={grouped ? "tertiary" : "secondary"}
               onClick={() => onGroupedChange?.(true)}
             >
@@ -805,15 +862,40 @@ function TimeCell({ timestamp }: { timestamp: string }) {
 
 // ReasonCell shows the deny reason for blocked requests, and for allowed
 // requests a clickable reference to the policy that authorised it — linking
-// to the Policies view pre-filtered to that policy.
-function ReasonCell({ entry }: { entry: AIAccessLogEntry }) {
-  const { policies } = useAIProviders();
+// to the Policies view pre-filtered to that policy. Failed requests with error
+// attribution say who failed them instead, plus what blocked a cap deny.
+function ReasonCell({
+  entry,
+  selfScoped,
+}: {
+  entry: AIAccessLogEntry;
+  selfScoped: boolean;
+}) {
+  const { policies, budgetRules } = useAIProviders();
+
+  const errorReason = formatErrorReason(entry);
+  if (errorReason) {
+    const blocked = resolveBlockedBy(entry, policies, budgetRules);
+    return (
+      <div className={"px-3 py-2 flex flex-col gap-1 text-[0.82rem] min-w-0"}>
+        <TextWithTooltip
+          text={errorReason}
+          className={"text-nb-gray-300"}
+          fluid={true}
+        />
+        {blocked && <BlockedByLink target={blocked} plain={selfScoped} />}
+      </div>
+    );
+  }
 
   if (entry.decision === "deny") {
     return (
-      <span className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 text-left"}>
-        {formatDenyReason(entry.denyReason) || "-"}
-      </span>
+      <div className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 min-w-0"}>
+        <TextWithTooltip
+          text={formatDenyReason(entry.denyReason) || "-"}
+          fluid={true}
+        />
+      </div>
     );
   }
 
@@ -830,15 +912,25 @@ function ReasonCell({ entry }: { entry: AIAccessLogEntry }) {
   }
 
   return (
-    <div className={"px-3 py-2"}>
-      <FullTooltip content={"This policy allowed the request"}>
+    <div className={"px-3 py-2 min-w-0"}>
+      <FullTooltip
+        content={
+          <div className={"flex flex-col gap-0.5"}>
+            <span className={"font-medium text-nb-gray-100"}>
+              {policy.name}
+            </span>
+            <span>This policy allowed the request</span>
+          </div>
+        }
+        className={"max-w-full"}
+      >
         <Link
           href={`/agent-network/policies?search=${encodeURIComponent(
             policy.name,
           )}`}
           onClick={(e) => e.stopPropagation()}
           className={
-            "group/policy inline-flex items-center gap-1.5 text-[0.82rem] text-nb-gray-300 hover:text-nb-gray-100 transition-colors whitespace-nowrap"
+            "group/policy inline-flex items-center gap-1.5 text-[0.82rem] text-nb-gray-300 hover:text-nb-gray-100 transition-colors whitespace-nowrap min-w-0"
           }
         >
           <ShieldCheckIcon
@@ -847,7 +939,9 @@ function ReasonCell({ entry }: { entry: AIAccessLogEntry }) {
               "shrink-0 text-nb-gray-500 group-hover/policy:text-nb-gray-300"
             }
           />
-          <span className={"group-hover/policy:underline"}>{policy.name}</span>
+          <span className={"group-hover/policy:underline truncate"}>
+            {policy.name}
+          </span>
         </Link>
       </FullTooltip>
     </div>
@@ -879,7 +973,6 @@ function GroupCell({ groupNames }: { groupNames: string[] }) {
         groups={groups}
         label={"User Groups"}
         description={"Groups the user belonged to at the time of the request."}
-        countOnly
       />
     </div>
   );
@@ -943,25 +1036,23 @@ function UserCell({ entry }: { entry: AIAccessLogEntry }) {
   }
 
   return (
-    <div className={"flex items-center gap-2 py-2 px-3"}>
+    <div className={"flex items-center gap-2 py-2 px-3 min-w-0"}>
       <div
         className={
-          "w-8 h-8 rounded-full flex items-center justify-center text-white uppercase text-xs font-medium bg-nb-gray-900 shrink-0"
+          "initials-avatar w-8 h-8 rounded-full flex items-center justify-center text-white uppercase text-xs font-medium bg-nb-gray-900 shrink-0"
         }
-        style={{
-          color: generateColorFromUser(identityForColor),
-        }}
+        style={getAvatarStyle(generateColorFromUser(identityForColor))}
       >
         {displayName?.charAt(0) || "?"}
       </div>
 
       <div className="flex flex-col gap-0 min-w-0">
         <span className={"text-sm text-nb-gray-200 truncate"}>
-          <TextWithTooltip text={displayName} maxChars={20} />
+          <TextWithTooltip text={displayName} fluid={true} />
         </span>
         {displaySub && (
           <span className={"text-xs text-nb-gray-400 font-light truncate"}>
-            <TextWithTooltip text={displaySub} maxChars={25} />
+            <TextWithTooltip text={displaySub} fluid={true} />
           </span>
         )}
       </div>
@@ -969,40 +1060,140 @@ function UserCell({ entry }: { entry: AIAccessLogEntry }) {
   );
 }
 
+// ProviderDisplay is what the Provider column shows for one request: the badge
+// id, the label, and whether the label names the provider that actually served
+// the request (resolved) or is only the API shape the client called.
+type ProviderDisplay = {
+  // Stable identity for deduping a session's providers: the config-row id when
+  // resolved, so two records of the same vendor stay distinct.
+  key: string;
+  logoId?: AIProviderId;
+  name: string;
+  resolved: boolean;
+  // Why the label isn't a configured provider — shown on hover. Unset when
+  // resolved.
+  hint?: string;
+};
+
+// resolveProviderDisplay maps a request to its Provider column content.
+//
+// A request the router matched carries resolved_provider_id — the config-row id
+// of the provider that served it, and the only unambiguous attribution (one
+// synth service fronts every provider, so serviceId can't disambiguate).
+//
+// A request rejected before routing carries no resolved id: a 403
+// (model_not_routable / no_authorised_provider) still has the parser's vendor,
+// so it's labelled with that vendor's catalog name; a 404 on an unrecognised
+// path has no vendor at all and reads as "Unknown". Neither may render the raw
+// catalog id, which used to surface in the column as "custom" or "openai_api".
+function resolveProviderDisplay(
+  entry: AIAccessLogEntry,
+  providerByConfigId: Map<string, AIProvider>,
+  catalogNameById: Map<string, string>,
+): ProviderDisplay {
+  const resolved = entry.resolvedProviderId
+    ? providerByConfigId.get(entry.resolvedProviderId)
+    : undefined;
+  if (resolved) {
+    return {
+      key: resolved.id,
+      logoId: resolved.providerId,
+      name: resolved.name,
+      resolved: true,
+    };
+  }
+
+  if (!entry.providerVendor) {
+    return {
+      key: "unknown",
+      name: "Unknown",
+      resolved: false,
+      hint: "Not attributed to a provider. The request was rejected before NetBird recognised it as an LLM call.",
+    };
+  }
+
+  // A vendor the dashboard has no catalog id for normalises to "custom" — itself
+  // a real catalog entry (the OpenAI-compatible catch-all). Resolving its name
+  // would label every unrecognised vendor with that one generic name, and keying
+  // on the id would collapse distinct vendors into a single item in the session
+  // column. Key and label those by the raw vendor label instead.
+  const unmappedVendor = entry.providerId === "custom";
+  return {
+    key: unmappedVendor
+      ? `vendor:${entry.providerVendor}`
+      : `vendor:${entry.providerId}`,
+    logoId: entry.providerId,
+    name: unmappedVendor
+      ? entry.providerVendor
+      : catalogNameById.get(entry.providerId) ?? entry.providerVendor,
+    resolved: false,
+    hint: "Not attributed to a configured provider. This is the API shape the client called. Requests denied before routing never reach a provider.",
+  };
+}
+
+function ProviderName({
+  text,
+  resolved,
+  hint,
+}: {
+  text: string;
+  resolved: boolean;
+  hint?: string;
+}) {
+  const className = cn(
+    "text-sm",
+    resolved ? "text-nb-gray-200" : "text-nb-gray-400",
+  );
+  if (!hint) {
+    return <TextWithTooltip text={text} className={className} fluid={true} />;
+  }
+  return (
+    <FullTooltip
+      content={
+        <div className={"flex flex-col gap-0.5"}>
+          <span className={"font-medium text-nb-gray-100"}>{text}</span>
+          <span>{hint}</span>
+        </div>
+      }
+      className={"max-w-full"}
+    >
+      <span className={cn(className, "truncate")}>{text}</span>
+    </FullTooltip>
+  );
+}
+
 function ProviderCell({
   entry,
-  resolved,
+  display,
 }: {
   entry: AIAccessLogEntry;
-  resolved?: AIProvider;
+  display: ProviderDisplay;
 }) {
-  // Logo uses the catalog id of the resolved provider when available,
-  // falling back to the parser-level vendor (entry.providerId) for
-  // legacy entries the router didn't stamp.
-  const logoId = resolved?.providerId ?? entry.providerId;
-  const displayName = resolved?.name ?? entry.providerId;
   return (
-    <div className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap"}>
-      <AIProviderLogo providerId={logoId} size={20} />
+    <div
+      className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
+    >
+      <AIProviderLogo providerId={display.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        <span className={"text-sm text-nb-gray-200 truncate"}>
-          {displayName}
-        </span>
-        <code className={"text-[11px] text-nb-gray-400 font-mono truncate"}>
-          {entry.model}
-        </code>
+        <ProviderName
+          text={display.name}
+          resolved={display.resolved}
+          hint={display.hint}
+        />
+        <TextWithTooltip
+          text={entry.model || "—"}
+          className={"text-[11px] text-nb-gray-400 font-mono"}
+          fluid={true}
+        />
       </div>
     </div>
   );
 }
 
-function TokensCell({ entry }: { entry: AIAccessLogEntry }) {
-  if (
-    (entry.inputTokens === undefined || entry.inputTokens === 0) &&
-    (entry.outputTokens === undefined || entry.outputTokens === 0)
-  ) {
-    return <EmptyRow />;
-  }
+// TokenBreakdown is the hover content shared by the flat Tokens column and the
+// session's per-request rows: one line per token bucket plus a total. Buckets
+// default to 0 so it renders for denied requests that carry partial counts.
+function TokenBreakdown({ entry }: { entry: AIAccessLogEntry }) {
   const cacheRead = entry.cachedInputTokens ?? 0;
   const cacheWrite = entry.cacheCreationTokens ?? 0;
   // Anthropic-shape cache buckets are additive to input tokens, so they count toward the total.
@@ -1012,54 +1203,66 @@ function TokensCell({ entry }: { entry: AIAccessLogEntry }) {
     cacheRead +
     cacheWrite;
   return (
-    <FullTooltip
-      content={
-        <div className={"text-xs flex flex-col gap-1"}>
-          <div className={"flex items-center gap-2 whitespace-nowrap"}>
-            <span className={"font-medium"}>
-              {entry.inputTokens.toLocaleString()}
-            </span>
-            <span className={"text-nb-gray-400"}>input</span>
-          </div>
-          <div className={"flex items-center gap-2 whitespace-nowrap"}>
-            <span className={"font-medium"}>
-              {entry.outputTokens.toLocaleString()}
-            </span>
-            <span className={"text-nb-gray-400"}>output</span>
-          </div>
-          <div className={"flex items-center gap-2 whitespace-nowrap"}>
-            <span className={"font-medium"}>{cacheRead.toLocaleString()}</span>
-            <span className={"text-nb-gray-400"}>cache read</span>
-          </div>
-          <div className={"flex items-center gap-2 whitespace-nowrap"}>
-            <span className={"font-medium"}>{cacheWrite.toLocaleString()}</span>
-            <span className={"text-nb-gray-400"}>cache write</span>
-          </div>
-          <div
-            className={
-              "border-t border-nb-gray-800 mt-0.5 pt-1 flex items-center gap-2 text-nb-gray-400 whitespace-nowrap"
-            }
-          >
-            <span className={"font-medium text-nb-gray-200"}>
-              {total.toLocaleString()}
-            </span>
-            <span>total</span>
-          </div>
-        </div>
-      }
-    >
+    <div className={"text-xs flex flex-col gap-1"}>
+      <div className={"flex items-center gap-2 whitespace-nowrap"}>
+        <span className={"font-medium"}>
+          {(entry.inputTokens ?? 0).toLocaleString()}
+        </span>
+        <span className={"text-nb-gray-400"}>input</span>
+      </div>
+      <div className={"flex items-center gap-2 whitespace-nowrap"}>
+        <span className={"font-medium"}>
+          {(entry.outputTokens ?? 0).toLocaleString()}
+        </span>
+        <span className={"text-nb-gray-400"}>output</span>
+      </div>
+      <div className={"flex items-center gap-2 whitespace-nowrap"}>
+        <span className={"font-medium"}>{cacheRead.toLocaleString()}</span>
+        <span className={"text-nb-gray-400"}>cache read</span>
+      </div>
+      <div className={"flex items-center gap-2 whitespace-nowrap"}>
+        <span className={"font-medium"}>{cacheWrite.toLocaleString()}</span>
+        <span className={"text-nb-gray-400"}>cache write</span>
+      </div>
+      <div
+        className={
+          "border-t border-nb-gray-800 mt-0.5 pt-1 flex items-center gap-2 text-nb-gray-400 whitespace-nowrap"
+        }
+      >
+        <span className={"font-medium text-nb-gray-200"}>
+          {total.toLocaleString()}
+        </span>
+        <span>total</span>
+      </div>
+    </div>
+  );
+}
+
+function TokensCell({ entry }: { entry: AIAccessLogEntry }) {
+  // Cache-only requests carry no input/output but real cache read/write tokens,
+  // so weigh all four buckets — matching TokenBreakdown's total.
+  if (
+    (entry.inputTokens ?? 0) === 0 &&
+    (entry.outputTokens ?? 0) === 0 &&
+    (entry.cachedInputTokens ?? 0) === 0 &&
+    (entry.cacheCreationTokens ?? 0) === 0
+  ) {
+    return <EmptyRow />;
+  }
+  return (
+    <FullTooltip content={<TokenBreakdown entry={entry} />}>
       <div
         className={"flex flex-col text-xs gap-1 text-nb-gray-300 font-medium"}
       >
         <div className={"flex gap-2 items-center whitespace-nowrap"}>
           <ArrowUpIcon size={15} className={"text-sky-400"} />
           <span className={"sr-only"}>Input:</span>
-          {entry.inputTokens.toLocaleString()}
+          {(entry.inputTokens ?? 0).toLocaleString()}
         </div>
         <div className={"flex gap-2 items-center whitespace-nowrap"}>
           <ArrowDownIcon size={15} className={"text-netbird"} />
           <span className={"sr-only"}>Output:</span>
-          {entry.outputTokens.toLocaleString()}
+          {(entry.outputTokens ?? 0).toLocaleString()}
         </div>
       </div>
     </FullTooltip>
@@ -1076,32 +1279,90 @@ function CostRow({ amount, label }: { amount: number; label: string }) {
   );
 }
 
-// CostCell renders the metered USD cost with a hover breakdown of the buckets
-// it was billed from.
-//
-// Servers that send the per-bucket breakdown get one line per bucket the
-// provider bills separately (input / output / cache read / cache write). Older
-// servers send only the two aggregates, so the hover falls back to the coarse
-// "input + output" vs "cache" split derivable from those — the two shapes are
-// distinguished by whether inputCostUsd is defined, not by whether it is zero.
-function CostCell({
-  costUsd,
-  cacheCostUsd,
-  inputCostUsd,
-  cachedInputCostUsd,
-  cacheCreationCostUsd,
-  outputCostUsd,
-}: {
+type CostFields = {
   costUsd: number;
   cacheCostUsd?: number;
   inputCostUsd?: number;
   cachedInputCostUsd?: number;
   cacheCreationCostUsd?: number;
   outputCostUsd?: number;
-}) {
+};
+
+// hasCostBreakdown reports whether a request carries enough cost detail to be
+// worth a hover: a cache split or a per-bucket breakdown. Shared so the flat
+// Cost cell and the session rows attach the tooltip on the same condition.
+function hasCostBreakdown(f: CostFields): boolean {
+  const cache = f.cacheCostUsd ?? 0;
+  const perBucket =
+    f.inputCostUsd !== undefined || f.outputCostUsd !== undefined;
+  return cache > 0 || perBucket;
+}
+
+// CostBreakdown is the hover content shared by the flat Cost column and the
+// session's per-request rows.
+//
+// Servers that send the per-bucket breakdown get one line per bucket the
+// provider bills separately (input / output / cache read / cache write). Older
+// servers send only the two aggregates, so the hover falls back to the coarse
+// "input + output" vs "cache" split derivable from those — the two shapes are
+// distinguished by whether inputCostUsd is defined, not by whether it is zero.
+function CostBreakdown({
+  costUsd,
+  cacheCostUsd,
+  inputCostUsd,
+  cachedInputCostUsd,
+  cacheCreationCostUsd,
+  outputCostUsd,
+}: CostFields) {
   const cache = cacheCostUsd ?? 0;
   const hasBreakdown =
     inputCostUsd !== undefined || outputCostUsd !== undefined;
+  const cacheRead = cachedInputCostUsd ?? 0;
+  const cacheWrite = cacheCreationCostUsd ?? 0;
+  return (
+    <div className={"text-xs flex flex-col gap-1 font-mono"}>
+      {hasBreakdown ? (
+        <>
+          {/* All four buckets, including zeros: a zero cache-read line is
+              information (the request missed the cache), and a fixed set of
+              rows keeps the hover comparable between requests. */}
+          <CostRow amount={inputCostUsd ?? 0} label={"input"} />
+          <CostRow amount={outputCostUsd ?? 0} label={"output"} />
+          <CostRow amount={cacheRead} label={"cache read"} />
+          <CostRow amount={cacheWrite} label={"cache write"} />
+        </>
+      ) : (
+        <>
+          <CostRow amount={costUsd - cache} label={"input + output"} />
+          <CostRow amount={cache} label={"cache"} />
+        </>
+      )}
+      <div
+        className={
+          "border-t border-nb-gray-800 mt-0.5 pt-1 flex items-center gap-2 text-nb-gray-400 whitespace-nowrap"
+        }
+      >
+        <span className={"font-medium text-nb-gray-200"}>
+          ${costUsd.toFixed(4)}
+        </span>
+        <span className={"font-sans"}>total</span>
+      </div>
+    </div>
+  );
+}
+
+// CostCell renders the metered USD cost with a hover breakdown of the buckets
+// it was billed from (see CostBreakdown).
+function CostCell(fields: CostFields) {
+  const {
+    costUsd,
+    cacheCostUsd,
+    inputCostUsd,
+    cachedInputCostUsd,
+    cacheCreationCostUsd,
+    outputCostUsd,
+  } = fields;
+  const cache = cacheCostUsd ?? 0;
 
   // Nothing was metered: the request never reached a provider (denied before
   // routing), or ran on a model the proxy deliberately doesn't price. A dash
@@ -1127,52 +1388,16 @@ function CostCell({
     </span>
   );
   // Nothing to break out: no cache spend and no per-bucket split to show.
-  if (cache <= 0 && !hasBreakdown) return display;
+  if (!hasCostBreakdown(fields)) return display;
 
-  const cacheRead = cachedInputCostUsd ?? 0;
-  const cacheWrite = cacheCreationCostUsd ?? 0;
   return (
-    <FullTooltip
-      content={
-        <div className={"text-xs flex flex-col gap-1 font-mono"}>
-          {hasBreakdown ? (
-            <>
-              {/* All four buckets, including zeros: a zero cache-read line is
-                  information (the request missed the cache), and a fixed set of
-                  rows keeps the hover comparable between requests. */}
-              <CostRow amount={inputCostUsd ?? 0} label={"input"} />
-              <CostRow amount={outputCostUsd ?? 0} label={"output"} />
-              <CostRow amount={cacheRead} label={"cache read"} />
-              <CostRow amount={cacheWrite} label={"cache write"} />
-            </>
-          ) : (
-            <>
-              <CostRow amount={costUsd - cache} label={"input + output"} />
-              <CostRow amount={cache} label={"cache"} />
-            </>
-          )}
-          <div
-            className={
-              "border-t border-nb-gray-800 mt-0.5 pt-1 flex items-center gap-2 text-nb-gray-400 whitespace-nowrap"
-            }
-          >
-            <span className={"font-medium text-nb-gray-200"}>
-              ${costUsd.toFixed(4)}
-            </span>
-            <span className={"font-sans"}>total</span>
-          </div>
-        </div>
-      }
-    >
-      {display}
-    </FullTooltip>
+    <FullTooltip content={<CostBreakdown {...fields} />}>{display}</FullTooltip>
   );
 }
 
-// resolveProviderFn resolves a request's configured provider (by the router's
-// stamped resolved_provider_id) — shared by the session cells so they reuse the
-// flat row's provider resolution.
-type ResolveProviderFn = (entry: AIAccessLogEntry) => AIProvider | undefined;
+// ProviderDisplayFn maps a request to its Provider column content — shared by
+// the session cells so they label providers exactly like the flat rows.
+type ProviderDisplayFn = (entry: AIAccessLogEntry) => ProviderDisplay;
 
 // SessionActivityCell shows the session's last-activity date and its first→last
 // time-of-day span. The elapsed duration moves to the Requests column.
@@ -1197,33 +1422,46 @@ function SessionActivityCell({ session }: { session: AIAccessLogSession }) {
 // session's entries, resolved the same way as the flat Provider column.
 function SessionProviderCell({
   session,
-  resolveProvider,
+  providerDisplay,
 }: {
   session: AIAccessLogSession;
-  resolveProvider: ResolveProviderFn;
+  providerDisplay: ProviderDisplayFn;
 }) {
   const items = useMemo(() => {
-    const seen = new Map<string, { logoId: AIProviderId; name: string }>();
-    session.entries.forEach((e) => {
-      const resolved = resolveProvider(e);
-      const logoId = resolved?.providerId ?? e.providerId;
-      const name = resolved?.name ?? e.providerId;
-      if (!seen.has(logoId)) seen.set(logoId, { logoId, name });
-    });
-    return Array.from(seen.values());
-  }, [session.entries, resolveProvider]);
+    const collect = (predicate: (d: ProviderDisplay) => boolean) => {
+      const seen = new Map<string, ProviderDisplay>();
+      session.entries.forEach((e) => {
+        const display = providerDisplay(e);
+        if (!predicate(display) || seen.has(display.key)) return;
+        seen.set(display.key, display);
+      });
+      return Array.from(seen.values());
+    };
+    // Only count providers a request was actually routed to. Sessions commonly
+    // open with a request that never reached one (an unroutable model, or a
+    // probe on an unknown path the client then retried), and since entries run
+    // oldest-first that unattributed request would otherwise become the
+    // session's primary provider and inflate the "+N" count.
+    const resolved = collect((d) => d.resolved);
+    // Nothing was routed anywhere — a wholly denied session. Fall back to the
+    // vendor labels so the row still says what was attempted.
+    return resolved.length > 0 ? resolved : collect(() => true);
+  }, [session.entries, providerDisplay]);
 
   if (items.length === 0) return <EmptyRow />;
   const [primary] = items;
   const extra = items.length - 1;
   return (
-    <div className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap"}>
+    <div
+      className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
+    >
       <AIProviderLogo providerId={primary.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        <span className={"text-sm text-nb-gray-200 truncate"}>
-          {primary.name}
-          {extra > 0 ? ` +${extra}` : ""}
-        </span>
+        <ProviderName
+          text={`${primary.name}${extra > 0 ? ` +${extra}` : ""}`}
+          resolved={primary.resolved}
+          hint={primary.hint}
+        />
         {session.models.length > 1 ? (
           <FullTooltip
             content={
@@ -1245,9 +1483,11 @@ function SessionProviderCell({
             </code>
           </FullTooltip>
         ) : (
-          <code className={"text-[11px] text-nb-gray-400 font-mono truncate"}>
-            {session.models[0] ?? "—"}
-          </code>
+          <TextWithTooltip
+            text={session.models[0] ?? "—"}
+            className={"text-[11px] text-nb-gray-400 font-mono"}
+            fluid={true}
+          />
         )}
       </div>
     </div>
@@ -1299,7 +1539,13 @@ function SessionRequestsCell({ session }: { session: AIAccessLogSession }) {
 // (AgentAccessLogExpandedRow) — the second level of disclosure. The provider is
 // omitted (constant across a session); the model is shown in full, and the
 // status carries the request duration plus a reason when it failed.
-function SessionEntriesRow({ session }: { session: AIAccessLogSession }) {
+function SessionEntriesRow({
+  session,
+  selfScoped,
+}: {
+  session: AIAccessLogSession;
+  selfScoped: boolean;
+}) {
   const [open, setOpen] = useState<string[]>([]);
   const toggle = (id: string) =>
     setOpen((prev) =>
@@ -1323,7 +1569,13 @@ function SessionEntriesRow({ session }: { session: AIAccessLogSession }) {
       >
         {[...session.entries].reverse().map((entry) => {
           const isOpen = open.includes(entry.id);
-          const total = (entry.inputTokens ?? 0) + (entry.outputTokens ?? 0);
+          // Sum all four buckets so cache-only requests count and the figure
+          // matches TokenBreakdown's total.
+          const total =
+            (entry.inputTokens ?? 0) +
+            (entry.outputTokens ?? 0) +
+            (entry.cachedInputTokens ?? 0) +
+            (entry.cacheCreationTokens ?? 0);
           const isError = entry.decision === "deny" || entry.status >= 400;
           return (
             <div key={entry.id}>
@@ -1385,35 +1637,50 @@ function SessionEntriesRow({ session }: { session: AIAccessLogSession }) {
                       "text-[11px] text-red-300 truncate max-w-[180px] shrink-0"
                     }
                   >
-                    {formatDenyReason(entry.denyReason) || "Failed"}
+                    {formatErrorReason(entry) ||
+                      formatDenyReason(entry.denyReason) ||
+                      "Failed"}
                   </span>
                 )}
                 <div className={"flex-1"} />
-                <code
-                  className={
-                    "text-[11px] text-nb-gray-300 font-mono whitespace-nowrap"
-                  }
+                <div className={"min-w-0"}>
+                  <TextWithTooltip
+                    text={entry.model || "—"}
+                    className={"text-[11px] text-nb-gray-300 font-mono"}
+                    fluid={true}
+                  />
+                </div>
+                <FullTooltip
+                  disabled={total === 0}
+                  content={<TokenBreakdown entry={entry} />}
                 >
-                  {entry.model || "—"}
-                </code>
-                <span
-                  className={
-                    "text-xs text-nb-gray-400 font-mono whitespace-nowrap tabular-nums w-[110px] text-right shrink-0"
-                  }
+                  <span
+                    className={
+                      "text-xs text-nb-gray-400 font-mono whitespace-nowrap tabular-nums w-[110px] text-right shrink-0"
+                    }
+                  >
+                    {total.toLocaleString()} tokens
+                  </span>
+                </FullTooltip>
+                <FullTooltip
+                  disabled={!hasCostBreakdown(entry)}
+                  content={<CostBreakdown {...entry} />}
                 >
-                  {total.toLocaleString()} tokens
-                </span>
-                <span
-                  className={
-                    "text-xs text-nb-gray-400 font-mono whitespace-nowrap tabular-nums w-[64px] text-right shrink-0"
-                  }
-                >
-                  ${entry.costUsd.toFixed(4)}
-                </span>
+                  <span
+                    className={
+                      "text-xs text-nb-gray-400 font-mono whitespace-nowrap tabular-nums w-[64px] text-right shrink-0"
+                    }
+                  >
+                    ${entry.costUsd.toFixed(4)}
+                  </span>
+                </FullTooltip>
               </button>
               {isOpen && (
                 <div className={"border-t border-nb-gray-800/70"}>
-                  <AgentAccessLogExpandedRow entry={entry} />
+                  <AgentAccessLogExpandedRow
+                    entry={entry}
+                    selfScoped={selfScoped}
+                  />
                 </div>
               )}
             </div>

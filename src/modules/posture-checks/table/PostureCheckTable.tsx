@@ -49,7 +49,10 @@ const Columns: ColumnDef<PostureCheck>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
-    cell: ({ row }) => <PostureCheckNameCell check={row.original} />,
+    meta: { minWidth: 240 },
+    cell: ({ row }) => (
+      <PostureCheckNameCell check={row.original} fluid={true} />
+    ),
   },
   {
     id: "active",
@@ -75,6 +78,7 @@ const Columns: ColumnDef<PostureCheck>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <PostureCheckActionCell check={row.original} />,
   },
 ];
@@ -223,7 +227,9 @@ export default function PostureCheckTable({
               <GetStartedTest
                 icon={
                   <SquareIcon
-                    icon={<ShieldCheck size={23} />}
+                    icon={
+                      <ShieldCheck size={23} className={"text-nb-gray-200"} />
+                    }
                     color={"gray"}
                     size={"large"}
                   />
@@ -270,18 +276,18 @@ export default function PostureCheckTable({
                     filters={filterDefs}
                     disabled={data?.length == 0}
                   />
+                  <DataTableRefreshButton
+                    isDisabled={data?.length == 0}
+                    onClick={() => {
+                      mutate("/posture-checks");
+                    }}
+                  />
                   <DataTableResetFilterButton
                     table={table}
                     onClick={() => {
                       table.setPageIndex(0);
                       table.resetColumnFilters();
                       table.resetGlobalFilter();
-                    }}
-                  />
-                  <DataTableRefreshButton
-                    isDisabled={data?.length == 0}
-                    onClick={() => {
-                      mutate("/posture-checks");
                     }}
                   />
                 </>

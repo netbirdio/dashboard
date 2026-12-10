@@ -1,3 +1,5 @@
+import TextWithTooltip from "@components/ui/TextWithTooltip";
+import { getAvatarStyle } from "@utils/avatar";
 import { cn, generateColorFromString } from "@utils/helpers";
 import { CircleAlertIcon, Clock } from "lucide-react";
 import * as React from "react";
@@ -16,27 +18,31 @@ export const TenantNameCell = ({ tenant }: Props) => {
   const isActive = tenant.status === TenantStatus.Active;
 
   return (
-    <div className={cn("flex gap-3 px-2 py-1 items-center")}>
+    <div className={cn("flex gap-3 px-2 py-1 items-center min-w-0")}>
       <div
         className={
-          "w-10 h-10 bg-nb-gray-900 border-nb-gray-800 flex items-center shrink-0 rounded-full justify-center text-sm font-medium relative uppercase"
+          "initials-avatar w-10 h-10 bg-nb-gray-900 border-nb-gray-800 flex items-center shrink-0 rounded-full justify-center text-sm font-medium relative uppercase"
         }
-        style={{
-          color: generateColorFromString(tenant.name),
-        }}
+        style={getAvatarStyle(generateColorFromString(tenant.name))}
       >
         <span>{tenant.name.charAt(0)}</span>
         <AvatarBadge isActive={isActive} isTrialExpired={isTrialExpired} />
       </div>
       <div
         className={
-          "flex flex-col items-start justify-center text-xs pr-1 pl-1 relative mt-1 whitespace-nowrap"
+          "flex flex-col items-start justify-center text-xs pr-1 pl-1 relative mt-1 whitespace-nowrap min-w-0"
         }
       >
-        <span className={"text-[0.95rem] text-nb-gray-100 font-medium mb-0.5"}>
-          {tenant.name}
-        </span>
-        <span className={"text-sm text-nb-gray-400"}>{tenant.domain}</span>
+        <TextWithTooltip
+          text={tenant.name}
+          className={"text-[0.95rem] text-nb-gray-100 font-medium mb-0.5"}
+          fluid={true}
+        />
+        <TextWithTooltip
+          text={tenant.domain}
+          className={"text-sm text-nb-gray-400"}
+          fluid={true}
+        />
       </div>
     </div>
   );

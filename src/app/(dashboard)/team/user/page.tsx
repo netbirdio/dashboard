@@ -15,7 +15,8 @@ import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import useRedirect from "@hooks/useRedirect";
 import { IconCirclePlus, IconSettings2 } from "@tabler/icons-react";
 import useFetchApi, { useApiCall } from "@utils/api";
-import { generateColorFromString } from "@utils/helpers";
+import { getAvatarStyle } from "@utils/avatar";
+import { cn, generateColorFromString } from "@utils/helpers";
 import dayjs from "dayjs";
 import {
   Ban,
@@ -29,7 +30,6 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
-import TeamIcon from "@/assets/icons/TeamIcon";
 import { UserMfaListItem } from "@/cloud/mfa/UserMFAListItem";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
@@ -93,9 +93,14 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
   const userRequest = useApiCall<User>("/users");
   const isServiceUser = !!user?.is_service_user;
   const { mutate } = useSWRConfig();
-  const { loggedInUser, isOwnerOrAdmin, isUser } = useLoggedInUser();
+  const { loggedInUser, isOwner, isOwnerOrAdmin, isUser } = useLoggedInUser();
   const isLoggedInUser = loggedInUser ? loggedInUser?.id === user.id : false;
   const { permission } = usePermissions();
+
+  // The management API rejects taking the owner role away from a user unless
+  // the caller is an owner themselves ("only owners can remove owner role from
+  // their user"), so don't offer the change to anyone else.
+  const cannotChangeOwnerRole = user.role === Role.Owner && !isOwner;
 
   const [selectedGroups, setSelectedGroups, { save: saveGroups }] =
     useGroupHelper({
@@ -149,27 +154,13 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
       <div className={"p-default py-6 mb-4"}>
         <Breadcrumbs>
           <Breadcrumbs.Item
-            href={"/team"}
-            label={"Team"}
+            href={isServiceUser ? "/team/service-users" : "/team/users"}
+            label={isServiceUser ? "Service Users" : "Users"}
             disabled={!permission.users.read}
-            icon={<TeamIcon size={13} />}
+            icon={
+              isServiceUser ? <IconSettings2 size={17} /> : <User2 size={16} />
+            }
           />
-
-          {isServiceUser ? (
-            <Breadcrumbs.Item
-              href={"/team/service-users"}
-              label={"Service Users"}
-              icon={<IconSettings2 size={17} />}
-            />
-          ) : (
-            <Breadcrumbs.Item
-              href={"/team/users"}
-              label={"Users"}
-              disabled={!permission.users.read}
-              icon={<User2 size={16} />}
-            />
-          )}
-
           <Breadcrumbs.Item label={user.name || user.id} active />
         </Breadcrumbs>
 
@@ -177,21 +168,18 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
           <div>
             <div className={"flex items-center gap-3"}>
               <div
-                className={
-                  "w-10 h-10 rounded-full relative flex items-center justify-center text-white uppercase text-md font-medium bg-nb-gray-900"
-                }
+                className={cn(
+                  "w-10 h-10 rounded-full relative flex items-center justify-center text-nb-gray-100 dark:text-white uppercase text-md font-medium bg-nb-gray-900",
+                  !isServiceUser && "initials-avatar",
+                )}
                 style={
                   isServiceUser
-                    ? {
-                        color: "white",
-                      }
-                    : {
-                        color: user?.name
+                    ? undefined
+                    : getAvatarStyle(user?.name
                           ? generateColorFromString(
                               user?.name || user?.id || "System User",
                             )
-                          : "#808080",
-                      }
+                          : "#808080")
                 }
               >
                 {isServiceUser ? (
@@ -250,20 +238,26 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
                 />
               </div>
             )}
-            <div className={"flex items-start"}>
-              <div className={"w-2/3"}>
-                <Label>User Role</Label>
-                <HelpText>
-                  Set a role for the user to assign access permissions.
-                </HelpText>
-              </div>
-              <div className={"w-1/3"}>
+            <div>
+              <Label>User Role</Label>
+              <HelpText>
+                {cannotChangeOwnerRole
+                  ? "Only the account owner can change the owner's role."
+                  : "Set a role for the user to assign access permissions."}
+              </HelpText>
+              {/* 320px: enough for the longest role name and for the tab row
+                  in the dropdown, without stretching across the column. */}
+              <div className={"max-w-[320px]"}>
                 <UserRoleSelector
                   value={role}
                   onChange={setRole}
                   hideOwner={isServiceUser}
                   currentUser={user}
-                  disabled={isLoggedInUser || !permission.users.update}
+                  disabled={
+                    isLoggedInUser ||
+                    !permission.users.update ||
+                    cannotChangeOwnerRole
+                  }
                 />
               </div>
             </div>

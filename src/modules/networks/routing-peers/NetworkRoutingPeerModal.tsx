@@ -17,6 +17,10 @@ import { notify } from "@components/Notification";
 import Paragraph from "@components/Paragraph";
 import { PeerGroupSelector } from "@components/PeerGroupSelector";
 import { PeerSelector } from "@components/PeerSelector";
+import {
+  isDraftPeerId,
+  isPlaceholderPeer,
+} from "@/modules/control-center/utils/helpers";
 import { SegmentedTabs } from "@components/SegmentedTabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/Tabs";
 import { getOperatingSystem } from "@hooks/useOperatingSystem";
@@ -38,6 +42,7 @@ import {
 import React, { useEffect, useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import { useDialog } from "@/contexts/DialogProvider";
+import { Group } from "@/interfaces/Group";
 import { Network, NetworkRouter } from "@/interfaces/Network";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import { Peer } from "@/interfaces/Peer";
@@ -76,18 +81,36 @@ export default function NetworkRoutingPeerModal({
   );
 }
 
+export type RoutingPeerModalResult = {
+  peer?: Peer;
+  peerGroups: Group[];
+  metric: number;
+  masquerade: boolean;
+  enabled: boolean;
+};
+
 type ContentProps = {
   network: Network;
   router?: NetworkRouter;
   onCreated?: (r: NetworkRouter) => void;
   onUpdated?: (r: NetworkRouter) => void;
+  // false → no API calls; the data comes back via onSaved (draft mode).
+  useSave?: boolean;
+  onSaved?: (r: RoutingPeerModalResult) => void;
+  additionalPeers?: Peer[];
+  // Peers taken by routers the API does not list yet (draft mode).
+  assignedPeers?: string[];
 };
 
-function RoutingPeerModalContent({
+export function RoutingPeerModalContent({
   network,
   router,
   onCreated,
   onUpdated,
+  useSave = true,
+  onSaved,
+  additionalPeers,
+  assignedPeers,
 }: ContentProps) {
   const isRoutingPeer = router ? router.peer != "" : true;
 
@@ -101,14 +124,39 @@ function RoutingPeerModalContent({
     `/networks/${network.id}/routers/${router?.id}`,
   ).put;
 
-  const { data: peer } = useFetchApi<Peer>(
+  const presetIsDraft = isDraftPeerId(router?.peer);
+  const { data: peer, isLoading: peerLoading } = useFetchApi<Peer>(
     "/peers/" + router?.peer,
     true,
     false,
-    router ? router.peer != "" : false,
+    router ? router.peer != "" && !presetIsDraft : false,
   );
 
-  const [routingPeer, setRoutingPeer] = useState<Peer | undefined>(peer);
+  const { data: networkRouters } = useFetchApi<NetworkRouter[]>(
+    `/networks/${network.id}/routers`,
+    true,
+    false,
+    !!network.id,
+  );
+
+  // The router being edited keeps its own peer selectable.
+  const assignedPeerIds = useMemo(
+    () => [
+      ...(networkRouters ?? [])
+        .filter((r) => r.id !== router?.id && !!r.peer)
+        .map((r) => r.peer as string),
+      ...(assignedPeers ?? []),
+    ],
+    [networkRouters, router?.id, assignedPeers],
+  );
+
+  const [selectedPeer, setSelectedPeer] = useState<Peer | undefined | null>(
+    null,
+  );
+  const presetPeer = presetIsDraft
+    ? additionalPeers?.find((p) => p.id === router?.peer)
+    : peer;
+  const routingPeer = selectedPeer === null ? presetPeer : selectedPeer;
 
   const [
     routingPeerGroups,
@@ -131,6 +179,8 @@ function RoutingPeerModalContent({
 
   const isNonLinuxRoutingPeer = useMemo(() => {
     if (!routingPeer) return false;
+    // A placeholder's OS is unknown; non-Linux would lock masquerade on.
+    if (isPlaceholderPeer(routingPeer)) return false;
     return getOperatingSystem(routingPeer.os) != OperatingSystem.LINUX;
   }, [routingPeer]);
 
@@ -139,14 +189,12 @@ function RoutingPeerModalContent({
   }, [isNonLinuxRoutingPeer]);
 
   const addRouter = async () => {
-    // Create groups that do not exist
     const g1 = getAllRoutingGroupsToUpdate();
     const createOrUpdateGroups = uniqBy([...g1], "name").map((g) => g.promise);
     const createdGroups = await Promise.all(
       createOrUpdateGroups.map((call) => call()),
     );
 
-    // Check if routing peer is selected
     const isRoutingPeer = type === "peer";
 
     notify({
@@ -168,14 +216,12 @@ function RoutingPeerModalContent({
   };
 
   const updateRouter = async () => {
-    // Create groups that do not exist
     const g1 = getAllRoutingGroupsToUpdate();
     const createOrUpdateGroups = uniqBy([...g1], "name").map((g) => g.promise);
     const createdGroups = await Promise.all(
       createOrUpdateGroups.map((call) => call()),
     );
 
-    // Check if routing peer is selected
     const isRoutingPeer = type === "peer";
 
     notify({
@@ -198,8 +244,22 @@ function RoutingPeerModalContent({
 
   const canContinue = routingPeer !== undefined || routingPeerGroups.length > 0;
 
+  // Group creation and the API call happen later, on deploy.
+  const saveDraft = () => {
+    onSaved?.({
+      peer: type === "peer" ? routingPeer : undefined,
+      peerGroups: type === "peer" ? [] : routingPeerGroups,
+      metric: parseInt(metric),
+      masquerade: type === "peer" && isNonLinuxRoutingPeer ? true : masquerade,
+      enabled,
+    });
+  };
+
   return (
-    <ModalContent maxWidthClass={"max-w-xl"}>
+    <ModalContent
+      flow={useSave ? "network_router" : undefined}
+      maxWidthClass={"max-w-xl"}
+    >
       <ModalHeader
         icon={<Share2Icon size={16} />}
         title={router ? "Update Routing Peer" : "Add Routing Peer"}
@@ -236,7 +296,7 @@ function RoutingPeerModalContent({
                 value={type}
                 onChange={(state) => {
                   setType(state);
-                  setRoutingPeer(undefined);
+                  setSelectedPeer(undefined);
                   setRoutingPeerGroups([]);
                 }}
               >
@@ -264,8 +324,14 @@ function RoutingPeerModalContent({
                       network.
                     </HelpText>
                     <PeerSelector
-                      onChange={setRoutingPeer}
+                      onChange={setSelectedPeer}
                       value={routingPeer}
+                      additionalPeers={additionalPeers}
+                      disabled={peerLoading}
+                      disabledPeers={assignedPeerIds}
+                      disabledPeerReason={
+                        "This peer is already a routing peer for this network and cannot be assigned again."
+                      }
                     />
                   </div>
                 </SegmentedTabs.Content>
@@ -393,7 +459,9 @@ function RoutingPeerModalContent({
                 disabled={
                   routingPeer == undefined && routingPeerGroups.length <= 0
                 }
-                onClick={router ? updateRouter : addRouter}
+                onClick={
+                  !useSave ? saveDraft : router ? updateRouter : addRouter
+                }
                 data-testid="submit-routing-peer"
               >
                 {router ? (
@@ -445,7 +513,7 @@ const InstallNetBirdWithSetupKeyButton = ({
       .post({
         name,
         type: "one-off",
-        expires_in: 24 * 60 * 60, // 1 day expiration
+        expires_in: 24 * 60 * 60, // 1 day expiration in seconds
         revoked: false,
         auto_groups: [],
         usage_limit: 1,

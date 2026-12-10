@@ -11,6 +11,7 @@ export interface PostureCheck {
     geo_location_check?: GeoLocationCheck;
     peer_network_range_check?: PeerNetworkRangeCheck;
     process_check?: ProcessCheck;
+    certificate_check?: CertificateCheck;
   };
   policies?: Policy[];
   active?: boolean;
@@ -65,6 +66,10 @@ export interface Process {
   windows_path?: string;
 }
 
+export interface CertificateCheck {
+  ca_certificates: string[];
+}
+
 export const windowsKernelVersions: SelectOption[] = [
   { value: "10.0", label: "Windows 10" },
   { value: "10.0.2", label: "Windows 11" },
@@ -76,6 +81,8 @@ export const iOSVersions: SelectOption[] = [
   { value: "16.0", label: "iOS 16.x" },
   { value: "17.0", label: "iOS 17.x" },
   { value: "18.0", label: "iOS 18.x" },
+  { value: "26.0", label: "iOS 26.x" },
+  { value: "27.0", label: "iOS 27.x" },
 ];
 
 export const macOSVersions: SelectOption[] = [
@@ -90,6 +97,8 @@ export const macOSVersions: SelectOption[] = [
   { value: "13.0", label: "macOS Ventura" },
   { value: "14.0", label: "macOS Sonoma" },
   { value: "15.0", label: "macOS Sequoia" },
+  { value: "26.0", label: "macOS Tahoe" },
+  { value: "27.0", label: "macOS Golden Gate" },
 ];
 
 export const androidVersions: SelectOption[] = [
@@ -102,4 +111,5 @@ export const androidVersions: SelectOption[] = [
   { value: "14", label: "Android 14" },
   { value: "15", label: "Android 15" },
   { value: "16", label: "Android 16" },
+  { value: "17", label: "Android 17" },
 ];

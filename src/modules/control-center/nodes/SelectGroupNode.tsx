@@ -8,8 +8,10 @@ import { Handle, type Node, Position } from "@xyflow/react";
 import { sortBy } from "lodash";
 import { ChevronsUpDown } from "lucide-react";
 import * as React from "react";
-import { useMemo } from "react";
 import { Group } from "@/interfaces/Group";
+import { useCanvasUI } from "@/modules/control-center/contexts/ControlCenterContext";
+import { useCloseOnCanvasClick } from "@/modules/control-center/hooks/useCloseOnCanvasClick";
+import { getGroupCountLabel } from "@/modules/control-center/utils/helpers";
 
 type NodeProps = Node<
   {
@@ -38,19 +40,16 @@ export const SelectGroupNode = ({ data, id }: NodeProps) => {
     "asc",
   );
 
-  const group = groups?.find((g) => g.id === data.currentGroup);
+  const { groupUserCounts, selectedGroup } = useCanvasUI();
+  const currentGroup = selectedGroup || data.currentGroup;
+  const group = groups?.find((g) => g.id === currentGroup);
+  const countLabel = getGroupCountLabel(
+    group,
+    group ? groupUserCounts.get(group.id ?? group.name) : 0,
+  );
 
-  const countLabel = useMemo(() => {
-    const peerCount = group?.peers_count || 0;
-    const resourceCount = group?.resources_count || 0;
-    if (resourceCount === 0) {
-      return `${peerCount} Peer(s)`;
-    }
-    if (peerCount === 0) {
-      return `${resourceCount} Resource(s)`;
-    }
-    return `${peerCount} Peer(s), ${resourceCount} Resource(s)`;
-  }, [group]);
+  const [open, setOpen] = React.useState(false);
+  useCloseOnCanvasClick(open, () => setOpen(false));
 
   return (
     <div
@@ -60,11 +59,14 @@ export const SelectGroupNode = ({ data, id }: NodeProps) => {
     >
       <SelectDropdown
         variant={"secondary"}
-        value={data.currentGroup}
+        deferChange
+        value={currentGroup}
         onChange={data.onChange}
         options={groupOptions}
         showSearch={true}
         searchPlaceholder={"Search groups..."}
+        open={open}
+        onOpenChange={setOpen}
         popoverWidth={280}
         className={"!bg-nb-gray-920  !hover:bg-nb-gray-925 !text-nb-gray-300"}
         size={"xs"}
@@ -74,7 +76,7 @@ export const SelectGroupNode = ({ data, id }: NodeProps) => {
           {group && (
             <div
               className={
-                "flex w-full items-center justify-between text-nb-gray-300 gap-2 text-sm pl-3 pr-5 py-3 font-normal"
+                "flex w-full items-center justify-between text-nb-gray-300 gap-2 text-sm pl-4 pr-5 py-3.5 font-normal"
               }
             >
               <div className={"flex items-center gap-3 font-normal text-sm"}>
@@ -99,7 +101,7 @@ export const SelectGroupNode = ({ data, id }: NodeProps) => {
                   </div>
                   <div
                     className={
-                      "text-nb-gray-400 whitespace-nowrap text-xs text-left"
+                      "text-nb-gray-400 whitespace-nowrap text-sm text-left"
                     }
                   >
                     {countLabel}
@@ -119,7 +121,7 @@ export const SelectGroupNode = ({ data, id }: NodeProps) => {
           height: 20,
           width: "1px",
           border: "none",
-          backgroundColor: "#3f444b",
+          backgroundColor: "rgb(var(--nb-gray-800))",
           borderRadius: "0px 4px 4px 0px",
           right: -2,
         }}

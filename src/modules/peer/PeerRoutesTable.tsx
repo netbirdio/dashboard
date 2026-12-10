@@ -1,6 +1,7 @@
 import Card from "@components/Card";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
+import { ENABLED_COLUMN_CLASS } from "@components/table/enabledColumnClass";
 import NoResults from "@components/ui/NoResults";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { cn } from "@utils/helpers";
@@ -27,6 +28,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
+    meta: { minWidth: 200 },
     cell: ({ row }) => <PeerRouteNameCell route={row.original} />,
   },
   {
@@ -54,15 +56,19 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
   {
     id: "enabled",
     accessorKey: "enabled",
-    sortingFn: "basic",
+    enableSorting: false,
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
     header: ({ column }) => (
-      <DataTableHeader column={column}>Active</DataTableHeader>
+      <DataTableHeader column={column} sorting={false}>
+        Active
+      </DataTableHeader>
     ),
     cell: ({ row }) => <PeerRouteActiveCell route={row.original} />,
   },
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <PeerRouteActionCell route={row.original} />,
   },
 ];

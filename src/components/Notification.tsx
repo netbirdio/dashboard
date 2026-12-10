@@ -180,13 +180,31 @@ export default function Notification<T>({
       >
         <div className={"flex items-center gap-4"}>
           <div
-            className={classNames(
-              "h-8 w-8  shadow-sm text-white flex items-center justify-center rounded-md shrink-0",
+            data-testid={"notification-icon"}
+            // Whether a toast reads as a success or a failure is carried by
+            // the tile's colour alone, which a test can only assert as a
+            // tailwind class. Naming the state says the same thing without
+            // pinning the palette. "success" is the default green tick
+            // specifically, so a caller that supplied its own colour is
+            // "custom" rather than folded in with it.
+            data-variant={
               loading
-                ? "bg-nb-gray-900"
+                ? "loading"
                 : error
-                ? "bg-red-500"
-                : backgroundColor || "bg-green-500",
+                ? "error"
+                : backgroundColor || icon
+                ? "custom"
+                : "success"
+            }
+            className={classNames(
+              "h-8 w-8  shadow-sm flex items-center justify-center rounded-md shrink-0",
+              loading
+                ? "bg-nb-gray-900 text-nb-gray-100 dark:text-white"
+                : error
+                ? "bg-red-500 text-white"
+                : backgroundColor
+                ? `${backgroundColor} text-white`
+                : "bg-green-600 text-white dark:bg-green-500",
             )}
           >
             {loading ? (

@@ -6,6 +6,7 @@ import * as React from "react";
 import {useMemo} from "react";
 import NetworkRoutesIcon from "@/assets/icons/NetworkRoutesIcon";
 import PeerIcon from "@/assets/icons/PeerIcon";
+import {useMatomoEvent} from "@/cloud/analytics/MatomoProvider";
 import {Intent} from "@/modules/onboarding/Onboarding";
 
 type Props =   {
@@ -54,6 +55,8 @@ export const OnboardingIntent = ({onSelect, useCases, isBusiness}: Props) => {
         }
         return false;
     }, [useCases]);
+
+    useMatomoEvent(!!useCases && "intent_recommended", isNetworksRecommended && "networks", isP2PRecommended && "p2p", !isNetworksRecommended && !isP2PRecommended && "none");
 
     return (
         <div className={"relative flex flex-col h-full justify-between"}>
@@ -104,21 +107,24 @@ type IntentCardProps = {
     icon: React.ReactNode;
     onClick: () => void;
     recommended?: boolean;
+    "data-testid"?: string;
 };
 
-const IntentCard = ({
+export const IntentCard = ({
                         title,
                         description,
                         icon,
                         onClick,
                         recommended,
+                        "data-testid": dataTestId,
                     }: IntentCardProps) => {
     return (
         <button
             className={
-                "px-6 py-6 flex items-start flex-col relative hover:bg-nb-gray-920 transition-all group first:border-b border-nb-gray-900"
+                "px-6 py-6 flex items-start flex-col relative hover:bg-nb-gray-920 transition-all group border-b last:border-b-0 border-nb-gray-900"
             }
             onClick={onClick}
+            data-testid={dataTestId}
         >
             <div className={"flex gap-6"}>
                 <div
