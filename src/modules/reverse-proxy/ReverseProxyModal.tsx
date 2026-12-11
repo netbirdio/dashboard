@@ -439,6 +439,21 @@ export default function ReverseProxyModal({
     );
   };
 
+  // AppSec inspects HTTP requests on domains that support it. The rules tab can be unmounted
+  // while the service mode or domain changes, so a retained AppSec mode is dropped here, and
+  // restrictions that held nothing else are treated as not configured.
+  const submittedRestrictions = (() => {
+    if (!accessRestrictions) return undefined;
+    if (!isL4Mode && selectedDomain?.supports_appsec !== false) {
+      return accessRestrictions;
+    }
+    const rest = { ...accessRestrictions, appsec_mode: undefined };
+    const hasRules = Object.values(rest).some((v) =>
+      Array.isArray(v) ? v.length > 0 : !!v && v !== "off",
+    );
+    return hasRules ? rest : undefined;
+  })();
+
   const isUnprotected =
     !isPrivate &&
     !passwordEnabled &&
@@ -446,7 +461,7 @@ export default function ReverseProxyModal({
     !bearerEnabled &&
     !linkAuthEnabled &&
     !headerAuthsEnabled &&
-    !accessRestrictions;
+    !submittedRestrictions;
 
   const handleSubmit = async () => {
     if (isUnprotected) {
@@ -545,7 +560,7 @@ export default function ReverseProxyModal({
         pass_host_header: isL4Mode ? undefined : passHostHeader,
         rewrite_redirects: isL4Mode ? undefined : rewriteRedirects,
         auth: isL4Mode ? undefined : auth,
-        access_restrictions: accessRestrictions,
+        access_restrictions: submittedRestrictions,
         private: isPrivate ? true : undefined,
         access_groups: isPrivate
           ? savedAccessGroups.map((g) => g.id as string)
@@ -815,6 +830,7 @@ export default function ReverseProxyModal({
                 onChange={setAccessRestrictions}
                 onValidationChange={setAccessControlHasErrors}
                 supportsCrowdSec={selectedDomain?.supports_crowdsec}
+                supportsAppSec={!isL4Mode && selectedDomain?.supports_appsec}
               />
             </div>
           </TabsContent>
