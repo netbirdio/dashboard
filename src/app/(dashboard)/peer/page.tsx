@@ -34,6 +34,7 @@ import {
   NetworkIcon,
   PencilIcon,
   RadioTowerIcon,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -56,7 +57,11 @@ import { usePermissions } from "@/contexts/PermissionsProvider";
 import RoutesProvider from "@/contexts/RoutesProvider";
 import { useHasChanges } from "@/hooks/useHasChanges";
 import type { Group } from "@/interfaces/Group";
-import { type Peer, peerMacAddresses } from "@/interfaces/Peer";
+import {
+  type Peer,
+  peerMacAddresses,
+  peerPostQuantumLabel,
+} from "@/interfaces/Peer";
 import type { User } from "@/interfaces/User";
 import PageContainer from "@/layouts/PageContainer";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
@@ -519,6 +524,7 @@ function PeerInformationCard({ peer }: Readonly<{ peer: Peer }>) {
   const countryText = useMemo(() => {
     return getRegionByPeer(peer);
   }, [getRegionByPeer, peer]);
+  const postQuantumLabel = peerPostQuantumLabel(peer);
 
   const handleSaveIP = (newIP: string) => {
     notify({
@@ -697,6 +703,32 @@ function PeerInformationCard({ peer }: Readonly<{ peer: Peer }>) {
                 </>
               }
               value={peer.serial_number}
+            />
+          )}
+
+          {peer.system_hardware_uuid && (
+            <Card.ListItem
+              copy
+              copyText={"Hardware UUID"}
+              label={
+                <>
+                  <Barcode size={16} className={"shrink-0"} />
+                  Hardware UUID
+                </>
+              }
+              value={peer.system_hardware_uuid}
+            />
+          )}
+
+          {postQuantumLabel && (
+            <Card.ListItem
+              label={
+                <>
+                  <ShieldCheck size={16} className={"shrink-0"} />
+                  Post-Quantum Key Exchange
+                </>
+              }
+              value={postQuantumLabel}
             />
           )}
 

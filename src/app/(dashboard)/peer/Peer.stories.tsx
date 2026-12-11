@@ -37,6 +37,11 @@ export const Server: Story = {
   parameters: peer("peer-web-server"),
   play: async () => void (await loaded()),
 };
+// A client too old for ML-KEM shows "Not supported" for post-quantum.
+export const PostQuantumUnsupported: Story = {
+  parameters: peer("peer-windows"),
+  play: async () => void (await loaded()),
+};
 export const RoutingPeer: Story = {
   parameters: peer("peer-router-berlin"),
   play: async () => void (await loaded()),

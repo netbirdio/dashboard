@@ -51,6 +51,8 @@ type PeerSeed = {
   country: string;
   connectionIp: string;
   serial?: string;
+  hardwareUuid?: string;
+  pq?: "unsupported" | "off" | "permissive" | "strict";
   ssh?: boolean;
   expiration?: boolean;
   inactivity?: boolean;
@@ -82,6 +84,8 @@ const seeds: PeerSeed[] = [
     country: "DE",
     connectionIp: "84.191.20.11",
     serial: "C02F1234Q6L4",
+    hardwareUuid: "8B2F2E4A-6C1D-5E3F-9A7B-1C2D3E4F5A6B",
+    pq: "permissive",
     expiration: true,
     created: "2025-02-03T08:12:00Z",
     macs: ["a4:83:e7:12:9c:01"],
@@ -102,6 +106,7 @@ const seeds: PeerSeed[] = [
     country: "DE",
     connectionIp: "93.104.7.200",
     serial: "PF3XK9LM",
+    pq: "unsupported",
     expiration: true,
     created: "2025-03-11T14:00:00Z",
     macs: ["00:1a:2b:3c:4d:5e"],
@@ -173,6 +178,7 @@ const seeds: PeerSeed[] = [
     country: "DE",
     connectionIp: "3.120.45.10",
     ssh: true,
+    pq: "strict",
     created: "2025-01-20T10:00:00Z",
     extraLabels: ["www", "api"],
     macs: ["02:42:ac:11:00:02", "02:42:ac:11:00:03"],
@@ -354,6 +360,9 @@ export const peers = seeds.map((s) => ({
   country_code: s.country,
   connection_ip: s.connectionIp,
   serial_number: s.serial ?? "",
+  system_hardware_uuid: s.hardwareUuid,
+  pq_mlkem_capable: s.pq !== undefined && s.pq !== "unsupported",
+  pq_mlkem_mode: s.pq === "permissive" || s.pq === "strict" ? s.pq : "off",
   ephemeral: !!s.ephemeral,
   accessible_peers_count: 6,
   network_addresses: (s.macs ?? []).map((mac, i) => ({
@@ -371,6 +380,8 @@ export const peers = seeds.map((s) => ({
     rosenpass_enabled: s.id === PEER.webServer,
     rosenpass_permissive: false,
     server_ssh_allowed: !!s.ssh,
+    pq_mlkem_enabled: s.pq === "strict",
+    pq_mlkem_strict: s.pq === "strict",
   },
 }));
 

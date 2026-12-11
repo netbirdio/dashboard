@@ -31,9 +31,29 @@ export interface Peer {
   country_code: string;
   connection_ip: string;
   serial_number: string;
+  system_hardware_uuid?: string;
   ephemeral: boolean;
   local_flags?: PeerLocalFlags;
   network_addresses?: NetworkAddress[];
+  pq_mlkem_capable?: boolean;
+  pq_mlkem_mode?: PeerPostQuantumMode;
+}
+
+export type PeerPostQuantumMode = "off" | "permissive" | "strict";
+
+// peerPostQuantumLabel describes the ML-KEM post-quantum key exchange a peer
+// runs. It returns undefined when the management server does not report it.
+export function peerPostQuantumLabel(peer: Peer): string | undefined {
+  if (peer.pq_mlkem_capable === undefined) return undefined;
+  if (!peer.pq_mlkem_capable) return "Not supported";
+  switch (peer.pq_mlkem_mode) {
+    case "strict":
+      return "Enabled (Strict)";
+    case "permissive":
+      return "Enabled (Permissive)";
+    default:
+      return "Disabled";
+  }
 }
 
 export interface NetworkAddress {
@@ -67,4 +87,6 @@ export interface PeerLocalFlags {
   rosenpass_permissive: boolean;
   server_ssh_allowed: boolean;
   server_vnc_allowed: boolean;
+  pq_mlkem_enabled?: boolean;
+  pq_mlkem_strict?: boolean;
 }
