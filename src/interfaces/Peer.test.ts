@@ -5,43 +5,26 @@ import {
   peerPostQuantumLabel,
 } from "@/interfaces/Peer";
 
-const peer = (fields: Partial<Peer>) => fields as Peer;
-const flags = (fields: Partial<PeerLocalFlags>) => fields as PeerLocalFlags;
+const peer = (local?: Partial<PeerLocalFlags>) =>
+  ({ local_flags: local as PeerLocalFlags | undefined }) as Peer;
 
 describe("peerPostQuantumLabel", () => {
-  it("hides the status when management does not report support", () => {
-    expect(peerPostQuantumLabel(peer({}))).toBeUndefined();
-  });
-
-  it("reports clients too old for ML-KEM as not supported", () => {
-    // An old client can still carry local flags; support wins.
+  it("hides the status when management does not return the flags", () => {
+    expect(peerPostQuantumLabel(peer())).toBeUndefined();
+    // Older management servers return local flags without the ML-KEM ones.
     expect(
-      peerPostQuantumLabel(
-        peer({
-          pq_mlkem_capable: false,
-          local_flags: flags({ pq_mlkem_enabled: true }),
-        }),
-      ),
-    ).toBe("Not supported");
+      peerPostQuantumLabel(peer({ rosenpass_enabled: true })),
+    ).toBeUndefined();
   });
 
   it.each([
-    [{}, "Disabled"],
-    [{ pq_mlkem_enabled: true }, "Enabled (Permissive)"],
+    [{ pq_mlkem_enabled: false, pq_mlkem_strict: false }, "Disabled"],
+    [
+      { pq_mlkem_enabled: true, pq_mlkem_strict: false },
+      "Enabled (Permissive)",
+    ],
     [{ pq_mlkem_enabled: true, pq_mlkem_strict: true }, "Enabled (Strict)"],
-    // Strict on its own still means strict: the client treats it as enabled.
-    [{ pq_mlkem_strict: true }, "Enabled (Strict)"],
-  ])("describes local flags %o", (local, label) => {
-    expect(
-      peerPostQuantumLabel(
-        peer({ pq_mlkem_capable: true, local_flags: flags(local) }),
-      ),
-    ).toBe(label);
-  });
-
-  it("treats missing local flags as disabled", () => {
-    expect(peerPostQuantumLabel(peer({ pq_mlkem_capable: true }))).toBe(
-      "Disabled",
-    );
+  ])("describes reported flags %o", (local, label) => {
+    expect(peerPostQuantumLabel(peer(local))).toBe(label);
   });
 });

@@ -52,7 +52,7 @@ type PeerSeed = {
   connectionIp: string;
   serial?: string;
   hardwareUuid?: string;
-  pq?: "unsupported" | "off" | "permissive" | "strict";
+  pq?: "permissive" | "strict";
   ssh?: boolean;
   expiration?: boolean;
   inactivity?: boolean;
@@ -106,7 +106,6 @@ const seeds: PeerSeed[] = [
     country: "DE",
     connectionIp: "93.104.7.200",
     serial: "PF3XK9LM",
-    pq: "unsupported",
     expiration: true,
     created: "2025-03-11T14:00:00Z",
     macs: ["00:1a:2b:3c:4d:5e"],
@@ -361,7 +360,6 @@ export const peers = seeds.map((s) => ({
   connection_ip: s.connectionIp,
   serial_number: s.serial ?? "",
   system_hardware_uuid: s.hardwareUuid,
-  pq_mlkem_capable: s.pq !== undefined && s.pq !== "unsupported",
   ephemeral: !!s.ephemeral,
   accessible_peers_count: 6,
   network_addresses: (s.macs ?? []).map((mac, i) => ({

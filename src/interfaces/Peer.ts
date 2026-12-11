@@ -35,16 +35,15 @@ export interface Peer {
   ephemeral: boolean;
   local_flags?: PeerLocalFlags;
   network_addresses?: NetworkAddress[];
-  pq_mlkem_capable?: boolean;
 }
 
-// peerPostQuantumLabel describes the peer's own ML-KEM post-quantum setting.
-// It returns undefined when the management server does not report support.
+// peerPostQuantumLabel describes the ML-KEM post-quantum mode the peer reports
+// running. It returns undefined when the management server does not return it.
 export function peerPostQuantumLabel(peer: Peer): string | undefined {
-  if (peer.pq_mlkem_capable === undefined) return undefined;
-  if (!peer.pq_mlkem_capable) return "Not supported";
-  if (peer.local_flags?.pq_mlkem_strict) return "Enabled (Strict)";
-  if (peer.local_flags?.pq_mlkem_enabled) return "Enabled (Permissive)";
+  const flags = peer.local_flags;
+  if (flags?.pq_mlkem_enabled === undefined) return undefined;
+  if (flags.pq_mlkem_strict) return "Enabled (Strict)";
+  if (flags.pq_mlkem_enabled) return "Enabled (Permissive)";
   return "Disabled";
 }
 
