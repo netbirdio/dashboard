@@ -362,7 +362,6 @@ export const peers = seeds.map((s) => ({
   serial_number: s.serial ?? "",
   system_hardware_uuid: s.hardwareUuid,
   pq_mlkem_capable: s.pq !== undefined && s.pq !== "unsupported",
-  pq_mlkem_mode: s.pq === "permissive" || s.pq === "strict" ? s.pq : "off",
   ephemeral: !!s.ephemeral,
   accessible_peers_count: 6,
   network_addresses: (s.macs ?? []).map((mac, i) => ({
@@ -380,7 +379,7 @@ export const peers = seeds.map((s) => ({
     rosenpass_enabled: s.id === PEER.webServer,
     rosenpass_permissive: false,
     server_ssh_allowed: !!s.ssh,
-    pq_mlkem_enabled: s.pq === "strict",
+    pq_mlkem_enabled: s.pq === "permissive" || s.pq === "strict",
     pq_mlkem_strict: s.pq === "strict",
   },
 }));
