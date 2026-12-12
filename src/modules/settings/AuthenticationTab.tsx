@@ -239,8 +239,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   }
 
   const latestDraft = useRef(draft);
+  const latestServerKey = useRef(serverKey);
   useEffect(() => {
     latestDraft.current = draft;
+    latestServerKey.current = serverKey;
   });
 
   const saveChanges = async () => {
@@ -249,56 +251,66 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
     savingRef.current = true;
     setIsSaving(true);
 
+    const request = saveRequest.put({
+      id: account.id,
+      settings: {
+        ...account.settings,
+        peer_login_expiration_enabled: login.enabled,
+        peer_login_expiration: login.seconds,
+        peer_inactivity_expiration_enabled: inactivity.enabled,
+        peer_inactivity_expiration: inactivity.seconds,
+        extra: {
+          ...account.settings?.extra,
+          peer_approval_enabled: isAnyIntegrationEnabled ? false : peerApproval,
+          user_approval_required: userApprovalRequired,
+        },
+        local_mfa_enabled: isLocalMFAEnabled,
+      },
+    } as Account);
+
     notify({
       title: "Save Authentication Settings",
       description: "Authentication settings successfully saved.",
-      promise: saveRequest
-        .put({
-          id: account.id,
-          settings: {
-            ...account.settings,
-            peer_login_expiration_enabled: login.enabled,
-            peer_login_expiration: login.seconds,
-            peer_inactivity_expiration_enabled: inactivity.enabled,
-            peer_inactivity_expiration: inactivity.seconds,
-            extra: {
-              ...account.settings?.extra,
-              peer_approval_enabled: isAnyIntegrationEnabled
-                ? false
-                : peerApproval,
-              user_approval_required: userApprovalRequired,
-            },
-            local_mfa_enabled: isLocalMFAEnabled,
-          },
-        } as Account)
-        .then(() => {
-          setSavedLogin(login);
-          if (
-            shouldResetDraft(login, submitted.login, latestDraft.current.login)
-          ) {
-            setExpiresIn(login.value);
-            setExpireInterval(login.unit);
-          }
-          setSavedInactivity(inactivity);
-          if (
-            shouldResetDraft(
-              inactivity,
-              submitted.inactivity,
-              latestDraft.current.inactivity,
-            )
-          ) {
-            setPeerInactivityExpiresIn(inactivity.value);
-            setPeerInactivityExpireInterval(inactivity.unit);
-          }
-          updateRef(changes);
-          mutate("/accounts");
-        })
-        .finally(() => {
-          savingRef.current = false;
-          setIsSaving(false);
-        }),
+      promise: request,
       loadingMessage: "Saving the authentication settings...",
     });
+
+    request
+      .then(async () => {
+        updateRef(changes);
+        if (latestServerKey.current !== serverKey) {
+          // The account changed while the request ran, so this render's
+          // values are not what the server holds now. Keep Save off until the
+          // refetched account has been rebased onto the form.
+          await mutate("/accounts").catch(() => {});
+          return;
+        }
+        setSavedLogin(login);
+        if (
+          shouldResetDraft(login, submitted.login, latestDraft.current.login)
+        ) {
+          setExpiresIn(login.value);
+          setExpireInterval(login.unit);
+        }
+        setSavedInactivity(inactivity);
+        if (
+          shouldResetDraft(
+            inactivity,
+            submitted.inactivity,
+            latestDraft.current.inactivity,
+          )
+        ) {
+          setPeerInactivityExpiresIn(inactivity.value);
+          setPeerInactivityExpireInterval(inactivity.unit);
+        }
+        mutate("/accounts");
+      })
+      // A failed request is reported by the notification.
+      .catch(() => {})
+      .finally(() => {
+        savingRef.current = false;
+        setIsSaving(false);
+      });
   };
 
   return (

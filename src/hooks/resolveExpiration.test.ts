@@ -1,4 +1,8 @@
-import { resolveExpiration } from "@hooks/resolveExpiration";
+import {
+  rebaseExpiration,
+  resolveExpiration,
+  shouldResetDraft,
+} from "@hooks/resolveExpiration";
 import { describe, expect, it } from "vitest";
 
 const saved = { enabled: true, seconds: 7201, value: "2.00", unit: "hours" };
@@ -138,5 +142,89 @@ describe("an unedited stored inactivity duration that is enabled", () => {
 
   it.each([0, 1, 9_223_372_036])("is kept at %s seconds", (seconds) => {
     expect(resolve(seconds).seconds).toBe(seconds);
+  });
+});
+
+describe("shouldResetDraft", () => {
+  const submitted = { enabled: false, value: "5", unit: "hours" };
+
+  it("resets a disabled draft nobody touched", () => {
+    expect(shouldResetDraft({ enabled: false }, submitted, submitted)).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["saved as enabled", { enabled: true }, submitted],
+    ["turned back on", { enabled: false }, { ...submitted, enabled: true }],
+    ["value edited", { enabled: false }, { ...submitted, value: "6" }],
+    ["unit edited", { enabled: false }, { ...submitted, unit: "days" }],
+  ])("keeps the draft when %s", (_, saved, current) => {
+    expect(shouldResetDraft(saved, submitted, current)).toBe(false);
+  });
+});
+
+describe("rebaseExpiration", () => {
+  const savedState = {
+    enabled: true,
+    seconds: 3600,
+    value: "1",
+    unit: "hours",
+  };
+  const server = { enabled: true, seconds: 1800 };
+  const display = { value: "30", unit: "minutes" };
+  const clean = { enabled: true, value: "1", unit: "hours" };
+
+  it("does nothing while the server still matches the saved values", () => {
+    expect(
+      rebaseExpiration(
+        savedState,
+        clean,
+        { enabled: true, seconds: 3600 },
+        display,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("moves an unedited draft and the baseline to the server values", () => {
+    expect(rebaseExpiration(savedState, clean, server, display)).toEqual({
+      saved: { enabled: true, seconds: 1800, value: "30", unit: "minutes" },
+      draft: { enabled: true, value: "30", unit: "minutes" },
+    });
+  });
+
+  it("keeps an edited duration, value and unit together, and moves the baseline", () => {
+    const result = rebaseExpiration(
+      savedState,
+      { enabled: true, value: "2", unit: "hours" },
+      server,
+      display,
+    );
+    expect(result?.draft).toEqual({ enabled: true, value: "2", unit: "hours" });
+    expect(result?.saved.seconds).toBe(1800);
+  });
+
+  it("keeps an edited flag while the duration follows the server", () => {
+    const result = rebaseExpiration(
+      savedState,
+      { enabled: false, value: "1", unit: "hours" },
+      server,
+      display,
+    );
+    expect(result?.draft).toEqual({
+      enabled: false,
+      value: "30",
+      unit: "minutes",
+    });
+  });
+
+  it("follows a flag the server changed when the draft was not edited", () => {
+    const result = rebaseExpiration(
+      savedState,
+      clean,
+      { enabled: false, seconds: 3600 },
+      { value: "1", unit: "hours" },
+    );
+    expect(result?.draft.enabled).toBe(false);
   });
 });

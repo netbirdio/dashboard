@@ -12,6 +12,11 @@ import AuthenticationTab from "@/modules/settings/AuthenticationTab";
 import { account } from "@/storybook/fixtures";
 
 const put = vi.fn().mockResolvedValue(undefined);
+const mutate = vi.fn().mockResolvedValue(undefined);
+vi.mock("swr", async (original) => ({
+  ...(await original<typeof import("swr")>()),
+  useSWRConfig: () => ({ mutate }),
+}));
 vi.mock("@utils/api", () => ({ useApiCall: () => ({ put }) }));
 vi.mock("@components/Notification", () => ({
   notify: ({ promise }: { promise: Promise<void> }) => promise.catch(() => {}),
@@ -34,6 +39,7 @@ vi.mock("@/cloud/sign-in-domains/SignInDomainsSettings", () => ({
 afterEach(() => {
   cleanup();
   put.mockReset().mockResolvedValue(undefined);
+  mutate.mockReset().mockResolvedValue(undefined);
 });
 
 const settings = {
@@ -408,4 +414,89 @@ it("finishes a save whose tab was left while the request was pending", async () 
   unmount();
   await finish();
   expect(put).toHaveBeenCalledTimes(1);
+});
+
+// Another admin's change arrives while our save is on its way. The PUT then
+// overwrites it with the durations this tab had when Save was clicked, so
+// the refetched account, not that snapshot, has to decide what the form shows.
+function saveWhileAccountChanges() {
+  const view = render(tab(settings));
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  const finishPut = deferPut();
+  let finishRefetch = () => {};
+  mutate.mockImplementationOnce(
+    () => new Promise<void>((resolve) => (finishRefetch = () => resolve())),
+  );
+  fireEvent.click(save);
+  view.rerender(tab(fromServer));
+  const serverAfterPut = {
+    ...settings,
+    extra: { ...settings.extra, user_approval_required: true },
+  };
+  return {
+    save,
+    serverAfterPut,
+    rerender: view.rerender,
+    finishPut,
+    refetch: async (next: typeof settings) => {
+      view.rerender(tab(next));
+      await act(async () => finishRefetch());
+    },
+  };
+}
+
+const value = (testId: string) =>
+  (screen.getByTestId(testId) as HTMLInputElement).value;
+
+it("rebases unedited fields onto the refetched account when it changed during the save", async () => {
+  const { save, serverAfterPut, finishPut, refetch } =
+    saveWhileAccountChanges();
+  expect(value("peer-inactivity-expiration-input")).toBe("30");
+  expect(value("peer-login-expiration-input")).toBe("3");
+
+  await finishPut();
+  expect(mutate).toHaveBeenCalledWith("/accounts");
+  await refetch(serverAfterPut);
+
+  expect(value("peer-inactivity-expiration-input")).toBe("1.00");
+  expect(
+    screen.getByTestId("peer-inactivity-expiration-select-value").textContent,
+  ).toBe("Days");
+  expect(value("peer-login-expiration-input")).toBe("2.00");
+  expect(save.disabled).toBe(true);
+
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put.mock.calls[1][0].settings).toMatchObject({
+    peer_login_expiration: 7201,
+    peer_inactivity_expiration: 86500,
+  });
+});
+
+it("keeps an edit made during the save when the account changed during it", async () => {
+  const { save, serverAfterPut, finishPut, refetch } =
+    saveWhileAccountChanges();
+  fireEvent.change(screen.getByTestId("peer-inactivity-expiration-input"), {
+    target: { value: "7" },
+  });
+
+  await finishPut();
+  expect(save.disabled).toBe(true);
+  await refetch(serverAfterPut);
+
+  expect(value("peer-inactivity-expiration-input")).toBe("7");
+  expect(
+    screen.getByTestId("peer-inactivity-expiration-select-value").textContent,
+  ).toBe("Minutes");
+  expect(value("peer-login-expiration-input")).toBe("2.00");
+  expect(save.disabled).toBe(false);
+
+  fireEvent.click(save);
+  expect(put.mock.calls[1][0].settings).toMatchObject({
+    peer_login_expiration: 7201,
+    peer_inactivity_expiration: 420,
+  });
 });
