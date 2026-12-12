@@ -241,6 +241,14 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
     if (rebasedLogin && !rebasedLogin.draft.enabled) {
       setPeerInactivityExpirationEnabled(false);
     }
+    // The inactivity switch cannot be changed while session expiration is
+    // off, so when the account turns it back on, the switch follows the
+    // account again instead of keeping the forced off state.
+    if (rebasedLogin?.draft.enabled && !draft.login.enabled) {
+      setPeerInactivityExpirationEnabled(
+        (rebasedInactivity?.saved ?? savedInactivity).enabled,
+      );
+    }
   }
 
   const latestDraft = useRef(draft);

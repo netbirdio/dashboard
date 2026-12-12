@@ -525,6 +525,36 @@ it("turns the inactivity switch off when the account arrives with session expira
   ).toBe(true);
 });
 
+it("restores the inactivity switch when the account turns session expiration back on", async () => {
+  const { rerender } = render(tab(settings));
+  const inactivity = screen.getByTestId("peer-inactivity-expiration");
+  const off = { ...settings, peer_login_expiration_enabled: false };
+  rerender(tab(off));
+  expect(inactivity.getAttribute("data-state")).toBe("unchecked");
+
+  rerender(tab(settings));
+  expect(
+    screen.getByTestId("peer-login-expiration").getAttribute("data-state"),
+  ).toBe("checked");
+  expect(inactivity.getAttribute("data-state")).toBe("checked");
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+
+  rerender(tab(off));
+  rerender(tab({ ...settings, peer_inactivity_expiration: 1800 }));
+  expect(inactivity.getAttribute("data-state")).toBe("checked");
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings).toMatchObject({
+    peer_login_expiration_enabled: true,
+    peer_inactivity_expiration_enabled: true,
+    peer_inactivity_expiration: 1800,
+  });
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
 // The accessible description: the text of the elements aria-describedby names.
 const computeAccessibleDescription = (element: HTMLElement) =>
   (element.getAttribute("aria-describedby") ?? "")
