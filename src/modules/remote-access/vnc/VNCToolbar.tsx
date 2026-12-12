@@ -54,6 +54,7 @@ export default function VNCToolbar({
   // The menu renders in a portal, outside the toolbar's hover and focus
   // area, so the toolbar is held open while it is.
   const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+  const displayPicked = useRef(false);
   const displayMenuShown = displayMenuOpen && !displayPickerDisabled;
 
   // The separator ahead of End session only earns its place if something is
@@ -240,9 +241,13 @@ export default function VNCToolbar({
                 <DropdownMenuContent
                   align="center"
                   className="max-h-80 overflow-y-auto"
-                  // Focus goes back to the remote screen rather than the
-                  // trigger, so typing continues where it left off.
-                  onCloseAutoFocus={(e) => e.preventDefault()}
+                  // After a pick, focus stays on the remote screen that
+                  // onSelectDisplay focused, so typing continues there. A
+                  // dismissal returns focus to the trigger.
+                  onCloseAutoFocus={(e) => {
+                    if (displayPicked.current) e.preventDefault();
+                    displayPicked.current = false;
+                  }}
                 >
                   <DropdownMenuLabel className="text-xs text-nb-gray-400 font-medium">
                     Display
@@ -252,7 +257,10 @@ export default function VNCToolbar({
                       key={d.id}
                       // The shared item cancels Radix's own select handling,
                       // so the menu is closed here.
+                      role="menuitemradio"
+                      aria-checked={d.id === selectedDisplay}
                       onClick={() => {
+                        displayPicked.current = true;
                         setDisplayMenuOpen(false);
                         onSelectDisplay(d.id);
                       }}
