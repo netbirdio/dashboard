@@ -158,3 +158,55 @@ it.each(["login", "inactivity"])(
     expect(put).not.toHaveBeenCalled();
   },
 );
+
+function deferPut() {
+  let resolve = () => {};
+  put.mockImplementationOnce(
+    () => new Promise<void>((r) => (resolve = () => r())),
+  );
+  return () => act(async () => resolve());
+}
+
+it.each([
+  ["login", "peer-login-expiration", {}],
+  [
+    "inactivity",
+    "peer-inactivity-expiration",
+    { peer_inactivity_expiration_enabled: false },
+  ],
+])(
+  "keeps a %s duration edited while a save is pending",
+  async (kind, toggle, override) => {
+    const save = renderSettings({ ...settings, ...override });
+    const input = screen.getByTestId(`${toggle}-input`) as HTMLInputElement;
+    if (kind === "login") fireEvent.click(screen.getByTestId(toggle));
+    fireEvent.change(input, { target: { value: "5" } });
+    fireEvent.click(screen.getByTestId("user-approval-required"));
+    const finish = deferPut();
+    fireEvent.click(save);
+    expect(put).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(toggle));
+    fireEvent.change(input, { target: { value: "9" } });
+    await finish();
+
+    expect(input.value).toBe("9");
+    expect(save.disabled).toBe(false);
+  },
+);
+
+it("shows the saved duration again after saving with the expiration off", async () => {
+  const save = renderSettings({
+    ...settings,
+    peer_inactivity_expiration_enabled: false,
+  });
+  const input = screen.getByTestId(
+    "peer-inactivity-expiration-input",
+  ) as HTMLInputElement;
+  const saved = input.value;
+  fireEvent.change(input, { target: { value: "5" } });
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  await waitFor(() => expect(save.disabled).toBe(true));
+  expect(input.value).toBe(saved);
+});

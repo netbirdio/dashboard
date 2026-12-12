@@ -47,3 +47,18 @@ export function resolveExpiration(
 
   return { ...draft, seconds };
 }
+
+// After a save, a disabled expiration shows its saved value again. Leave the
+// draft alone when it was edited, or turned back on, while the request ran.
+export function shouldResetDraft(
+  saved: { enabled: boolean },
+  submitted: Expiration,
+  current: Expiration,
+) {
+  return (
+    !saved.enabled &&
+    !current.enabled &&
+    current.value === submitted.value &&
+    current.unit === submitted.unit
+  );
+}

@@ -16,7 +16,7 @@ import {
 } from "@components/Select";
 import Separator from "@components/Separator";
 import { SmallBadge } from "@components/ui/SmallBadge";
-import { resolveExpiration } from "@hooks/resolveExpiration";
+import { resolveExpiration, shouldResetDraft } from "@hooks/resolveExpiration";
 import { useExpirationState } from "@hooks/useExpirationState";
 import * as Tabs from "@radix-ui/react-tabs";
 import { IconDevicesCheck } from "@tabler/icons-react";
@@ -30,7 +30,7 @@ import {
   ShieldUserIcon,
   TimerResetIcon,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import { AccountMFASettings } from "@/cloud/mfa/AccountMFASettings";
 import {
@@ -162,8 +162,24 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
     !("error" in login) &&
     !("error" in inactivity);
 
+  // The latest drafts, so a save that finishes later can tell what was edited
+  // while its request was in flight.
+  const draft = {
+    login: { enabled: loginExpiration, value: expiresIn, unit: expireInterval },
+    inactivity: {
+      enabled: loginExpiration && peerInactivityExpirationEnabled,
+      value: peerInactivityExpiresIn,
+      unit: peerInactivityExpireInterval,
+    },
+  };
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  });
+
   const saveChanges = async () => {
     if (!canSave) return;
+    const submitted = draft;
 
     notify({
       title: "Save Authentication Settings",
@@ -189,12 +205,20 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
         } as Account)
         .then(() => {
           setSavedLogin(login);
-          if (!login.enabled) {
+          if (
+            shouldResetDraft(login, submitted.login, latestDraft.current.login)
+          ) {
             setExpiresIn(login.value);
             setExpireInterval(login.unit);
           }
           setSavedInactivity(inactivity);
-          if (!inactivity.enabled) {
+          if (
+            shouldResetDraft(
+              inactivity,
+              submitted.inactivity,
+              latestDraft.current.inactivity,
+            )
+          ) {
             setPeerInactivityExpiresIn(inactivity.value);
             setPeerInactivityExpireInterval(inactivity.unit);
           }
