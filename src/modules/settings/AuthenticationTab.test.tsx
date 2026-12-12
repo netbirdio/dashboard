@@ -39,7 +39,7 @@ afterEach(() => {
 const settings = {
   ...account.settings,
   local_mfa_enabled: false,
-  peer_login_expiration: 7200,
+  peer_login_expiration: 7201,
   peer_inactivity_expiration_enabled: true,
   peer_inactivity_expiration: 86500,
 };
@@ -55,7 +55,7 @@ function renderSettings(initial = settings) {
   ) as HTMLButtonElement;
 }
 
-it("preserves exact inactivity seconds and other settings on an unrelated save", async () => {
+it("preserves both exact durations and other settings on an unrelated save", async () => {
   const save = renderSettings();
   fireEvent.click(screen.getByTestId("user-approval-required"));
   fireEvent.click(save);
@@ -106,3 +106,55 @@ it("keeps a failed save retryable with the same body", async () => {
   expect(put.mock.calls[1]).toEqual(put.mock.calls[0]);
   await waitFor(() => expect(save.disabled).toBe(true));
 });
+
+it("displays a stored zero login as 24 hours and submits a day", async () => {
+  const save = renderSettings({ ...settings, peer_login_expiration: 0 });
+  const input = screen.getByTestId(
+    "peer-login-expiration-input",
+  ) as HTMLInputElement;
+  expect(input.value).toBe("24");
+  expect(
+    screen.getByTestId("peer-login-expiration-select-value").textContent,
+  ).toBe("Hours");
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings.peer_login_expiration).toBe(86400);
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it("keeps an edited duration on a second save before account revalidation", async () => {
+  const save = renderSettings();
+  fireEvent.change(screen.getByTestId("peer-inactivity-expiration-input"), {
+    target: { value: "2" },
+  });
+  fireEvent.click(save);
+  const edited = { ...settings, peer_inactivity_expiration: 172800 };
+  expect(put).toHaveBeenCalledWith({ id: account.id, settings: edited });
+  await waitFor(() => expect(save.disabled).toBe(true));
+
+  fireEvent.click(screen.getByTestId("peer-login-expiration"));
+  fireEvent.click(save);
+  expect(put).toHaveBeenLastCalledWith({
+    id: account.id,
+    settings: {
+      ...edited,
+      peer_login_expiration_enabled: false,
+      peer_inactivity_expiration_enabled: false,
+    },
+  });
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it.each(["login", "inactivity"])(
+  "prevents saving an empty %s duration",
+  (kind) => {
+    const save = renderSettings();
+    fireEvent.click(screen.getByTestId("user-approval-required"));
+    fireEvent.change(screen.getByTestId(`peer-${kind}-expiration-input`), {
+      target: { value: "" },
+    });
+    expect(save.disabled).toBe(true);
+    fireEvent.click(save);
+    expect(put).not.toHaveBeenCalled();
+  },
+);

@@ -18,7 +18,6 @@ import Separator from "@components/Separator";
 import { SmallBadge } from "@components/ui/SmallBadge";
 import { resolveExpiration } from "@hooks/resolveExpiration";
 import { useExpirationState } from "@hooks/useExpirationState";
-import { convertToSeconds } from "@hooks/useTimeFormatter";
 import * as Tabs from "@radix-ui/react-tabs";
 import { IconDevicesCheck } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
@@ -122,6 +121,18 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
    */
   const saveRequest = useApiCall<Account>("/accounts/" + account.id);
 
+  const [savedLogin, setSavedLogin] = useState({
+    enabled: account.settings.peer_login_expiration_enabled,
+    seconds: account.settings.peer_login_expiration || 86400,
+    value: expiresIn,
+    unit: expireInterval,
+  });
+  const login = resolveExpiration("login", savedLogin, {
+    enabled: loginExpiration,
+    value: expiresIn,
+    unit: expireInterval,
+  });
+
   const [savedInactivity, setSavedInactivity] = useState({
     enabled: account.settings.peer_inactivity_expiration_enabled,
     seconds: account.settings.peer_inactivity_expiration ?? 600,
@@ -137,9 +148,8 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   const changes = [
     peerApproval,
     userApprovalRequired,
-    loginExpiration,
-    expiresIn,
-    expireInterval,
+    login.enabled,
+    login.seconds,
     inactivity.enabled,
     inactivity.seconds,
     isLocalMFAEnabled,
@@ -147,11 +157,13 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   const { hasChanges, updateRef } = useHasChanges(changes);
 
   const canSave =
-    hasChanges && permission.settings.update && !("error" in inactivity);
+    hasChanges &&
+    permission.settings.update &&
+    !("error" in login) &&
+    !("error" in inactivity);
 
   const saveChanges = async () => {
     if (!canSave) return;
-    const expiration = convertToSeconds(expiresIn, expireInterval);
 
     notify({
       title: "Save Authentication Settings",
@@ -161,8 +173,8 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
           id: account.id,
           settings: {
             ...account.settings,
-            peer_login_expiration_enabled: loginExpiration,
-            peer_login_expiration: loginExpiration ? expiration : 86400,
+            peer_login_expiration_enabled: login.enabled,
+            peer_login_expiration: login.seconds,
             peer_inactivity_expiration_enabled: inactivity.enabled,
             peer_inactivity_expiration: inactivity.seconds,
             extra: {
@@ -176,6 +188,11 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
           },
         } as Account)
         .then(() => {
+          setSavedLogin(login);
+          if (!login.enabled) {
+            setExpiresIn(login.value);
+            setExpireInterval(login.unit);
+          }
           setSavedInactivity(inactivity);
           if (!inactivity.enabled) {
             setPeerInactivityExpiresIn(inactivity.value);
@@ -351,14 +368,20 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                     require re-authentication.
                   </HelpText>
                 </div>
-                <div className={"w-full flex gap-3"}>
+                <div
+                  className={
+                    "w-full grid grid-cols-[100px_1fr] content-start gap-x-3 [&>p]:col-span-2 [&>p]:row-start-2"
+                  }
+                >
                   <Input
                     placeholder={"7"}
                     maxWidthClass={"min-w-[100px]"}
-                    min={1}
+                    min={expireInterval === "days" ? 1 / 24 : 1}
+                    step="any"
+                    error={"error" in login ? login.error : undefined}
                     disabled={!loginExpiration || !permission.settings.update}
                     data-testid={"peer-login-expiration-input"}
-                    max={180}
+                    max={expireInterval === "days" ? 180 : 4320}
                     className={"w-full"}
                     value={expiresIn}
                     type={"number"}
