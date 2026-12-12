@@ -120,3 +120,23 @@ describe("resolveExpiration", () => {
     ).toBe(86400);
   });
 });
+
+describe("an unedited stored inactivity duration that is enabled", () => {
+  const resolve = (seconds: number) =>
+    resolveExpiration(
+      "inactivity",
+      { enabled: true, seconds, value: "0", unit: "minutes" },
+      { enabled: true, value: "0", unit: "minutes" },
+    );
+
+  it.each([-60, -1, Number.NaN, Infinity, 9_223_372_037])(
+    "is rejected at %s seconds",
+    (seconds) => {
+      expect(resolve(seconds)).toHaveProperty("error");
+    },
+  );
+
+  it.each([0, 1, 9_223_372_036])("is kept at %s seconds", (seconds) => {
+    expect(resolve(seconds).seconds).toBe(seconds);
+  });
+});

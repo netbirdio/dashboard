@@ -11,6 +11,9 @@ type SavedExpiration = Expiration & { seconds: number };
 // Go's time.Duration limit in whole seconds.
 const MAX_DURATION_SECONDS = 9_223_372_036;
 
+const MIN_ERROR = "Enter a duration of at least 1 minute.";
+const MAX_ERROR = "Enter a duration of at most 9,223,372,036 seconds.";
+
 const validLogin = (seconds: number) =>
   seconds >= 3600 && seconds <= 180 * 86400;
 
@@ -29,7 +32,15 @@ export function resolveExpiration(
   }
 
   const edited = draft.value !== saved.value || draft.unit !== saved.unit;
-  if (!edited && kind === "inactivity" && saved.enabled) return saved;
+  if (!edited && kind === "inactivity" && saved.enabled) {
+    // A stored 0 is kept as it is. Anything below 0, or beyond what
+    // management accepts, would expire peers at once or be rejected.
+    if (saved.seconds > MAX_DURATION_SECONDS) return { error: MAX_ERROR };
+    if (!Number.isFinite(saved.seconds) || saved.seconds < 0) {
+      return { error: MIN_ERROR };
+    }
+    return saved;
+  }
 
   const seconds = edited
     ? convertToSeconds(draft.value, draft.unit)
@@ -38,11 +49,11 @@ export function resolveExpiration(
     return { error: "Enter a duration between 1 hour and 180 days." };
   }
   if (seconds > MAX_DURATION_SECONDS) {
-    return { error: "Enter a duration of at most 9,223,372,036 seconds." };
+    return { error: MAX_ERROR };
   }
   // Only edits have a one-minute minimum. API values can be shorter.
   if (!Number.isFinite(seconds) || seconds < (edited ? 60 : 1)) {
-    return { error: "Enter a duration of at least 1 minute." };
+    return { error: MIN_ERROR };
   }
 
   return { ...draft, seconds };

@@ -324,3 +324,22 @@ it("keeps the typed duration when the account echoes our own save", async () => 
   rerender(tab({ ...settings, peer_inactivity_expiration: 129600 }));
   expect(input.value).toBe("1.5");
 });
+
+it("blocks saving an enabled stored negative inactivity duration", () => {
+  const save = renderSettings({
+    ...settings,
+    peer_inactivity_expiration: -60,
+  });
+  expect(screen.getByText(/at least 1 minute/)).toBeTruthy();
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  expect(save.disabled).toBe(true);
+  fireEvent.click(save);
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("allows an enabled stored zero inactivity duration without an error", () => {
+  const save = renderSettings({ ...settings, peer_inactivity_expiration: 0 });
+  expect(screen.queryByText(/at least 1 minute/)).toBeNull();
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  expect(save.disabled).toBe(false);
+});
