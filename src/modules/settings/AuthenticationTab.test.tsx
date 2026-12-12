@@ -356,7 +356,6 @@ it.each([
     input.getAttribute("aria-describedby") ?? "",
   );
   expect(message?.textContent).toMatch(/^Enter a duration/);
-  expect(message?.getAttribute("role")).toBe("alert");
 });
 
 it.each([

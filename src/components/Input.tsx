@@ -70,8 +70,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ) => {
     const [showPassword, setShowPassword] = useState(false);
     const errorId = useId();
-    // The inline message is the one a screen reader can be pointed at. The
-    // tooltip variant only exists while it is hovered.
+    // Only the inline message is wired to the input. The tooltip variant
+    // keeps the markup it always had.
     const hasInlineError = Boolean(error) && !errorTooltip;
     const describedBy =
       [props["aria-describedby"], hasInlineError ? errorId : undefined]
@@ -125,8 +125,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             type={inputType}
             ref={ref}
-            aria-invalid={error ? true : undefined}
             {...props}
+            aria-invalid={hasInlineError ? true : props["aria-invalid"]}
             aria-describedby={describedBy}
             className={cn(
               inputVariants({ variant: error ? "error" : variant }),
@@ -181,11 +181,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && !errorTooltip && (
-          <Paragraph
-            id={errorId}
-            role={"alert"}
-            className={"text-xs !text-red-500 mt-2"}
-          >
+          <Paragraph id={errorId} className={"text-xs !text-red-500 mt-2"}>
             {error}
           </Paragraph>
         )}

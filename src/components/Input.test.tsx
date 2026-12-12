@@ -11,12 +11,12 @@ const described = (input: HTMLElement) =>
     .join(" ")
     .trim();
 
-it("announces an inline error and ties it to the input", () => {
+it("ties an inline error to the input without a live region", () => {
   render(<Input aria-label={"Name"} error={"Too short"} />);
   const input = screen.getByRole("textbox", { name: "Name" });
   expect(input.getAttribute("aria-invalid")).toBe("true");
   expect(described(input)).toBe("Too short");
-  expect(screen.getByRole("alert").textContent).toBe("Too short");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 it("keeps a caller's description next to the error", () => {
@@ -35,4 +35,16 @@ it("adds no error attributes without an error", () => {
   expect(input.getAttribute("aria-invalid")).toBeNull();
   expect(input.getAttribute("aria-describedby")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("leaves a tooltip error as it was, with no invalid or description link", () => {
+  render(<Input aria-label={"Name"} error={"Bad"} errorTooltip />);
+  const input = screen.getByRole("textbox");
+  expect(input.getAttribute("aria-invalid")).toBeNull();
+  expect(input.getAttribute("aria-describedby")).toBeNull();
+});
+
+it("keeps an aria-invalid the caller passes", () => {
+  render(<Input aria-label={"Name"} aria-invalid={true} />);
+  expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
 });
