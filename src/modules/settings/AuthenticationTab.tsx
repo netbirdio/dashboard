@@ -611,9 +611,26 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                     <SelectContent
                       data-testid={"peer-inactivity-expiration-select-content"}
                     >
-                      <SelectItem value="days">Days</SelectItem>
-                      <SelectItem value="hours">Hours</SelectItem>
-                      <SelectItem value="minutes">Minutes</SelectItem>
+                      <SelectItem
+                        value="days"
+                        data-testid={"peer-inactivity-expiration-select-days"}
+                      >
+                        Days
+                      </SelectItem>
+                      <SelectItem
+                        value="hours"
+                        data-testid={"peer-inactivity-expiration-select-hours"}
+                      >
+                        Hours
+                      </SelectItem>
+                      <SelectItem
+                        value="minutes"
+                        data-testid={
+                          "peer-inactivity-expiration-select-minutes"
+                        }
+                      >
+                        Minutes
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

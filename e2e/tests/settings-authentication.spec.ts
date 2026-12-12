@@ -78,10 +78,7 @@ test.describe.serial("Settings - Authentication @settings", () => {
     const input = page.getByTestId("peer-inactivity-expiration-input");
     await input.fill(String(minutes));
     await page.getByTestId("peer-inactivity-expiration-select").click();
-    await page
-      .getByTestId("peer-inactivity-expiration-select-content")
-      .getByText("Minutes")
-      .click();
+    await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
 
     let restored = false;
     try {
