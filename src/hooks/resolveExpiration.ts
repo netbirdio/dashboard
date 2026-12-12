@@ -1,0 +1,49 @@
+import { convertToSeconds } from "@hooks/useTimeFormatter";
+
+type Expiration = {
+  enabled: boolean;
+  value: string;
+  unit: string;
+};
+
+type SavedExpiration = Expiration & { seconds: number };
+
+// Go's time.Duration limit in whole seconds.
+const MAX_DURATION_SECONDS = 9_223_372_036;
+
+const validLogin = (seconds: number) =>
+  seconds >= 3600 && seconds <= 180 * 86400;
+
+// The displayed value may be rounded. Only convert a changed value or unit.
+export function resolveExpiration(
+  kind: "login" | "inactivity",
+  saved: SavedExpiration,
+  draft: Expiration,
+): SavedExpiration | { error: string; seconds?: never; enabled?: never } {
+  if (!draft.enabled) {
+    // Management validates login duration even when expiration is disabled.
+    if (kind === "login" && !validLogin(saved.seconds)) {
+      return { enabled: false, seconds: 86400, value: "24", unit: "hours" };
+    }
+    return { ...saved, enabled: false };
+  }
+
+  const edited = draft.value !== saved.value || draft.unit !== saved.unit;
+  if (!edited && kind === "inactivity" && saved.enabled) return saved;
+
+  const seconds = edited
+    ? convertToSeconds(draft.value, draft.unit)
+    : saved.seconds;
+  if (kind === "login" && !validLogin(seconds)) {
+    return { error: "Enter a duration between 1 hour and 180 days." };
+  }
+  if (seconds > MAX_DURATION_SECONDS) {
+    return { error: "Enter a duration of at most 9,223,372,036 seconds." };
+  }
+  // Only edits have a one-minute minimum. API values can be shorter.
+  if (!Number.isFinite(seconds) || seconds < (edited ? 60 : 1)) {
+    return { error: "Enter a duration of at least 1 minute." };
+  }
+
+  return { ...draft, seconds };
+}

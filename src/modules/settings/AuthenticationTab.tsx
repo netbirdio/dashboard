@@ -16,6 +16,7 @@ import {
 } from "@components/Select";
 import Separator from "@components/Separator";
 import { SmallBadge } from "@components/ui/SmallBadge";
+import { resolveExpiration } from "@hooks/resolveExpiration";
 import { useExpirationState } from "@hooks/useExpirationState";
 import { convertToSeconds } from "@hooks/useTimeFormatter";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -121,31 +122,35 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
    */
   const saveRequest = useApiCall<Account>("/accounts/" + account.id);
 
-  const { hasChanges, updateRef } = useHasChanges([
+  const [savedInactivity, setSavedInactivity] = useState({
+    enabled: account.settings.peer_inactivity_expiration_enabled,
+    seconds: account.settings.peer_inactivity_expiration ?? 600,
+    value: peerInactivityExpiresIn,
+    unit: peerInactivityExpireInterval,
+  });
+  const inactivity = resolveExpiration("inactivity", savedInactivity, {
+    enabled: loginExpiration && peerInactivityExpirationEnabled,
+    value: peerInactivityExpiresIn,
+    unit: peerInactivityExpireInterval,
+  });
+
+  const changes = [
     peerApproval,
     userApprovalRequired,
     loginExpiration,
     expiresIn,
     expireInterval,
-    peerInactivityExpirationEnabled,
-    peerInactivityExpiresIn,
-    peerInactivityExpireInterval,
+    inactivity.enabled,
+    inactivity.seconds,
     isLocalMFAEnabled,
-  ]);
+  ];
+  const { hasChanges, updateRef } = useHasChanges(changes);
 
-  // An empty/cleared input converts to NaN; block saving until it's a
-  // positive number so the API never receives an invalid duration.
-  const inactivityExpirationSeconds = convertToSeconds(
-    peerInactivityExpiresIn,
-    peerInactivityExpireInterval,
-  );
-  const isInactivityExpirationInvalid =
-    loginExpiration &&
-    peerInactivityExpirationEnabled &&
-    (!Number.isFinite(inactivityExpirationSeconds) ||
-      inactivityExpirationSeconds <= 0);
+  const canSave =
+    hasChanges && permission.settings.update && !("error" in inactivity);
 
   const saveChanges = async () => {
+    if (!canSave) return;
     const expiration = convertToSeconds(expiresIn, expireInterval);
 
     notify({
@@ -158,12 +163,8 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
             ...account.settings,
             peer_login_expiration_enabled: loginExpiration,
             peer_login_expiration: loginExpiration ? expiration : 86400,
-            peer_inactivity_expiration_enabled: loginExpiration
-              ? peerInactivityExpirationEnabled
-              : false,
-            peer_inactivity_expiration: peerInactivityExpirationEnabled
-              ? inactivityExpirationSeconds
-              : account.settings.peer_inactivity_expiration ?? 600,
+            peer_inactivity_expiration_enabled: inactivity.enabled,
+            peer_inactivity_expiration: inactivity.seconds,
             extra: {
               ...account.settings?.extra,
               peer_approval_enabled: isAnyIntegrationEnabled
@@ -175,18 +176,13 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
           },
         } as Account)
         .then(() => {
+          setSavedInactivity(inactivity);
+          if (!inactivity.enabled) {
+            setPeerInactivityExpiresIn(inactivity.value);
+            setPeerInactivityExpireInterval(inactivity.unit);
+          }
+          updateRef(changes);
           mutate("/accounts");
-          updateRef([
-            peerApproval,
-            userApprovalRequired,
-            loginExpiration,
-            expiresIn,
-            expireInterval,
-            peerInactivityExpirationEnabled,
-            peerInactivityExpiresIn,
-            peerInactivityExpireInterval,
-            isLocalMFAEnabled,
-          ]);
         }),
       loadingMessage: "Saving the authentication settings...",
     });
@@ -214,11 +210,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
 
           <Button
             variant={"primary"}
-            disabled={
-              !hasChanges ||
-              !permission.settings.update ||
-              isInactivityExpirationInvalid
-            }
+            disabled={!canSave}
             onClick={saveChanges}
             data-testid={"save-authentication-settings"}
           >
@@ -429,11 +421,17 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                     re-authentication is required.
                   </HelpText>
                 </div>
-                <div className={"w-full flex gap-3"}>
+                <div
+                  className={
+                    "w-full grid grid-cols-[100px_1fr] content-start gap-x-3 [&>p]:col-span-2 [&>p]:row-start-2"
+                  }
+                >
                   <Input
                     placeholder={"10"}
                     maxWidthClass={"min-w-[100px]"}
-                    min={1}
+                    min={0}
+                    step="any"
+                    error={"error" in inactivity ? inactivity.error : undefined}
                     disabled={
                       !loginExpiration ||
                       !peerInactivityExpirationEnabled ||

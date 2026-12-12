@@ -1,0 +1,108 @@
+import * as Tabs from "@radix-ui/react-tabs";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import AuthenticationTab from "@/modules/settings/AuthenticationTab";
+import { account } from "@/storybook/fixtures";
+
+const put = vi.fn().mockResolvedValue(undefined);
+vi.mock("@utils/api", () => ({ useApiCall: () => ({ put }) }));
+vi.mock("@components/Notification", () => ({
+  notify: ({ promise }: { promise: Promise<void> }) => promise.catch(() => {}),
+}));
+vi.mock("@/contexts/PermissionsProvider", () => ({
+  usePermissions: () => ({ permission: { settings: { update: true } } }),
+}));
+vi.mock("@/modules/integrations/edr/useIntegrations", () => ({
+  useIntegrations: () => ({ isAnyIntegrationEnabled: false }),
+}));
+vi.mock("@/modules/billing/locked-feature/LockedFeatureBadge", () => ({
+  LockedFeatureBadge: ({ children }: React.PropsWithChildren) => children,
+}));
+vi.mock("@utils/netbird", () => ({ isNetBirdCloud: () => false }));
+vi.mock("@/cloud/mfa/AccountMFASettings", () => ({}));
+vi.mock("@/cloud/sign-in-domains/SignInDomainsSettings", () => ({
+  useCanViewSignInDomains: () => false,
+}));
+
+afterEach(() => {
+  cleanup();
+  put.mockClear();
+});
+
+const settings = {
+  ...account.settings,
+  local_mfa_enabled: false,
+  peer_login_expiration: 7200,
+  peer_inactivity_expiration_enabled: true,
+  peer_inactivity_expiration: 86500,
+};
+
+function renderSettings(initial = settings) {
+  render(
+    <Tabs.Root defaultValue="authentication">
+      <AuthenticationTab account={{ ...account, settings: initial }} />
+    </Tabs.Root>,
+  );
+  return screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+}
+
+it("preserves exact inactivity seconds and other settings on an unrelated save", async () => {
+  const save = renderSettings();
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put).toHaveBeenCalledWith({
+    id: account.id,
+    settings: {
+      ...settings,
+      extra: { ...settings.extra, user_approval_required: true },
+    },
+  });
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it.each([true, false])(
+  "preserves stored zero with inactivity enabled=%s",
+  async (enabled) => {
+    const save = renderSettings({
+      ...settings,
+      peer_inactivity_expiration: 0,
+      peer_inactivity_expiration_enabled: enabled,
+    });
+    expect(
+      (
+        screen.getByTestId(
+          "peer-inactivity-expiration-input",
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("0");
+    fireEvent.click(screen.getByTestId("user-approval-required"));
+    fireEvent.click(save);
+    expect(put.mock.calls[0][0].settings.peer_inactivity_expiration).toBe(0);
+    await waitFor(() => expect(save.disabled).toBe(true));
+  },
+);
+
+it("keeps a failed save retryable with the same body", async () => {
+  const save = renderSettings();
+  fireEvent.change(screen.getByTestId("peer-inactivity-expiration-input"), {
+    target: { value: "2" },
+  });
+  put.mockRejectedValueOnce(new Error("Save failed"));
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(save.disabled).toBe(false);
+  fireEvent.click(save);
+  expect(put).toHaveBeenCalledTimes(2);
+  expect(put.mock.calls[1]).toEqual(put.mock.calls[0]);
+  await waitFor(() => expect(save.disabled).toBe(true));
+});

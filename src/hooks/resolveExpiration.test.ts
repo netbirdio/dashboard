@@ -1,0 +1,122 @@
+import { resolveExpiration } from "@hooks/resolveExpiration";
+import { describe, expect, it } from "vitest";
+
+const saved = { enabled: true, seconds: 7201, value: "2.00", unit: "hours" };
+
+describe("resolveExpiration", () => {
+  it.each([
+    [86500, "1.00", "days"],
+    [7201, "2.00", "hours"],
+    [3599, "1.00", "hours"],
+    [600, "10", "minutes"],
+    [7200, "2", "hours"],
+    [0, "0", "minutes"],
+    [1, "0.02", "minutes"],
+    [86399, "1.00", "days"],
+    [86400, "24", "hours"],
+  ] as const)(
+    "preserves %i seconds without an edit",
+    (seconds, value, unit) => {
+      const draft = { enabled: true, value, unit };
+      const baseline = { ...draft, seconds };
+      expect(resolveExpiration("inactivity", baseline, draft).seconds).toBe(
+        seconds,
+      );
+      if (seconds >= 3600) {
+        expect(resolveExpiration("login", baseline, draft).seconds).toBe(
+          seconds,
+        );
+      }
+    },
+  );
+
+  it("converts a changed value or unit and keeps the original on undo", () => {
+    const resolve = (value: string, unit = "hours") =>
+      resolveExpiration("inactivity", saved, { enabled: true, value, unit });
+    expect(resolve("1.5").seconds).toBe(5400);
+    expect(resolve("2.00", "days").seconds).toBe(172800);
+    expect(resolve("2.00").seconds).toBe(7201);
+    expect(resolve("0.98", "minutes")).toHaveProperty("error");
+    expect(resolve("1", "minutes").seconds).toBe(60);
+    expect(resolve("1e3").seconds).toBe(3600000);
+  });
+
+  it.each([
+    "",
+    " ",
+    "0",
+    "-0",
+    "-1",
+    "NaN",
+    "Infinity",
+    "2x",
+    "0x10",
+    "1,5",
+    "0.00001",
+    "1e20",
+  ])("rejects an invalid edit %j only when enabled", (value) => {
+    for (const kind of ["login", "inactivity"] as const) {
+      const draft = { ...saved, value, unit: "days" };
+      expect(resolveExpiration(kind, saved, draft)).toHaveProperty("error");
+      expect(
+        resolveExpiration(kind, saved, { ...draft, enabled: false }),
+      ).toEqual({
+        ...saved,
+        enabled: false,
+      });
+    }
+  });
+
+  it.each([0, -60])("requires a positive duration to enable %i", (seconds) => {
+    const old = {
+      seconds,
+      enabled: false,
+      value: String(seconds / 60),
+      unit: "minutes",
+    };
+    expect(resolveExpiration("inactivity", old, old).seconds).toBe(seconds);
+    const enabled = { ...old, enabled: true };
+    expect(resolveExpiration("inactivity", old, enabled)).toHaveProperty(
+      "error",
+    );
+    expect(
+      resolveExpiration("inactivity", old, { ...enabled, value: "5" }).seconds,
+    ).toBe(300);
+  });
+
+  it("allows enabling a stored second and distinguishes overflow from a short edit", () => {
+    const draft = { enabled: true, value: "0.02", unit: "minutes" };
+    const old = { ...draft, enabled: false, seconds: 1 };
+    expect(resolveExpiration("inactivity", old, draft).seconds).toBe(1);
+    const resolve = (value: string) =>
+      resolveExpiration("inactivity", old, {
+        ...draft,
+        value,
+        unit: "seconds",
+      });
+    expect(resolve("9223372036").seconds).toBe(9223372036);
+    expect(resolve("9223372037")).toEqual({
+      error: "Enter a duration of at most 9,223,372,036 seconds.",
+    });
+  });
+
+  it("applies login limits even when disabled", () => {
+    const login = (value: string) =>
+      resolveExpiration("login", saved, { ...saved, value });
+    expect(login("1").seconds).toBe(3600);
+    expect(login("4320").seconds).toBe(15552000);
+    expect(login("0.9997")).toHaveProperty("error");
+    expect(login("4320.0003")).toHaveProperty("error");
+    const invalid = { ...saved, seconds: 3599, value: "1.00" };
+    expect(resolveExpiration("login", invalid, invalid)).toHaveProperty(
+      "error",
+    );
+    expect(
+      resolveExpiration(
+        "login",
+        { ...saved, seconds: 0 },
+        { ...saved, enabled: false },
+      ).seconds,
+    ).toBe(86400);
+  });
+});

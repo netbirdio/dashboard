@@ -26,7 +26,9 @@ export const convertToSeconds = (
   if (!isValidTimeUnit(unit)) {
     console.warn(`Invalid time unit: ${unit}`);
   }
-  return Math.round(parseFloat(value) * TIME_CONVERSIONS[unit]);
+  // Number accepts hex, binary and octal literals, unlike a decimal input.
+  if (/^0[xbo]/i.test(value.trim())) return NaN;
+  return Math.round(Number(value) * TIME_CONVERSIONS[unit]);
 };
 
 export const useTimeFormatter = (
