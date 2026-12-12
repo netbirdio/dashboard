@@ -40,36 +40,50 @@ describe("resolveExpiration", () => {
     expect(resolve("1.5").seconds).toBe(5400);
     expect(resolve("2.00", "days").seconds).toBe(172800);
     expect(resolve("2.00").seconds).toBe(7201);
-    expect(resolve("0.98", "minutes")).toHaveProperty("error");
+    expect(resolve("0.98", "minutes")).toEqual({
+      error: "Enter a duration of at least 1 minute.",
+    });
     expect(resolve("1", "minutes").seconds).toBe(60);
     expect(resolve("1e3").seconds).toBe(3600000);
   });
 
+  const RANGE = "Enter a duration between 1 hour and 180 days.";
+  const MIN = "Enter a duration of at least 1 minute.";
+  const MAX = "Enter a duration of at most 9,223,372,036 seconds.";
+  const INVALID = "Enter a valid duration.";
+
   it.each([
-    "",
-    " ",
-    "0",
-    "-0",
-    "-1",
-    "NaN",
-    "Infinity",
-    "2x",
-    "0x10",
-    "1,5",
-    "0.00001",
-    "1e20",
-  ])("rejects an invalid edit %j only when enabled", (value) => {
-    for (const kind of ["login", "inactivity"] as const) {
-      const draft = { ...saved, value, unit: "days" };
-      expect(resolveExpiration(kind, saved, draft)).toHaveProperty("error");
-      expect(
-        resolveExpiration(kind, saved, { ...draft, enabled: false }),
-      ).toEqual({
-        ...saved,
-        enabled: false,
-      });
-    }
-  });
+    ["", RANGE, MIN],
+    [" ", RANGE, MIN],
+    ["0", RANGE, MIN],
+    ["-0", RANGE, MIN],
+    ["-1", RANGE, MIN],
+    ["NaN", INVALID, INVALID],
+    ["Infinity", INVALID, INVALID],
+    ["-Infinity", INVALID, INVALID],
+    ["2x", INVALID, INVALID],
+    ["0x10", INVALID, INVALID],
+    ["1,5", INVALID, INVALID],
+    ["0.00001", RANGE, MIN],
+    ["1e20", RANGE, MAX],
+  ])(
+    "rejects an invalid edit %j only when enabled",
+    (value, loginError, inactivityError) => {
+      const expected = { login: loginError, inactivity: inactivityError };
+      for (const kind of ["login", "inactivity"] as const) {
+        const draft = { ...saved, value, unit: "days" };
+        expect(resolveExpiration(kind, saved, draft)).toEqual({
+          error: expected[kind],
+        });
+        expect(
+          resolveExpiration(kind, saved, { ...draft, enabled: false }),
+        ).toEqual({
+          ...saved,
+          enabled: false,
+        });
+      }
+    },
+  );
 
   it.each([0, -60])("requires a positive duration to enable %i", (seconds) => {
     const old = {
@@ -80,9 +94,9 @@ describe("resolveExpiration", () => {
     };
     expect(resolveExpiration("inactivity", old, old).seconds).toBe(seconds);
     const enabled = { ...old, enabled: true };
-    expect(resolveExpiration("inactivity", old, enabled)).toHaveProperty(
-      "error",
-    );
+    expect(resolveExpiration("inactivity", old, enabled)).toEqual({
+      error: "Enter a duration of at least 1 minute.",
+    });
     expect(
       resolveExpiration("inactivity", old, { ...enabled, value: "5" }).seconds,
     ).toBe(300);
@@ -109,12 +123,11 @@ describe("resolveExpiration", () => {
       resolveExpiration("login", saved, { ...saved, value });
     expect(login("1").seconds).toBe(3600);
     expect(login("4320").seconds).toBe(15552000);
-    expect(login("0.9997")).toHaveProperty("error");
-    expect(login("4320.0003")).toHaveProperty("error");
+    const range = { error: "Enter a duration between 1 hour and 180 days." };
+    expect(login("0.9997")).toEqual(range);
+    expect(login("4320.0003")).toEqual(range);
     const invalid = { ...saved, seconds: 3599, value: "1.00" };
-    expect(resolveExpiration("login", invalid, invalid)).toHaveProperty(
-      "error",
-    );
+    expect(resolveExpiration("login", invalid, invalid)).toEqual(range);
     expect(
       resolveExpiration(
         "login",
@@ -133,12 +146,16 @@ describe("an unedited stored inactivity duration that is enabled", () => {
       { enabled: true, value: "0", unit: "minutes" },
     );
 
-  it.each([-60, -1, Number.NaN, Infinity, 9_223_372_037])(
-    "is rejected at %s seconds",
-    (seconds) => {
-      expect(resolve(seconds)).toHaveProperty("error");
-    },
-  );
+  it.each([
+    [-60, "Enter a duration of at least 1 minute."],
+    [-1, "Enter a duration of at least 1 minute."],
+    [Number.NaN, "Enter a valid duration."],
+    [Infinity, "Enter a valid duration."],
+    [-Infinity, "Enter a valid duration."],
+    [9_223_372_037, "Enter a duration of at most 9,223,372,036 seconds."],
+  ])("is rejected at %s seconds", (seconds, error) => {
+    expect(resolve(seconds)).toEqual({ error });
+  });
 
   it.each([0, 1, 9_223_372_036])("is kept at %s seconds", (seconds) => {
     expect(resolve(seconds).seconds).toBe(seconds);
