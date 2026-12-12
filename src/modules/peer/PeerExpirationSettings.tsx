@@ -92,7 +92,7 @@ export const PeerExpirationSettings = () => {
             }}
             title={"Require login after disconnect"}
             description={
-              "Enable to require authentication after users disconnect from management for 10 minutes."
+              "Enable to require authentication after users disconnect from management for the configured period of time."
             }
             className={
               !peerLoginExpiration ? "opacity-40 pointer-events-none" : ""
