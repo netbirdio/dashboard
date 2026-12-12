@@ -1,6 +1,6 @@
 import { test, expect } from "../helpers/fixtures";
 import { navigateTo } from "../helpers/auth";
-import { isLicensedManagement } from "../helpers/api";
+import { getApiContext, isLicensedManagement } from "../helpers/api";
 import { isDeployedTarget } from "../helpers/target";
 
 test.describe.serial("Settings - Authentication @settings", () => {
@@ -58,6 +58,60 @@ test.describe.serial("Settings - Authentication @settings", () => {
 
   test("Should toggle peer inactivity expiration", async ({ dashboardAsOwner: page }) => {
     await toggleAndSave(page, "peer-inactivity-expiration");
+  });
+
+  test("Should persist inactivity expiration in minutes", async ({
+    dashboardAsOwner: page,
+  }) => {
+    const { origin, token } = await getApiContext(page);
+    const headers = { Authorization: `Bearer ${token}` };
+    const accounts = await page.request.get(`${origin}/api/accounts`, {
+      headers,
+    });
+    expect(accounts.ok()).toBe(true);
+    const [{ id, settings }] = await accounts.json();
+    const minutes = settings.peer_inactivity_expiration === 900 ? 20 : 15;
+
+    await navigateTo(page, "/settings");
+    await ensureToggleState(page, "peer-login-expiration", "checked");
+    await ensureToggleState(page, "peer-inactivity-expiration", "checked");
+    const input = page.getByTestId("peer-inactivity-expiration-input");
+    await input.fill(String(minutes));
+    await page.getByTestId("peer-inactivity-expiration-select").click();
+    await page
+      .getByTestId("peer-inactivity-expiration-select-content")
+      .getByText("Minutes")
+      .click();
+
+    let restored = false;
+    try {
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (resp) =>
+            resp.url().includes(`/api/accounts/${id}`) &&
+            resp.request().method() === "PUT",
+        ),
+        save(page),
+      ]);
+      expect(response.ok()).toBe(true);
+      expect(response.request().postDataJSON().settings).toMatchObject({
+        peer_inactivity_expiration_enabled: true,
+        peer_inactivity_expiration: minutes * 60,
+      });
+
+      await page.reload();
+      await expect(input).toBeEnabled();
+      await expect(input).toHaveValue(String(minutes));
+      await expect(
+        page.getByTestId("peer-inactivity-expiration-select-value"),
+      ).toContainText("Minutes");
+    } finally {
+      // Report a cleanup failure only if the test itself succeeded.
+      restored = await page.request
+        .put(`${origin}/api/accounts/${id}`, { headers, data: { id, settings } })
+        .then((response) => response.ok(), () => false);
+    }
+    expect(restored, "Restore original account settings").toBe(true);
   });
 });
 
