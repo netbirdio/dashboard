@@ -16,8 +16,13 @@ import {
 } from "@components/Select";
 import Separator from "@components/Separator";
 import { SmallBadge } from "@components/ui/SmallBadge";
-import { resolveExpiration, shouldResetDraft } from "@hooks/resolveExpiration";
+import {
+  rebaseExpiration,
+  resolveExpiration,
+  shouldResetDraft,
+} from "@hooks/resolveExpiration";
 import { useExpirationState } from "@hooks/useExpirationState";
+import { formatTime, TimeRange } from "@hooks/useTimeFormatter";
 import * as Tabs from "@radix-ui/react-tabs";
 import { IconDevicesCheck } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
@@ -46,6 +51,13 @@ import { useIntegrations } from "@/modules/integrations/edr/useIntegrations";
 type Props = {
   account: Account;
 };
+
+const LOGIN_RANGE: TimeRange = ["hours", "days"];
+const INACTIVITY_RANGE: TimeRange = ["minutes", "hours", "days"];
+const toDisplay = ({ value, time }: { value: string; time: string }) => ({
+  value,
+  unit: time,
+});
 
 export default function AuthenticationTab({ account }: Readonly<Props>) {
   const { permission } = usePermissions();
@@ -100,6 +112,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   ] = useExpirationState({
     enabled: account.settings.peer_login_expiration_enabled,
     expirationInSeconds: account.settings.peer_login_expiration || 86400,
+    timeRange: LOGIN_RANGE,
   });
 
   // Peer Inactivity Expiration
@@ -113,7 +126,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   ] = useExpirationState({
     enabled: account.settings.peer_inactivity_expiration_enabled,
     expirationInSeconds: account.settings.peer_inactivity_expiration ?? 600,
-    timeRange: ["minutes", "hours", "days"],
+    timeRange: INACTIVITY_RANGE,
   });
 
   /**
@@ -145,16 +158,22 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
     unit: peerInactivityExpireInterval,
   });
 
-  const changes = [
-    peerApproval,
-    userApprovalRequired,
-    login.enabled,
-    login.seconds,
-    inactivity.enabled,
-    inactivity.seconds,
-    isLocalMFAEnabled,
-  ];
-  const { hasChanges, updateRef } = useHasChanges(changes);
+  const changes = [peerApproval, userApprovalRequired, isLocalMFAEnabled];
+  const { hasChanges: hasOtherChanges, updateRef } = useHasChanges(changes);
+
+  // The expiration fields are compared with what the saved values would send,
+  // so a rebase onto a newer account does not read as an edit.
+  const loginBaseline = resolveExpiration("login", savedLogin, savedLogin);
+  const inactivityBaseline = resolveExpiration("inactivity", savedInactivity, {
+    ...savedInactivity,
+    enabled: savedLogin.enabled && savedInactivity.enabled,
+  });
+  const hasChanges =
+    hasOtherChanges ||
+    login.enabled !== loginBaseline.enabled ||
+    login.seconds !== loginBaseline.seconds ||
+    inactivity.enabled !== inactivityBaseline.enabled ||
+    inactivity.seconds !== inactivityBaseline.seconds;
 
   // A second save while one is pending could land first and be overwritten by
   // the older request, so Save waits for the pending one to settle.
@@ -178,6 +197,47 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
       unit: peerInactivityExpireInterval,
     },
   };
+  // Another admin may change the expiration settings while this tab is open.
+  // When the account delivers different values, the fields without an unsaved
+  // edit follow it; a field with an edit keeps its draft.
+  const serverLogin = {
+    enabled: account.settings.peer_login_expiration_enabled,
+    seconds: account.settings.peer_login_expiration || 86400,
+  };
+  const serverInactivity = {
+    enabled: account.settings.peer_inactivity_expiration_enabled,
+    seconds: account.settings.peer_inactivity_expiration ?? 600,
+  };
+  const serverKey = JSON.stringify([serverLogin, serverInactivity]);
+  const [seenServerKey, setSeenServerKey] = useState(serverKey);
+  if (seenServerKey !== serverKey) {
+    setSeenServerKey(serverKey);
+    const rebasedLogin = rebaseExpiration(
+      savedLogin,
+      draft.login,
+      serverLogin,
+      toDisplay(formatTime(serverLogin.seconds, LOGIN_RANGE)),
+    );
+    if (rebasedLogin) {
+      setSavedLogin(rebasedLogin.saved);
+      setLoginExpiration(rebasedLogin.draft.enabled);
+      setExpiresIn(rebasedLogin.draft.value);
+      setExpireInterval(rebasedLogin.draft.unit);
+    }
+    const rebasedInactivity = rebaseExpiration(
+      savedInactivity,
+      { ...draft.inactivity, enabled: peerInactivityExpirationEnabled },
+      serverInactivity,
+      toDisplay(formatTime(serverInactivity.seconds, INACTIVITY_RANGE)),
+    );
+    if (rebasedInactivity) {
+      setSavedInactivity(rebasedInactivity.saved);
+      setPeerInactivityExpirationEnabled(rebasedInactivity.draft.enabled);
+      setPeerInactivityExpiresIn(rebasedInactivity.draft.value);
+      setPeerInactivityExpireInterval(rebasedInactivity.draft.unit);
+    }
+  }
+
   const latestDraft = useRef(draft);
   useEffect(() => {
     latestDraft.current = draft;

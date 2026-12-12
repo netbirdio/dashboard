@@ -44,12 +44,14 @@ const settings = {
   peer_inactivity_expiration: 86500,
 };
 
+const tab = (initial: typeof settings) => (
+  <Tabs.Root defaultValue="authentication">
+    <AuthenticationTab account={{ ...account, settings: initial }} />
+  </Tabs.Root>
+);
+
 function renderSettings(initial = settings) {
-  render(
-    <Tabs.Root defaultValue="authentication">
-      <AuthenticationTab account={{ ...account, settings: initial }} />
-    </Tabs.Root>,
-  );
+  render(tab(initial));
   return screen.getByTestId(
     "save-authentication-settings",
   ) as HTMLButtonElement;
@@ -250,4 +252,75 @@ it.each([
   expect(put).toHaveBeenCalledTimes(2);
   expect(put.mock.calls[1][0].settings.peer_login_expiration).toBe(18000);
   await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+const fromServer = {
+  ...settings,
+  peer_login_expiration: 10800,
+  peer_inactivity_expiration: 1800,
+};
+
+it("sends the newer server durations on an unrelated save after the account changes", async () => {
+  const { rerender } = render(tab(settings));
+  rerender(tab(fromServer));
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  const login = screen.getByTestId("peer-login-expiration-input");
+  const inactivity = screen.getByTestId("peer-inactivity-expiration-input");
+  expect((login as HTMLInputElement).value).toBe("3");
+  expect((inactivity as HTMLInputElement).value).toBe("30");
+
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings).toMatchObject({
+    peer_login_expiration: 10800,
+    peer_inactivity_expiration: 1800,
+  });
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it("keeps an edited field and rebases the other when the account changes", async () => {
+  const { rerender } = render(tab(settings));
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  fireEvent.change(screen.getByTestId("peer-inactivity-expiration-input"), {
+    target: { value: "7" },
+  });
+  rerender(tab(fromServer));
+
+  expect(
+    (screen.getByTestId("peer-inactivity-expiration-input") as HTMLInputElement)
+      .value,
+  ).toBe("7");
+  expect(
+    (screen.getByTestId("peer-login-expiration-input") as HTMLInputElement)
+      .value,
+  ).toBe("3");
+  expect(save.disabled).toBe(false);
+
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings).toMatchObject({
+    peer_login_expiration: 10800,
+    peer_inactivity_expiration: 7 * 86400,
+  });
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it("keeps the typed duration when the account echoes our own save", async () => {
+  const { rerender } = render(tab(settings));
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  const input = screen.getByTestId(
+    "peer-inactivity-expiration-input",
+  ) as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "1.5" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(save.disabled).toBe(true));
+
+  rerender(tab({ ...settings, peer_inactivity_expiration: 129600 }));
+  expect(input.value).toBe("1.5");
 });

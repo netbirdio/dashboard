@@ -31,35 +31,40 @@ export const convertToSeconds = (
   return Math.round(Number(value) * TIME_CONVERSIONS[unit]);
 };
 
+export const formatTime = (
+  seconds: number,
+  range: TimeRange,
+): FormattedTime => {
+  const smallerUnit = range[0];
+  const largestUnit = range[range.length - 1];
+  const largestIndex = range.indexOf(largestUnit);
+
+  if (TIME_CONVERSIONS[smallerUnit] >= TIME_CONVERSIONS[largestUnit]) {
+    console.warn("First unit must be smaller than second unit");
+  }
+
+  if (seconds === TIME_CONVERSIONS.days && largestUnit === "days") {
+    return { value: "24", time: "hours" };
+  }
+
+  // Convert seconds to all units in range
+  const converted = range.map((unit) => {
+    const value = seconds / TIME_CONVERSIONS[unit];
+    return {
+      value: Number.isInteger(value) ? value.toString() : value.toFixed(2),
+      time: unit,
+    };
+  });
+
+  const { value, time } =
+    converted.reverse().find(({ value }) => parseFloat(value) >= 1) ||
+    converted[largestIndex];
+  return { value, time };
+};
+
 export const useTimeFormatter = (
   seconds: number,
   range: TimeRange,
 ): FormattedTime => {
-  return useMemo(() => {
-    const smallerUnit = range[0];
-    const largestUnit = range[range.length - 1];
-    const largestIndex = range.indexOf(largestUnit);
-
-    if (TIME_CONVERSIONS[smallerUnit] >= TIME_CONVERSIONS[largestUnit]) {
-      console.warn("First unit must be smaller than second unit");
-    }
-
-    if (seconds === TIME_CONVERSIONS.days && largestUnit === "days") {
-      return { value: "24", time: "hours" };
-    }
-
-    // Convert seconds to all units in range
-    const converted = range.map((unit) => {
-      const value = seconds / TIME_CONVERSIONS[unit];
-      return {
-        value: Number.isInteger(value) ? value.toString() : value.toFixed(2),
-        time: unit,
-      };
-    });
-
-    const { value, time } =
-      converted.reverse().find(({ value }) => parseFloat(value) >= 1) ||
-      converted[largestIndex];
-    return { value, time };
-  }, [seconds, range]);
+  return useMemo(() => formatTime(seconds, range), [seconds, range]);
 };

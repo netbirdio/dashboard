@@ -62,3 +62,29 @@ export function shouldResetDraft(
     current.unit === submitted.unit
   );
 }
+
+// The account changed on the server (another admin, or a revalidation).
+// Rebase the saved values, and show the new server value in every part of the
+// draft the admin has not edited, so an unrelated save never writes the old
+// duration back. Returns undefined when the server still matches the saved
+// values.
+export function rebaseExpiration(
+  saved: SavedExpiration,
+  draft: Expiration,
+  server: { enabled: boolean; seconds: number },
+  display: { value: string; unit: string },
+): { saved: SavedExpiration; draft: Expiration } | undefined {
+  if (server.enabled === saved.enabled && server.seconds === saved.seconds) {
+    return undefined;
+  }
+  const durationEdited =
+    draft.value !== saved.value || draft.unit !== saved.unit;
+  return {
+    saved: { ...server, ...display },
+    draft: {
+      enabled: draft.enabled !== saved.enabled ? draft.enabled : server.enabled,
+      value: durationEdited ? draft.value : display.value,
+      unit: durationEdited ? draft.unit : display.unit,
+    },
+  };
+}
