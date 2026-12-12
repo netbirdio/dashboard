@@ -1,4 +1,14 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@components/DropdownMenu";
+import { cn } from "@utils/helpers";
+import { Check } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import type { VNCDisplay } from "./display-list";
 
 interface Props {
   onCtrlAltDel?: () => void;
@@ -17,6 +27,11 @@ interface Props {
   // toolbar that collapses, because an operator who cannot see it will assume
   // the guarantees of the NetBird path.
   external?: boolean;
+  // displays lists what the server offers; the picker only appears when
+  // there is more than one to choose from.
+  displays?: VNCDisplay[];
+  selectedDisplay?: number | null;
+  onSelectDisplay?: (id: number) => void;
 }
 
 const STORAGE_KEY = "netbird.vnc.toolbarX";
@@ -29,7 +44,15 @@ export default function VNCToolbar({
   onToggleRemoteCursor,
   viewOnly,
   external,
+  displays = [],
+  selectedDisplay,
+  onSelectDisplay,
 }: Props) {
+  const showDisplayPicker = Boolean(onSelectDisplay) && displays.length > 1;
+  // The menu renders in a portal, outside the toolbar's hover and focus
+  // area, so the toolbar is held open while it is.
+  const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+
   // The separator ahead of End session only earns its place if something is
   // actually in front of it. An external session hides the controls it cannot
   // serve, which can leave End session alone in the toolbar.
@@ -37,7 +60,8 @@ export default function VNCToolbar({
     Boolean(viewOnly) ||
     Boolean(onCtrlAltDel && !viewOnly) ||
     Boolean(onPaste) ||
-    Boolean(onToggleRemoteCursor);
+    Boolean(onToggleRemoteCursor) ||
+    showDisplayPicker;
 
   const [xPercent, setXPercent] = useState<number>(() => {
     if (typeof window === "undefined") return 50;
@@ -132,7 +156,12 @@ export default function VNCToolbar({
           </span>
         )}
       </div>
-      <div className="max-h-0 group-hover:max-h-20 group-focus-within:max-h-20 overflow-hidden transition-all duration-200 ease-out">
+      <div
+        className={cn(
+          "max-h-0 group-hover:max-h-20 group-focus-within:max-h-20 overflow-hidden transition-all duration-200 ease-out",
+          displayMenuOpen && "max-h-20",
+        )}
+      >
         <div className="flex gap-1 bg-nb-gray-900/95 backdrop-blur border border-nb-gray-700 rounded-md px-2 py-1.5 shadow-lg mt-1">
           {viewOnly && (
             <span
@@ -173,6 +202,69 @@ export default function VNCToolbar({
             >
               Remote cursor
             </button>
+          )}
+          {showDisplayPicker && onSelectDisplay && (
+            <DropdownMenu
+              open={displayMenuOpen}
+              onOpenChange={setDisplayMenuOpen}
+              modal={false}
+            >
+              <DropdownMenuTrigger asChild>
+                <button
+                  className={
+                    "text-xs px-3 py-1 rounded transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-nb-gray-950 focus-visible:ring-neutral-300 " +
+                    (displayMenuOpen
+                      ? "text-white bg-nb-gray-700"
+                      : "text-nb-gray-300 hover:text-white hover:bg-nb-gray-700")
+                  }
+                  title="Choose which of the remote machine's displays to show"
+                >
+                  Display
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="center"
+                className="max-h-80 overflow-y-auto"
+                // Focus goes back to the remote screen rather than the
+                // trigger, so typing continues where it left off.
+                onCloseAutoFocus={(e) => e.preventDefault()}
+              >
+                <DropdownMenuLabel className="text-xs text-nb-gray-400 font-medium">
+                  Display
+                </DropdownMenuLabel>
+                {displays.map((d) => (
+                  <DropdownMenuItem
+                    key={d.id}
+                    // The shared item cancels Radix's own select handling,
+                    // so the menu is closed here.
+                    onClick={() => {
+                      setDisplayMenuOpen(false);
+                      onSelectDisplay(d.id);
+                    }}
+                    className="gap-2 text-xs"
+                  >
+                    <Check
+                      size={14}
+                      className={cn(
+                        "shrink-0",
+                        d.id !== selectedDisplay && "invisible",
+                      )}
+                    />
+                    <span className="truncate max-w-[12rem]">
+                      {d.name || `Display ${d.id}`}
+                    </span>
+                    {d.primary && (
+                      <span className="text-[10px] text-nb-gray-400 border border-nb-gray-700 rounded px-1">
+                        Primary
+                      </span>
+                    )}
+                    <span className="ml-auto pl-3 text-nb-gray-400 tabular-nums">
+                      {d.width}x{d.height}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           {onDisconnect && (
             <>
