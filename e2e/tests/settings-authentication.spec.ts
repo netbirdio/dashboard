@@ -80,7 +80,8 @@ test.describe.serial("Settings - Authentication @settings", () => {
     await page.getByTestId("peer-inactivity-expiration-select").click();
     await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
 
-    let restored = false;
+    let testError: unknown;
+    let failed = false;
     try {
       const [response] = await Promise.all([
         page.waitForResponse(
@@ -102,12 +103,23 @@ test.describe.serial("Settings - Authentication @settings", () => {
       await expect(
         page.getByTestId("peer-inactivity-expiration-select-value"),
       ).toContainText("Minutes");
-    } finally {
-      // Report a cleanup failure only if the test itself succeeded.
-      restored = await page.request
-        .put(`${origin}/api/accounts/${id}`, { headers, data: { id, settings } })
-        .then((response) => response.ok(), () => false);
+    } catch (error) {
+      testError = error;
+      failed = true;
     }
+
+    // Always restore the account, and report a failed restore together with a
+    // failed test instead of hiding it.
+    const restored = await page.request
+      .put(`${origin}/api/accounts/${id}`, { headers, data: { id, settings } })
+      .then((response) => response.ok(), () => false);
+    if (failed && !restored) {
+      throw new AggregateError(
+        [testError, new Error("Restore original account settings failed")],
+        "The test failed and the original account settings were not restored",
+      );
+    }
+    if (failed) throw testError;
     expect(restored, "Restore original account settings").toBe(true);
   });
 });
