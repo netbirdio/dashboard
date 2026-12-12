@@ -500,3 +500,26 @@ it("keeps an edit made during the save when the account changed during it", asyn
     peer_inactivity_expiration: 420,
   });
 });
+
+it("turns the inactivity switch off when the account arrives with session expiration off", () => {
+  const { rerender } = render(tab(settings));
+  const inactivity = screen.getByTestId("peer-inactivity-expiration");
+  expect(inactivity.getAttribute("data-state")).toBe("checked");
+
+  rerender(
+    tab({
+      ...settings,
+      peer_login_expiration_enabled: false,
+      peer_inactivity_expiration_enabled: true,
+    }),
+  );
+
+  expect(
+    screen.getByTestId("peer-login-expiration").getAttribute("data-state"),
+  ).toBe("unchecked");
+  expect(inactivity.getAttribute("data-state")).toBe("unchecked");
+  expect(
+    (screen.getByTestId("save-authentication-settings") as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+});

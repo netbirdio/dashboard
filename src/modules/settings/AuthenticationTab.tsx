@@ -236,6 +236,11 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
       setPeerInactivityExpiresIn(rebasedInactivity.draft.value);
       setPeerInactivityExpireInterval(rebasedInactivity.draft.unit);
     }
+    // Turning session expiration off turns the inactivity switch off, as the
+    // click handler does, so the form shows what Save will send.
+    if (rebasedLogin && !rebasedLogin.draft.enabled) {
+      setPeerInactivityExpirationEnabled(false);
+    }
   }
 
   const latestDraft = useRef(draft);
