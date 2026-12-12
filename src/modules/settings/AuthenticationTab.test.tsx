@@ -373,3 +373,40 @@ it.each([
     );
   },
 );
+
+it("shows the saved minutes when a remounted tab first gets the stale account and then the revalidated one", async () => {
+  // Left Settings while a save was pending, and came back before the account
+  // had been revalidated: the cache still holds the hour that was there before.
+  const stale = { ...settings, peer_inactivity_expiration: 3600 };
+  const saved = { ...stale, peer_inactivity_expiration: 2700 };
+  const { rerender } = render(tab(stale));
+  const input = screen.getByTestId(
+    "peer-inactivity-expiration-input",
+  ) as HTMLInputElement;
+  expect(input.value).toBe("1");
+
+  rerender(tab(saved));
+  expect(input.value).toBe("45");
+  expect(
+    screen.getByTestId("peer-inactivity-expiration-select-value").textContent,
+  ).toBe("Minutes");
+
+  const save = screen.getByTestId(
+    "save-authentication-settings",
+  ) as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings.peer_inactivity_expiration).toBe(2700);
+  await waitFor(() => expect(save.disabled).toBe(true));
+});
+
+it("finishes a save whose tab was left while the request was pending", async () => {
+  const { unmount } = render(tab(settings));
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  const finish = deferPut();
+  fireEvent.click(screen.getByTestId("save-authentication-settings"));
+  unmount();
+  await finish();
+  expect(put).toHaveBeenCalledTimes(1);
+});
