@@ -163,12 +163,12 @@ it.each(["login", "inactivity"])(
 
 it("labels the expiration inputs", () => {
   renderSettings();
-  expect(screen.getByLabelText("Session Expiration")).toBe(
+  expect(screen.getByRole("spinbutton", { name: "Session Expiration" })).toBe(
     screen.getByTestId("peer-login-expiration-input"),
   );
-  expect(screen.getByLabelText("Inactivity Expiration")).toBe(
-    screen.getByTestId("peer-inactivity-expiration-input"),
-  );
+  expect(
+    screen.getByRole("spinbutton", { name: "Inactivity Expiration" }),
+  ).toBe(screen.getByTestId("peer-inactivity-expiration-input"));
 });
 
 function deferPut() {
@@ -343,3 +343,33 @@ it("allows an enabled stored zero inactivity duration without an error", () => {
   fireEvent.click(screen.getByTestId("user-approval-required"));
   expect(save.disabled).toBe(false);
 });
+
+it.each([
+  ["Session Expiration", "peer-login-expiration-input"],
+  ["Inactivity Expiration", "peer-inactivity-expiration-input"],
+])("announces the %s error on its input", (name, testId) => {
+  renderSettings();
+  fireEvent.change(screen.getByTestId(testId), { target: { value: "" } });
+  const input = screen.getByRole("spinbutton", { name });
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  const message = document.getElementById(
+    input.getAttribute("aria-describedby") ?? "",
+  );
+  expect(message?.textContent).toMatch(/^Enter a duration/);
+  expect(message?.getAttribute("role")).toBe("alert");
+});
+
+it.each([
+  ["Session Expiration", "Hours", "peer-login-expiration-select"],
+  ["Inactivity Expiration", "Days", "peer-inactivity-expiration-select"],
+])(
+  "names the %s unit selector from its field label and value",
+  (name, unit, testId) => {
+    renderSettings();
+    const select = screen.getByRole("combobox", { name: `${name} ${unit}` });
+    expect(select).toBe(screen.getByTestId(testId));
+    expect(screen.getByRole("combobox", { name: new RegExp(name, "i") })).toBe(
+      select,
+    );
+  },
+);

@@ -458,7 +458,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
             >
               <div className={cn("flex justify-between gap-10 mt-2")}>
                 <div className={"w-full"}>
-                  <Label htmlFor={"peer-login-expiration-input"}>
+                  <Label
+                    id={"peer-login-expiration-label"}
+                    htmlFor={"peer-login-expiration-input"}
+                  >
                     Session Expiration
                   </Label>
                   <HelpText>
@@ -493,6 +496,9 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   >
                     <SelectTrigger
                       className="w-full"
+                      aria-labelledby={
+                        "peer-login-expiration-label peer-login-expiration-select-value"
+                      }
                       data-testid={"peer-login-expiration-select"}
                     >
                       <div className={"flex items-center gap-3"}>
@@ -502,6 +508,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                         />
                         <SelectValue
                           placeholder="Select interval..."
+                          id={"peer-login-expiration-select-value"}
                           data-testid={"peer-login-expiration-select-value"}
                         />
                       </div>
@@ -537,7 +544,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                 )}
               >
                 <div className={"w-full"}>
-                  <Label htmlFor={"peer-inactivity-expiration-input"}>
+                  <Label
+                    id={"peer-inactivity-expiration-label"}
+                    htmlFor={"peer-inactivity-expiration-input"}
+                  >
                     Inactivity Expiration
                   </Label>
                   <HelpText>
@@ -579,6 +589,9 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   >
                     <SelectTrigger
                       className="w-full"
+                      aria-labelledby={
+                        "peer-inactivity-expiration-label peer-inactivity-expiration-select-value"
+                      }
                       data-testid={"peer-inactivity-expiration-select"}
                     >
                       <div className={"flex items-center gap-3"}>
@@ -588,6 +601,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                         />
                         <SelectValue
                           placeholder="Select interval..."
+                          id={"peer-inactivity-expiration-select-value"}
                           data-testid={
                             "peer-inactivity-expiration-select-value"
                           }
