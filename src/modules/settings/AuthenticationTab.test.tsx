@@ -33,7 +33,7 @@ vi.mock("@/cloud/sign-in-domains/SignInDomainsSettings", () => ({
 
 afterEach(() => {
   cleanup();
-  put.mockClear();
+  put.mockReset().mockResolvedValue(undefined);
 });
 
 const settings = {
@@ -170,11 +170,15 @@ it("labels the expiration inputs", () => {
 });
 
 function deferPut() {
-  let resolve = () => {};
+  let settle = (_failed?: boolean) => {};
   put.mockImplementationOnce(
-    () => new Promise<void>((r) => (resolve = () => r())),
+    () =>
+      new Promise<void>((resolve, reject) => {
+        settle = (failed) =>
+          failed ? reject(new Error("Save failed")) : resolve();
+      }),
   );
-  return () => act(async () => resolve());
+  return (failed = false) => act(async () => settle(failed));
 }
 
 it.each([
@@ -217,6 +221,33 @@ it("shows the saved duration again after saving with the expiration off", async 
   fireEvent.change(input, { target: { value: "5" } });
   fireEvent.click(screen.getByTestId("user-approval-required"));
   fireEvent.click(save);
+  await waitFor(() => expect(input.value).toBe(saved));
+  expect(save.disabled).toBe(true);
+});
+
+it.each([
+  ["succeeds", false],
+  ["fails", true],
+])("sends one request while a save is pending and %s", async (_, failed) => {
+  const save = renderSettings();
+  fireEvent.click(screen.getByTestId("user-approval-required"));
+  const finish = deferPut();
+  fireEvent.click(save);
+  expect(save.disabled).toBe(true);
+  fireEvent.click(save);
+  fireEvent.doubleClick(save);
+  expect(put).toHaveBeenCalledTimes(1);
+
+  // An edit made while pending is kept and can be saved afterwards.
+  fireEvent.change(screen.getByTestId("peer-login-expiration-input"), {
+    target: { value: "5" },
+  });
+  expect(save.disabled).toBe(true);
+  await finish(failed);
+
+  expect(save.disabled).toBe(false);
+  fireEvent.click(save);
+  expect(put).toHaveBeenCalledTimes(2);
+  expect(put.mock.calls[1][0].settings.peer_login_expiration).toBe(18000);
   await waitFor(() => expect(save.disabled).toBe(true));
-  expect(input.value).toBe(saved);
 });

@@ -156,8 +156,14 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   ];
   const { hasChanges, updateRef } = useHasChanges(changes);
 
+  // A second save while one is pending could land first and be overwritten by
+  // the older request, so Save waits for the pending one to settle.
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+
   const canSave =
     hasChanges &&
+    !isSaving &&
     permission.settings.update &&
     !("error" in login) &&
     !("error" in inactivity);
@@ -178,8 +184,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   });
 
   const saveChanges = async () => {
-    if (!canSave) return;
+    if (!canSave || savingRef.current) return;
     const submitted = draft;
+    savingRef.current = true;
+    setIsSaving(true);
 
     notify({
       title: "Save Authentication Settings",
@@ -224,6 +232,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
           }
           updateRef(changes);
           mutate("/accounts");
+        })
+        .finally(() => {
+          savingRef.current = false;
+          setIsSaving(false);
         }),
       loadingMessage: "Saving the authentication settings...",
     });
