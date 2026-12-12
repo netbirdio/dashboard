@@ -358,10 +358,11 @@ it.each([
   fireEvent.change(screen.getByTestId(testId), { target: { value: "" } });
   const input = screen.getByRole("spinbutton", { name });
   expect(input.getAttribute("aria-invalid")).toBe("true");
-  const message = document.getElementById(
-    input.getAttribute("aria-describedby") ?? "",
+  const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+  expect(ids).toHaveLength(2);
+  expect(document.getElementById(ids[1])?.textContent).toMatch(
+    /^Enter a duration/,
   );
-  expect(message?.textContent).toMatch(/^Enter a duration/);
 });
 
 it.each([
@@ -523,3 +524,38 @@ it("turns the inactivity switch off when the account arrives with session expira
       .disabled,
   ).toBe(true);
 });
+
+// The accessible description: the text of the elements aria-describedby names.
+const computeAccessibleDescription = (element: HTMLElement) =>
+  (element.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
+const HELP = {
+  "Session Expiration":
+    "Time after which every peer added with SSO login will require re-authentication.",
+  "Inactivity Expiration":
+    "Time a peer can stay disconnected from management before re-authentication is required.",
+};
+
+it.each([
+  ["Session Expiration", "peer-login-expiration-input", "Hours"],
+  ["Inactivity Expiration", "peer-inactivity-expiration-input", "Days"],
+] as const)(
+  "describes the %s fields with their help text",
+  (name, testId, unit) => {
+    renderSettings();
+    const input = screen.getByRole("spinbutton", { name });
+    expect(computeAccessibleDescription(input)).toBe(HELP[name]);
+    expect(
+      computeAccessibleDescription(
+        screen.getByRole("combobox", { name: `${name} ${unit}` }),
+      ),
+    ).toBe(HELP[name]);
+
+    fireEvent.change(screen.getByTestId(testId), { target: { value: "" } });
+    const error = screen.getByText(/^Enter a duration/).textContent;
+    expect(computeAccessibleDescription(input)).toBe(`${HELP[name]} ${error}`);
+  },
+);

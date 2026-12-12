@@ -481,7 +481,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   >
                     Session Expiration
                   </Label>
-                  <HelpText>
+                  <HelpText id={"peer-login-expiration-help"}>
                     Time after which every peer added with SSO login will
                     require re-authentication.
                   </HelpText>
@@ -499,6 +499,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                     error={"error" in login ? login.error : undefined}
                     disabled={!loginExpiration || !permission.settings.update}
                     id={"peer-login-expiration-input"}
+                    aria-describedby={"peer-login-expiration-help"}
                     data-testid={"peer-login-expiration-input"}
                     max={expireInterval === "days" ? 180 : 4320}
                     className={"w-full"}
@@ -516,6 +517,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                       aria-labelledby={
                         "peer-login-expiration-label peer-login-expiration-select-value"
                       }
+                      aria-describedby={"peer-login-expiration-help"}
                       data-testid={"peer-login-expiration-select"}
                     >
                       <div className={"flex items-center gap-3"}>
@@ -567,7 +569,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   >
                     Inactivity Expiration
                   </Label>
-                  <HelpText>
+                  <HelpText id={"peer-inactivity-expiration-help"}>
                     Time a peer can stay disconnected from management before
                     re-authentication is required.
                   </HelpText>
@@ -589,6 +591,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                       !permission.settings.update
                     }
                     id={"peer-inactivity-expiration-input"}
+                    aria-describedby={"peer-inactivity-expiration-help"}
                     data-testid={"peer-inactivity-expiration-input"}
                     className={"w-full"}
                     value={peerInactivityExpiresIn}
@@ -609,6 +612,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                       aria-labelledby={
                         "peer-inactivity-expiration-label peer-inactivity-expiration-select-value"
                       }
+                      aria-describedby={"peer-inactivity-expiration-help"}
                       data-testid={"peer-inactivity-expiration-select"}
                     >
                       <div className={"flex items-center gap-3"}>
