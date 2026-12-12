@@ -29,7 +29,7 @@ interface Props {
   external?: boolean;
   // displays lists what the server offers. The picker is shown whenever
   // onSelectDisplay is set, and disabled while there is fewer than two
-  // displays to choose from or the session is view-only.
+  // displays to choose from.
   displays?: VNCDisplay[];
   selectedDisplay?: number | null;
   onSelectDisplay?: (id: number) => void;
@@ -50,9 +50,7 @@ export default function VNCToolbar({
   onSelectDisplay,
 }: Props) {
   const showDisplayPicker = Boolean(onSelectDisplay);
-  // The selection is shared by everyone viewing the machine, so a view-only
-  // session cannot change it.
-  const displayPickerDisabled = displays.length < 2 || Boolean(viewOnly);
+  const displayPickerDisabled = displays.length < 2;
   // The menu renders in a portal, outside the toolbar's hover and focus
   // area, so the toolbar is held open while it is.
   const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
@@ -216,11 +214,9 @@ export default function VNCToolbar({
             <span
               className="inline-flex"
               title={
-                viewOnly
-                  ? "View-only sessions cannot switch displays"
-                  : displayPickerDisabled
-                    ? "Only one display available"
-                    : "Choose which of the remote machine's displays to show"
+                displayPickerDisabled
+                  ? "Only one display available"
+                  : "Choose which of the remote machine's displays to show"
               }
             >
               <DropdownMenu
