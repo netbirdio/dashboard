@@ -1,3 +1,4 @@
+import { isMac } from "@hooks/useOperatingSystem";
 import type RFB from "@novnc/novnc";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -656,6 +657,10 @@ export const useVNC = (client: VNCClient) => {
   // Propagation stops so the remote does not also receive Ctrl+V and paste its
   // own clipboard on top of what we type.
   //
+  // Only the viewer platform's own paste shortcut counts: Cmd+V on macOS,
+  // Ctrl+V elsewhere. The other combination is not a paste here, so it goes
+  // to the remote unchanged, for whatever the remote binds it to.
+  //
   // Left alone entirely for an external server: typing the text needs a message
   // only NetBird's server understands, so intercepting would swallow the
   // keystroke and paste nothing. Forwarded instead, and the remote pastes its
@@ -663,8 +668,11 @@ export const useVNC = (client: VNCClient) => {
   const handlePasteShortcut = useCallback(
     (e: ReactKeyboardEvent): void => {
       if (viewOnly || targetRef.current === "external") return;
+      const pasteModifier = isMac ? e.metaKey : e.ctrlKey;
+      const otherModifier = isMac ? e.ctrlKey : e.metaKey;
       const isPaste =
-        (e.ctrlKey || e.metaKey) &&
+        pasteModifier &&
+        !otherModifier &&
         !e.altKey &&
         !e.shiftKey &&
         e.key.toLowerCase() === "v";
