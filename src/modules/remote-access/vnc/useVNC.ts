@@ -3,6 +3,11 @@ import type RFB from "@novnc/novnc";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  encodeSelectDisplay,
+  installDisplayListHook,
+  type VNCDisplay,
+} from "./display-list";
+import {
   clearLastVNCCloseInfo,
   getLastVNCCloseInfo,
   installVNCWebSocketProxy,
@@ -270,6 +275,12 @@ export const useVNC = (client: VNCClient) => {
     setErrorDetail(null);
     setError("");
   }, []);
+
+  // displays is what the server last advertised. It stays empty unless the
+  // server offers more than one display.
+  const [displays, setDisplays] = useState<VNCDisplay[]>([]);
+  const [selectedDisplay, setSelectedDisplay] = useState<number | null>(null);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const rfbRef = useRef<RFB | null>(null);
   const proxyInstalledRef = useRef(false);
@@ -370,6 +381,22 @@ export const useVNC = (client: VNCClient) => {
           rfb.qualityLevel = config.quality;
         }
 
+        // The display list is a NetBird pseudo-encoding. Offering it to a
+        // third-party server is harmless in principle, but the hook patches
+        // noVNC internals, so it stays confined to the server that uses it.
+        if (!isExternal) {
+          const hooked = installDisplayListHook(rfb, RFB, (list) => {
+            if (rfbRef.current !== rfb) return;
+            setDisplays(list.displays);
+            setSelectedDisplay(list.selected);
+          });
+          if (!hooked) {
+            console.debug(
+              "noVNC internals changed: display selection unavailable",
+            );
+          }
+        }
+
         const onConnectTimeout = () => {
           if (
             rfbRef.current === rfb &&
@@ -434,6 +461,8 @@ export const useVNC = (client: VNCClient) => {
           clearLastVNCCloseInfo(proxyID);
           setCredentialsRequired(false);
           setViewOnly(false);
+          setDisplays([]);
+          setSelectedDisplay(null);
           // The server starts every session with the remote cursor off, so the
           // toolbar must not carry the previous session's state into the next.
           setShowRemoteCursorState(false);
@@ -702,6 +731,16 @@ export const useVNC = (client: VNCClient) => {
     return sent;
   }, []);
 
+  // selectDisplay asks the server to show another display. The selection is
+  // not applied locally: the server answers with a new list naming the
+  // display it switched to, and with a framebuffer resize.
+  const selectDisplay = useCallback((id: number): boolean => {
+    if (!rfbRef.current || targetRef.current === "external") return false;
+    const sent = sendRawToVNCProxy(proxyIDRef.current, encodeSelectDisplay(id));
+    rfbRef.current.focus();
+    return sent;
+  }, []);
+
   // sendPassword answers a pending credentials request. Reports false when no
   // request is outstanding, so a caller cannot mistake a discarded password
   // for one the server received.
@@ -724,6 +763,9 @@ export const useVNC = (client: VNCClient) => {
     showRemoteCursor,
     setShowRemoteCursor,
     viewOnly,
+    displays,
+    selectedDisplay,
+    selectDisplay,
     credentialsRequired,
     sendPassword,
     status,
