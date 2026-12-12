@@ -159,6 +159,16 @@ it.each(["login", "inactivity"])(
   },
 );
 
+it("labels the expiration inputs", () => {
+  renderSettings();
+  expect(screen.getByLabelText("Session Expiration")).toBe(
+    screen.getByTestId("peer-login-expiration-input"),
+  );
+  expect(screen.getByLabelText("Inactivity Expiration")).toBe(
+    screen.getByTestId("peer-inactivity-expiration-input"),
+  );
+});
+
 function deferPut() {
   let resolve = () => {};
   put.mockImplementationOnce(

@@ -386,7 +386,9 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
             >
               <div className={cn("flex justify-between gap-10 mt-2")}>
                 <div className={"w-full"}>
-                  <Label>Session Expiration</Label>
+                  <Label htmlFor={"peer-login-expiration-input"}>
+                    Session Expiration
+                  </Label>
                   <HelpText>
                     Time after which every peer added with SSO login will
                     require re-authentication.
@@ -404,6 +406,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                     step="any"
                     error={"error" in login ? login.error : undefined}
                     disabled={!loginExpiration || !permission.settings.update}
+                    id={"peer-login-expiration-input"}
                     data-testid={"peer-login-expiration-input"}
                     max={expireInterval === "days" ? 180 : 4320}
                     className={"w-full"}
@@ -462,7 +465,9 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                 )}
               >
                 <div className={"w-full"}>
-                  <Label>Inactivity Expiration</Label>
+                  <Label htmlFor={"peer-inactivity-expiration-input"}>
+                    Inactivity Expiration
+                  </Label>
                   <HelpText>
                     Time a peer can stay disconnected from management before
                     re-authentication is required.
@@ -484,6 +489,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                       !peerInactivityExpirationEnabled ||
                       !permission.settings.update
                     }
+                    id={"peer-inactivity-expiration-input"}
                     data-testid={"peer-inactivity-expiration-input"}
                     className={"w-full"}
                     value={peerInactivityExpiresIn}
