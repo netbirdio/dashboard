@@ -123,7 +123,7 @@ export const VNCConnect: Story = {
   parameters: vnc({ id: PEER.webServer }),
   render: vncPage,
   play: async () => {
-    await findText(/Wayland is not yet supported/);
+    await findText(/via VNC/);
     await settle(800);
   },
 };
