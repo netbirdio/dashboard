@@ -47,8 +47,7 @@ const json = (body: unknown, status = 200) =>
 /* Third-party calls the dashboard makes on its own; answered offline so
    screenshots never depend on what GitHub serves today. */
 const external: Record<string, unknown> = {
-  "https://raw.githubusercontent.com/netbirdio/dashboard/main/announcements.json":
-    [],
+  "https://pkgs.netbird.io/announcements.json": [],
   "https://api.github.com/repos/netbirdio/netbird/releases/latest": {
     tag_name: "v0.60.0",
     name: "v0.60.0",
@@ -80,7 +79,7 @@ window.fetch = async (input, init) => {
 
   if (url.origin !== API_ORIGIN) {
     // Stories can override these too, keyed by the full URL, e.g.
-    // `"GET https://raw.githubusercontent.com/…/announcements.json": [...]`.
+    // `"GET https://pkgs.netbird.io/announcements.json": [...]`.
     const href = `${url.origin}${url.pathname}`;
     const override = overrides.find(
       (c) => c.method === method && c.regex.test(href),
