@@ -71,12 +71,11 @@ export default function ReverseProxyClusterCell({
             </span>
           </span>
         }
+        className={"max-w-full"}
       >
-        <span
-          className={"inline-flex items-center gap-1.5 truncate cursor-help"}
-        >
+        <span className={"flex items-center gap-1.5 min-w-0 cursor-help"}>
           <Server size={11} className={"shrink-0"} />
-          {reverseProxy.proxy_cluster}
+          <span className={"truncate"}>{reverseProxy.proxy_cluster}</span>
         </span>
       </FullTooltip>
     ) : (
@@ -113,15 +112,16 @@ export default function ReverseProxyClusterCell({
       }
       align={"center"}
       alignOffset={0}
+      className={compact ? "max-w-full" : undefined}
     >
       {compact ? (
         <span
           className={
-            "inline-flex items-center gap-1.5 text-red-500 cursor-help truncate"
+            "flex items-center gap-1.5 min-w-0 text-red-500 cursor-help"
           }
         >
           <AlertTriangle size={11} className={"shrink-0"} />
-          {reverseProxy.proxy_cluster}
+          <span className={"truncate"}>{reverseProxy.proxy_cluster}</span>
         </span>
       ) : (
         <div className="flex items-center gap-2" data-cluster-cell>

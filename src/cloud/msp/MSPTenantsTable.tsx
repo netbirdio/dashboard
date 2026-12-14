@@ -35,6 +35,7 @@ const TenantsTableColumns: ColumnDef<Tenant>[] = [
     header: ({ column }) => (
       <DataTableHeader column={column}>Tenant</DataTableHeader>
     ),
+    meta: { minWidth: 240 },
     cell: ({ row }) => <TenantNameCell tenant={row.original} />,
   },
   {
@@ -103,6 +104,7 @@ const TenantsTableColumns: ColumnDef<Tenant>[] = [
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <TenantActionCell tenant={row.original} />,
   },
   {

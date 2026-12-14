@@ -81,6 +81,8 @@ export const iOSVersions: SelectOption[] = [
   { value: "16.0", label: "iOS 16.x" },
   { value: "17.0", label: "iOS 17.x" },
   { value: "18.0", label: "iOS 18.x" },
+  { value: "26.0", label: "iOS 26.x" },
+  { value: "27.0", label: "iOS 27.x" },
 ];
 
 export const macOSVersions: SelectOption[] = [
@@ -95,6 +97,8 @@ export const macOSVersions: SelectOption[] = [
   { value: "13.0", label: "macOS Ventura" },
   { value: "14.0", label: "macOS Sonoma" },
   { value: "15.0", label: "macOS Sequoia" },
+  { value: "26.0", label: "macOS Tahoe" },
+  { value: "27.0", label: "macOS Golden Gate" },
 ];
 
 export const androidVersions: SelectOption[] = [
@@ -107,4 +111,5 @@ export const androidVersions: SelectOption[] = [
   { value: "14", label: "Android 14" },
   { value: "15", label: "Android 15" },
   { value: "16", label: "Android 16" },
+  { value: "17", label: "Android 17" },
 ];

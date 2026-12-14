@@ -233,6 +233,9 @@ interface DataTableProps<TData, TValue> {
   onSearchClick?: () => void;
 }
 
+export const stopRowClick = (event: React.SyntheticEvent) =>
+  event.stopPropagation();
+
 export function DataTable<TData, TValue>({
   columns,
   data,

@@ -81,6 +81,14 @@ export const VNCConnectModal = ({
     !isExternal &&
     (peerOS === OperatingSystem.LINUX || peerOS === OperatingSystem.FREEBSD);
   const effectiveMode: VNCMode = supportsSessionMode ? mode : "attach";
+  // NetBird's capturer only reads X11 screens, and a Linux desktop may well be
+  // on Wayland instead; whether this one is can't be known until it answers.
+  // The other paths are fine: a new desktop brings up its own X session, and
+  // an external server captures however it captures.
+  const waylandMayApply =
+    !isExternal &&
+    peerOS === OperatingSystem.LINUX &&
+    effectiveMode === "attach";
 
   const portError = useMemo(() => {
     if (!isExternal) return undefined;
@@ -214,6 +222,16 @@ export const VNCConnectModal = ({
                   </SegmentedTabs.Trigger>
                 </SegmentedTabs.List>
               </SegmentedTabs>
+              {waylandMayApply && (
+                <Callout
+                  variant={"warning"}
+                  className={"mt-3"}
+                  icon={<TriangleAlertIcon size={14} className={"shrink-0 relative top-[3px]"} />}
+                  data-testid={"vnc-wayland-notice"}
+                >
+                  Wayland is not yet supported.
+                </Callout>
+              )}
             </div>
           )}
 

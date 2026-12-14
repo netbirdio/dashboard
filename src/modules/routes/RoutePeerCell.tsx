@@ -31,14 +31,19 @@ export default function RoutePeerCell({ route }: Props) {
   }, [groups, route.peer_groups]);
 
   return (
-    <div className={"flex items-center gap-2 max-w-[295px] min-w-[295px]"}>
+    <div className={"flex items-center gap-2 min-w-0"}>
       {peer && (
         <ActiveInactiveRow
           active={peer.connected}
           inactiveDot={"gray"}
           text={peer.name}
+          fluid={true}
         >
-          <DescriptionWithTooltip className={"mt-1"} text={route.description} />
+          <DescriptionWithTooltip
+            className={"mt-1"}
+            text={route.description}
+            fluid={true}
+          />
         </ActiveInactiveRow>
       )}
 
@@ -48,9 +53,10 @@ export default function RoutePeerCell({ route }: Props) {
             group={group}
             redirectToGroupPage={true}
             redirectGroupTab={"peers"}
+            className={"min-w-0"}
           />
           <ArrowRightIcon size={14} className={"shrink-0"} />
-          <PeerCountBadge group={group} />
+          <PeerCountBadge group={group} className={"shrink-0"} />
         </>
       )}
     </div>

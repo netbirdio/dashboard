@@ -1,7 +1,9 @@
 import Badge from "@components/Badge";
 import GroupBadge from "@components/ui/GroupBadge";
 import LoginExpiredBadge from "@components/ui/LoginExpiredBadge";
-import MultipleGroups from "@components/ui/MultipleGroups";
+import MultipleGroups, {
+  TransparentEditIconButton,
+} from "@components/ui/MultipleGroups";
 import { NotificationCountBadge } from "@components/ui/NotificationCountBadge";
 import PeerCountBadge from "@components/ui/PeerCountBadge";
 import ResourceBadge from "@components/ui/ResourceBadge";
@@ -167,6 +169,69 @@ export const GroupLists: StoryObj = {
         <PeerCountBadge group={group(GROUP.empty)} />
       </Row>
     </Stack>
+  ),
+};
+
+const GroupsCell = ({ width, count }: { width: number; count: number }) => (
+  <table>
+    <tbody>
+      <tr>
+        <td
+          style={{ width }}
+          className={"border border-dashed border-nb-gray-800 p-2"}
+        >
+          <MultipleGroups groups={groups.slice(1, 1 + count)} />
+        </td>
+      </tr>
+    </tbody>
+  </table>
+);
+
+export const MultipleGroupsInTableCell: StoryObj = {
+  decorators: [withAppProviders],
+  render: () => (
+    <Stack>
+      <Row label={"wide column, all groups"}>
+        <GroupsCell width={640} count={4} />
+      </Row>
+      <Row label={"medium column, some groups"}>
+        <GroupsCell width={320} count={4} />
+      </Row>
+      <Row label={"narrow column, count only"}>
+        <GroupsCell width={120} count={4} />
+      </Row>
+    </Stack>
+  ),
+};
+
+export const MultipleGroupsResizable: StoryObj = {
+  decorators: [withAppProviders],
+  render: () => (
+    <div
+      className={
+        "resize-x overflow-auto border border-dashed border-nb-gray-700 rounded-md w-[360px] min-w-[80px] max-w-full"
+      }
+    >
+      <table className={"w-full"}>
+        <tbody>
+          {[2, 4, 8].map((count) => (
+            <tr key={count} className={"border-b border-nb-gray-900"}>
+              <td className={"p-3 text-xs text-nb-gray-400 w-px"}>
+                {count} groups
+              </td>
+              <td className={"p-3"}>
+                <div className={"group"}>
+                  <MultipleGroups
+                    groups={groups.slice(1, 1 + count)}
+                    trailing={<TransparentEditIconButton />}
+                  />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   ),
 };
 

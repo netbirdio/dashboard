@@ -10,7 +10,7 @@ export default function GroupedRouteNameCell({
   groupedRoute,
 }: Readonly<Props>) {
   return (
-    <div className={"flex gap-6 items-center min-w-[200px] max-w-[270px]"}>
+    <div className={"flex gap-6 items-center min-w-0"}>
       <ChevronRightIcon
         size={20}
         className={
@@ -28,10 +28,12 @@ export default function GroupedRouteNameCell({
         inactiveDot={"gray"}
         text={groupedRoute.network_id}
         data-testid={groupedRoute.network_id}
+        fluid={true}
       >
         <DescriptionWithTooltip
           className={"mt-1"}
           text={groupedRoute.description}
+          fluid={true}
         />
       </ActiveInactiveRow>
     </div>

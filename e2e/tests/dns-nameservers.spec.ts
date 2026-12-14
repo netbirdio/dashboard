@@ -67,7 +67,9 @@ test.describe.serial("DNS - Nameservers @dns", () => {
     await expect(row.getByText(nsDomain)).toBeVisible();
     await expect(row.getByText("10.0.0.1")).toBeVisible();
     await expect(row.getByText("10.0.0.2")).toBeVisible();
-    await expect(row.getByText(nsGroup1)).toBeVisible();
+    const groups = row.getByTestId("multiple-groups").getByTestId("group-badge");
+    await expect(groups).toHaveCount(1);
+    await expect(groups.filter({ hasText: nsGroup1 })).toHaveCount(1);
     // Active state moved into the row action menu: a freshly-created
     // nameserver is enabled, so the toggle item reads "Disable".
     await row.getByTestId("nameserver-actions").click({ force: true });
@@ -116,8 +118,10 @@ test.describe.serial("DNS - Nameservers @dns", () => {
     await expect(row).toBeVisible({ timeout: 10_000 });
     await expect(row.getByText("192.168.1.1")).toBeVisible();
     await expect(row.getByText("192.168.1.2")).toBeVisible();
-    // Distribution-groups cell now renders a count badge (2 groups after edit).
-    await expect(row.getByText("2 Groups")).toBeVisible();
+    const groups = row.getByTestId("multiple-groups").getByTestId("group-badge");
+    await expect(groups).toHaveCount(2);
+    await expect(groups.filter({ hasText: nsGroup1 })).toHaveCount(1);
+    await expect(groups.filter({ hasText: nsGroup2 })).toHaveCount(1);
 
     // Toggle active off and back on via the row action menu.
     // Two races to defend against on each toggle:

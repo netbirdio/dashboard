@@ -4,6 +4,7 @@ import type { Handler, HandlerContext } from "./index";
 const EU = "eu.proxy.netbird.io";
 const US = "us.proxy.netbird.io";
 const OWN = "proxy.acme-corp.com";
+const LONG = "reverse-proxy.frankfurt-datacenter-02.internal.acme-corp.com";
 
 /* Free domains double as the proxy clusters a service can be placed on; custom ones are user-owned. */
 const domains = [
@@ -31,6 +32,12 @@ const domains = [
     type: "free",
     supports_custom_ports: true,
     supports_private: true,
+  },
+  {
+    id: "dom-long-cluster",
+    domain: LONG,
+    validated: true,
+    type: "free",
   },
   {
     id: "dom-acme",
@@ -92,6 +99,13 @@ const clusters = [
     private: true,
   },
   {
+    id: "cl-long",
+    address: LONG,
+    type: "account",
+    online: true,
+    connected_proxies: 2,
+  },
+  {
     id: "cl-edge",
     address: "edge.acme-corp.net",
     type: "account",
@@ -109,7 +123,7 @@ const certified = {
 
 /*
  * One service per visual state: every mode (http/tcp/udp/tls), every status badge,
- * every auth method, NetBird-only access, a disabled row and a name long enough to truncate.
+ * every auth method, NetBird-only access, a disabled row, and a name and a cluster long enough to truncate.
  * Resource targets use the IDs from network.ts so the expanded rows resolve resource names.
  */
 const services = [
@@ -264,6 +278,25 @@ const services = [
         protocol: "http",
         host: "100.92.10.20",
         port: 8081,
+        enabled: true,
+      },
+    ],
+    meta: certified,
+  },
+  {
+    id: "svc-long-cluster",
+    name: "docs.acme-corp.com",
+    domain: "docs.acme-corp.com",
+    mode: "http",
+    proxy_cluster: LONG,
+    enabled: true,
+    targets: [
+      {
+        target_id: "res-office-nas",
+        target_type: "host",
+        protocol: "http",
+        host: "192.168.1.50",
+        port: 8080,
         enabled: true,
       },
     ],

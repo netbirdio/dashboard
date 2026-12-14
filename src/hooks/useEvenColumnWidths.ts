@@ -7,13 +7,38 @@ type ColumnSize = {
   natural: number;
   fit: boolean;
   minWidth?: number;
+  wanted?: number;
+  minContent?: number;
 };
+
+function fillEvenly(wants: number[], amount: number): number[] {
+  const given = wants.map(() => 0);
+  let left = amount;
+  let open = wants.flatMap((want, i) => (want > 0 ? [i] : []));
+  while (open.length > 0 && left > 0) {
+    const share = left / open.length;
+    const stillWanting: number[] = [];
+    open.forEach((i) => {
+      const portion = Math.min(wants[i] - given[i], share);
+      given[i] += portion;
+      left -= portion;
+      if (given[i] < wants[i]) stillWanting.push(i);
+    });
+    if (stillWanting.length === open.length) break;
+    open = stillWanting;
+  }
+  return given;
+}
 
 /**
  * Widths for columns that should fill `available` pixels.
- * Spare room goes in equal shares to every visible column that isn't `fit`.
- * Missing room comes out of the `minWidth` columns in proportion to how far
- * each can shrink, never below its content width capped at `minWidth`.
+ * Spare room first goes to columns that want more than their content width,
+ * in equal shares up to what each wants; the rest goes in equal shares
+ * to every visible column that isn't `fit`.
+ * Missing room comes out of the columns that aren't `fit`, in proportion to
+ * how far each can shrink: a `minWidth` column down to its content width
+ * capped at `minWidth`, any other down to its min-content width,
+ * where its text wraps.
  */
 export function distributeColumnWidths(
   columns: ColumnSize[],
@@ -25,12 +50,25 @@ export function distributeColumnWidths(
   if (spare >= 0) {
     // Hidden columns measure 0 and get no share.
     const grows = columns.map((c) => !c.fit && c.natural > 0);
-    const share = spare / grows.filter(Boolean).length;
-    widths = natural.map((width, i) => width + (grows[i] ? share : 0));
-  } else {
-    const floors = columns.map((c) =>
-      Math.min(c.natural, c.minWidth ?? Infinity),
+    const given = fillEvenly(
+      columns.map((c, i) =>
+        grows[i] ? Math.max(0, (c.wanted ?? 0) - c.natural) : 0,
+      ),
+      spare,
     );
+    const share = Math.max(
+      0,
+      (spare - sum(given)) / grows.filter(Boolean).length,
+    );
+    widths = natural.map(
+      (width, i) => width + given[i] + (grows[i] ? share : 0),
+    );
+  } else {
+    const floors = columns.map((c) => {
+      if (c.fit) return c.natural;
+      if (c.minWidth !== undefined) return Math.min(c.natural, c.minWidth);
+      return Math.min(c.natural, c.minContent ?? c.natural);
+    });
     const shrinkable = sum(natural) - sum(floors);
     const ratio = shrinkable > 0 ? Math.min(1, -spare / shrinkable) : 0;
     widths = natural.map((width, i) => width - (width - floors[i]) * ratio);
@@ -42,6 +80,7 @@ export function distributeColumnWidths(
  * Gives every column its content width plus an equal share of the spare width,
  * instead of the browser's share in proportion to the content width.
  * Header cells marked `data-fit` keep their content width.
+ * Cell content marked `data-wanted-width` gets room up to that width first.
  * When the table is too narrow, `data-min-width` columns shrink instead,
  * but never below their content width capped at `data-min-width`.
  */
@@ -65,8 +104,23 @@ export function useEvenColumnWidths(
       table.style.setProperty("min-width", "0");
       table.style.setProperty("max-width", "none");
       const natural = headers.map((th) => th.getBoundingClientRect().width);
+      table.style.setProperty("width", "min-content");
+      const minContent = headers.map((th) => th.getBoundingClientRect().width);
       table.style.removeProperty("width");
       table.style.removeProperty("max-width");
+
+      const wanted = headers.map(() => 0);
+      table
+        .querySelectorAll<HTMLElement>("[data-wanted-width]")
+        .forEach((element) => {
+          const cell = element.closest("td");
+          if (!cell || cell.colSpan > 1 || cell.closest("table") !== table)
+            return;
+          wanted[cell.cellIndex] = Math.max(
+            wanted[cell.cellIndex] ?? 0,
+            Number(element.dataset.wantedWidth),
+          );
+        });
 
       const widths = distributeColumnWidths(
         headers.map((th, i) => ({
@@ -75,6 +129,8 @@ export function useEvenColumnWidths(
           minWidth: th.dataset.minWidth
             ? Number(th.dataset.minWidth)
             : undefined,
+          wanted: wanted[i],
+          minContent: minContent[i],
         })),
         container.clientWidth,
       );
@@ -106,13 +162,18 @@ export function useEvenColumnWidths(
       childList: true,
       subtree: true,
       characterData: true,
+      attributeFilter: ["data-wanted-width"],
     });
     // The container grows with the rows, so only width changes count.
     let containerWidth = container.clientWidth;
     const resizeObserver = new ResizeObserver(() => {
       if (container.clientWidth === containerWidth) return;
       containerWidth = container.clientWidth;
-      scheduleMeasure();
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      measure();
     });
     resizeObserver.observe(container);
 

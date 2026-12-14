@@ -31,6 +31,7 @@ export interface Account {
     auto_update_version: string;
     auto_update_always: boolean;
     metrics_push_enabled?: boolean;
+    pq_mlkem_mode?: PostQuantumMode;
     peer_hostname_collision_rejected?: boolean;
     local_auth_disabled?: boolean;
     local_mfa_enabled?: boolean;
@@ -73,3 +74,5 @@ export enum DomainValidationStatus {
   VERIFIED = "verified",
   FAILED = "failed",
 }
+
+export type PostQuantumMode = "off" | "permissive" | "strict";

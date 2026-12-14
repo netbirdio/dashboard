@@ -47,6 +47,7 @@ import useGroupsUsage, {
 export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   {
     id: "select",
+    meta: { fit: true },
     header: ({ table }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
@@ -92,6 +93,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
+    meta: { minWidth: 240 },
     cell: ({ row }) => {
       const in_use = !!row.getValue("in_use");
       return (
@@ -300,6 +302,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => (
       <GroupProvider group={row.original} isDetailPage={false}>
         <GroupsActionCell group={row.original} inUse={row.getValue("in_use")} />

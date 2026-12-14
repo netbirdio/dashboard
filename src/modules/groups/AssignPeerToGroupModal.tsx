@@ -333,6 +333,7 @@ export const AssignGroupToPeerModalContent = ({
 export const PeersTableColumns: ColumnDef<PeerWithGroups>[] = [
   {
     id: "select",
+    meta: { fit: true },
     header: ({ table, column }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
@@ -363,7 +364,10 @@ export const PeersTableColumns: ColumnDef<PeerWithGroups>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
-    cell: ({ row }) => <PeerNameCell peer={row.original} linkToPeer={false} />,
+    meta: { minWidth: 280 },
+    cell: ({ row }) => (
+      <PeerNameCell peer={row.original} linkToPeer={false} fluid={true} />
+    ),
   },
   {
     id: "approval_required",
@@ -393,7 +397,8 @@ export const PeersTableColumns: ColumnDef<PeerWithGroups>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Address</DataTableHeader>;
     },
-    cell: ({ row }) => <PeerAddressCell peer={row.original} />,
+    meta: { minWidth: 300 },
+    cell: ({ row }) => <PeerAddressCell peer={row.original} fluid={true} />,
   },
   {
     accessorKey: "group_name_strings",

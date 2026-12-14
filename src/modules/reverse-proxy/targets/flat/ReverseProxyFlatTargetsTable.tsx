@@ -44,6 +44,7 @@ const FlatTargetsTableColumns: ColumnDef<ReverseProxyFlatTarget>[] = [
       <DataTableHeader column={column}>URL</DataTableHeader>
     ),
     sortingFn: "text",
+    meta: { minWidth: 200 },
     cell: ({ row }) => {
       const target = row.original;
       const path = target.path
@@ -61,6 +62,7 @@ const FlatTargetsTableColumns: ColumnDef<ReverseProxyFlatTarget>[] = [
             enabled={isEnabled}
             reverseProxy={row.original.proxy}
             showChevron={false}
+            fluid={true}
           />
         </div>
       );
@@ -69,6 +71,7 @@ const FlatTargetsTableColumns: ColumnDef<ReverseProxyFlatTarget>[] = [
   {
     accessorKey: "arrow",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => (
       <div data-proxy-id={row.original.proxy.id}>
         <ReverseProxyArrowCell disabled={row.original.enabled === false} />
@@ -123,6 +126,7 @@ const FlatTargetsTableColumns: ColumnDef<ReverseProxyFlatTarget>[] = [
   {
     accessorKey: "actions",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => (
       <ReverseProxyFlatTargetActionCell target={row.original} />
     ),

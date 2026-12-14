@@ -43,9 +43,8 @@ export default function AccessControlSourcesCell({
         groups={firstRule.sources as Group[]}
         showUsers={firstRule.protocol === "netbird-ssh"}
         disableRedirect={disableRedirect}
-        countOnly
+        trailing={canUpdate && !hideEdit && <TransparentEditIconButton />}
       />
-      {canUpdate && !hideEdit && <TransparentEditIconButton />}
     </div>
   ) : (
     <EmptyRow />
