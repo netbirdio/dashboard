@@ -18,7 +18,9 @@ interface EnterpriseConnectionRequest {
   enabled?: boolean;
 }
 
-export const useEnterpriseConnections = () => {
+// enabled lets a caller that only needs the auth service on NetBird Cloud skip
+// the request elsewhere; self-hosted NetBird has no /service/idp.
+export const useEnterpriseConnections = (enabled = true) => {
   const {
     data: connections,
     isLoading: isDataLoading,
@@ -28,7 +30,7 @@ export const useEnterpriseConnections = () => {
     "/service/idp",
     true,
     false,
-    !!config.authServiceUrl,
+    enabled && !!config.authServiceUrl,
     {
       origin: config.authServiceUrl,
     },
