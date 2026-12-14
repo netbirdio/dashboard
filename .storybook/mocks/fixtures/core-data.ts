@@ -371,6 +371,7 @@ export const peers = seeds.map((s) => ({
     rosenpass_enabled: s.id === PEER.webServer,
     rosenpass_permissive: false,
     server_ssh_allowed: !!s.ssh,
+    server_vnc_allowed: s.id === PEER.webServer,
   },
 }));
 
