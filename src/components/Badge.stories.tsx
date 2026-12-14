@@ -160,6 +160,10 @@ export const GroupLists: StoryObj = {
       <Row label={"single group"}>
         <MultipleGroups groups={groups.slice(1, 2)} />
       </Row>
+      <Row label={"summarized"}>
+        <MultipleGroups groups={groups.slice(1, 7)} summarize />
+        <MultipleGroups groups={groups.slice(1, 2)} summarize />
+      </Row>
       <Row label={"no groups"}>
         <MultipleGroups groups={[]} />
       </Row>

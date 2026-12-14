@@ -56,6 +56,12 @@ type Props = {
   showUsers?: boolean;
   disableRedirect?: boolean;
   trailing?: React.ReactNode;
+  /**
+   * Show only the number of groups ("3 Groups") instead of their badges,
+   * and stop asking the table for the width the badges would need.
+   * The hover card still lists every group.
+   */
+  summarize?: boolean;
 };
 
 export default function MultipleGroups({
@@ -69,6 +75,7 @@ export default function MultipleGroups({
   redirectGroupTab,
   disableRedirect = false,
   trailing,
+  summarize = false,
 }: Readonly<Props>) {
   const { permission } = usePermissions();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
@@ -91,7 +98,7 @@ export default function MultipleGroups({
     visibleWidth: 0,
     wantedWidth: 0,
   });
-  const { visibleCount } = fit;
+  const visibleCount = summarize ? 0 : fit.visibleCount;
   const [pointerX, setPointerX] = useState<number | null>(null);
   const [cardWidth, setCardWidth] = useState(0);
   const [open, setOpen] = useState(false);
@@ -188,8 +195,9 @@ export default function MultipleGroups({
       className={hoverClassName}
     />
   ));
-  const fits = outsideCell || orderedGroups.length === 1;
-  const summary = `${orderedGroups.length} Groups`;
+  const fits = !summarize && (outsideCell || orderedGroups.length === 1);
+  const summary =
+    orderedGroups.length === 1 ? "1 Group" : `${orderedGroups.length} Groups`;
   const hiddenCount = orderedGroups.length - visibleCount;
   const followPointer =
     pointerX !== null && (fits || visibleCount > 0) && cardWidth > 0;
@@ -221,7 +229,9 @@ export default function MultipleGroups({
           <div
             ref={rootRef}
             className={cn("relative inline-flex z-0", className)}
-            data-wanted-width={fit.wantedWidth || undefined}
+            data-wanted-width={
+              summarize ? undefined : fit.wantedWidth || undefined
+            }
           >
             <div
               className={"invisible inline-flex items-center gap-1"}

@@ -136,6 +136,22 @@ export const resourceColumns = ({
       ownClicks(<ResourceAddressCell resource={row.original} />),
   },
   {
+    id: "network",
+    // Hidden below 2xl, where the table has no room for it;
+    // the Network filter and the row's network page still tell them apart.
+    meta: { fit: true, fill: true, className: "hidden 2xl:table-cell" },
+    accessorFn: (resource) => networkOf(resource)?.name ?? "",
+    header: ({ column }) => (
+      <DataTableHeader column={column}>Network</DataTableHeader>
+    ),
+    cell: ({ row }) => {
+      const network = networkOf(row.original);
+      return network
+        ? ownClicks(<ResourceNetworkCell network={network} />)
+        : null;
+    },
+  },
+  {
     id: "network_id",
     accessorFn: (resource) => {
       const id = networkOf(resource)?.id;
@@ -210,20 +226,6 @@ export const resourceColumns = ({
         } satisfies ColumnDef<NetworkResource>,
       ]
     : []),
-  {
-    id: "network",
-    meta: { fit: true, fill: true },
-    accessorFn: (resource) => networkOf(resource)?.name ?? "",
-    header: ({ column }) => (
-      <DataTableHeader column={column}>Network</DataTableHeader>
-    ),
-    cell: ({ row }) => {
-      const network = networkOf(row.original);
-      return network
-        ? ownClicks(<ResourceNetworkCell network={network} />)
-        : null;
-    },
-  },
   {
     id: "actions",
     accessorKey: "id",

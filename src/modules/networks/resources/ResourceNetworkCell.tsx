@@ -33,7 +33,7 @@ export const ResourceNetworkCell = ({ network }: Props) => {
           className={"min-h-[34px] font-medium"}
         >
           <NetworkIcon size={12} className={"shrink-0"} />
-          <TextWithTooltip text={network.name} maxChars={25} />
+          <TextWithTooltip text={network.name} maxChars={16} />
         </Badge>
       </button>
     </div>
