@@ -3,7 +3,7 @@ import useFetchApi from "@utils/api";
 import loadConfig from "@utils/config";
 import { useMemo } from "react";
 import { SSOConnection } from "@/interfaces/IdentityProvider";
-import { resolveAzureConnection } from "@/modules/integrations/sso/azureConnection";
+import { resolveEntraConnection } from "@/modules/integrations/sso/entraConnection";
 
 const config = loadConfig();
 
@@ -30,7 +30,7 @@ export const useSSOConnections = () => {
   }, [ssos]);
 
   const entraConnection = useMemo(() => {
-    return resolveAzureConnection(ssos, oidcUser?.sub);
+    return resolveEntraConnection(ssos, oidcUser?.sub);
   }, [ssos, oidcUser]);
 
   return {
