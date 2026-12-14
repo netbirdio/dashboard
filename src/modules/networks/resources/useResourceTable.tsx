@@ -137,9 +137,7 @@ export const resourceColumns = ({
   },
   {
     id: "network",
-    // Hidden below 2xl, where the table has no room for it;
-    // the Network filter and the row's network page still tell them apart.
-    meta: { fit: true, fill: true, className: "hidden 2xl:table-cell" },
+    meta: { fit: true, fill: true },
     accessorFn: (resource) => networkOf(resource)?.name ?? "",
     header: ({ column }) => (
       <DataTableHeader column={column}>Network</DataTableHeader>
@@ -176,6 +174,9 @@ export const resourceColumns = ({
   },
   {
     id: "groups",
+    // Hidden below 2xl, where the table has no room for it;
+    // the Groups filter still narrows the list by group.
+    meta: { className: "hidden 2xl:table-cell" },
     accessorFn: (resource) => {
       let groups = (resource?.groups ?? []) as Group[];
       return groups.map((group) => group.name).join(", ");
