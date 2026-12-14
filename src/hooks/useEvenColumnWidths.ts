@@ -171,18 +171,30 @@ export function useEvenColumnWidths(
       characterData: true,
       attributeFilter: ["data-wanted-width"],
     });
+    // A `display: table` ancestor never gets narrower than the widths set here,
+    // so the container stops shrinking with the page.
+    // The parent of that ancestor still follows the room there really is.
+    let tableBox: HTMLElement | null = container.parentElement;
+    while (tableBox && getComputedStyle(tableBox).display !== "table") {
+      tableBox = tableBox.parentElement;
+    }
+    const observed = [container, tableBox?.parentElement].filter(
+      (element): element is HTMLElement => !!element,
+    );
     // The container grows with the rows, so only width changes count.
-    let containerWidth = container.clientWidth;
+    let observedWidths = observed.map((element) => element.clientWidth);
     const resizeObserver = new ResizeObserver(() => {
-      if (container.clientWidth === containerWidth) return;
-      containerWidth = container.clientWidth;
+      const current = observed.map((element) => element.clientWidth);
+      if (current.every((width, i) => width === observedWidths[i])) return;
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
       measure();
+      // Measuring changes the container's own width.
+      observedWidths = observed.map((element) => element.clientWidth);
     });
-    resizeObserver.observe(container);
+    observed.forEach((element) => resizeObserver.observe(element));
 
     return () => {
       cancelled = true;
