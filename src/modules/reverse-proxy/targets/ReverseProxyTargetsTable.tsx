@@ -71,6 +71,8 @@ export default function ReverseProxyTargetsTable({ reverseProxy }: Props) {
   return (
     <ReverseProxyTargetProvider value={reverseProxy}>
       <DataTable
+        id="reverse-proxy-service-targets"
+        showColumnSettings
         uniqueKey={reverseProxy.id}
         keepStateInLocalStorage={false}
         tableClassName={"mt-0"}

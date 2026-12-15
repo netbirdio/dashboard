@@ -207,6 +207,8 @@ export const ReverseProxyFlatTargetsTable = ({
 
   return (
     <DataTable
+      id="reverse-proxy-targets"
+      showColumnSettings
       wrapperComponent={Card}
       wrapperProps={{ className: "mt-6 w-full" }}
       isLoading={isLoading}

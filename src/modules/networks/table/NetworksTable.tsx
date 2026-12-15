@@ -148,6 +148,8 @@ export default function NetworksTable({
       <NetworkAccessControlProvider>
         <NetworkProvider>
           <DataTable
+            id="networks"
+            showColumnSettings
             headingTarget={headingTarget}
             isLoading={isLoading}
             text={"Networks"}

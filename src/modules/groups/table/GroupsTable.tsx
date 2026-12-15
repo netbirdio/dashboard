@@ -402,6 +402,8 @@ export default function GroupsTable({ headingTarget }: Readonly<Props>) {
         onCanceled={() => setSelectedRows({})}
       />
       <DataTable
+        id="groups"
+        showColumnSettings
         headingTarget={headingTarget}
         rowSelection={selectedRows}
         setRowSelection={setSelectedRows}

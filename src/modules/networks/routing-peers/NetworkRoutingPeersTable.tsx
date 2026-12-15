@@ -147,6 +147,8 @@ export default function NetworkRoutingPeersTable({
 
   return (
     <DataTable
+      id="network-routing-peers"
+      showColumnSettings
       wrapperComponent={Card}
       wrapperProps={{ className: "mt-6 pb-2 w-full" }}
       headingTarget={headingTarget}
