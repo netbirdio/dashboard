@@ -124,8 +124,8 @@ export const Default: StoryObj = {
 
 export const BesideAssistantPanel: StoryObj = {
   render: () => <BesideAssistant />,
-  // Starts closed, unlike the other stories here, so it has to open its modal.
-  play: clickOpen(/Open modal/, "[role=dialog]"),
+  // Starts closed, so the shared play function would wait for a dialog in vain.
+  play: clickOpen(/open modal/i, "[role=dialog]"),
 };
 
 function BesideAssistant() {

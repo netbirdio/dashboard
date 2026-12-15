@@ -238,6 +238,8 @@ export default function NetworkRoutesTable({
         distributionGroups={distributionGroups}
       />
       <DataTable
+        id={isGroupPage ? "group-network-routes" : "network-routes"}
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         text={"Network Routes"}

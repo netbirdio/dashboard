@@ -4,7 +4,6 @@ import SquareIcon from "@components/SquareIcon";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import DataTableRefreshButton from "@components/table/DataTableRefreshButton";
-import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
 import GetStartedTest from "@components/ui/GetStartedTest";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
@@ -137,6 +136,8 @@ export default function DistributorCustomersTable({
 
   return (
     <DataTable
+      id="distributor-customers"
+      showColumnSettings
       headingTarget={headingTarget}
       useRowId={true}
       text={"Customers"}
@@ -186,10 +187,6 @@ export default function DistributorCustomersTable({
       {(table) => {
         return (
           <>
-            <DataTableRowsPerPage
-              table={table}
-              disabled={customers?.length == 0}
-            />
             <DataTableRefreshButton
               isDisabled={customers?.length == 0}
               onClick={refreshCustomers}

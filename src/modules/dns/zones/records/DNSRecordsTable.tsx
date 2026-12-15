@@ -60,6 +60,8 @@ export default function DNSRecordsTable({ zone }: Props) {
   return (
     <ZoneContext.Provider value={zone}>
       <DataTable
+        id="dns-zone-records"
+        showColumnSettings
         uniqueKey={zone.id}
         keepStateInLocalStorage={false}
         tableClassName={"mt-0"}

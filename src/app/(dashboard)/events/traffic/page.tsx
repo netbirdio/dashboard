@@ -74,7 +74,6 @@ export default function NetworkTrafficPage() {
             <ServerPaginationProvider
               key={linkedSearch}
               url={"/events/network-traffic"}
-              defaultPageSize={10}
               defaultFilters={defaultFilters}
               initialSearch={linkedSearch}
               enabled={!isTrafficEventsLocked}

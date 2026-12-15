@@ -1,7 +1,6 @@
 import Button from "@components/Button";
 import Card from "@components/Card";
 import { DataTable } from "@components/table/DataTable";
-import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
 import NoResults from "@components/ui/NoResults";
 import { SortingState } from "@tanstack/react-table";
 import { ArrowUpRightIcon, Layers3Icon } from "lucide-react";
@@ -47,6 +46,8 @@ const GroupResourcesTable = ({ resources, isLoading = true }: Props) => {
   return (
     <GroupDetailsTableContainer>
       <DataTable
+        id="group-resources"
+        showColumnSettings
         wrapperComponent={Card}
         wrapperProps={{ className: "mt-6 pb-2 w-full" }}
         sorting={sorting}
@@ -107,14 +108,7 @@ const GroupResourcesTable = ({ resources, isLoading = true }: Props) => {
         }
         columnVisibility={RESOURCE_HIDDEN_COLUMNS}
         paginationPaddingClassName={"px-0 pt-8"}
-      >
-        {(table) => (
-          <DataTableRowsPerPage
-            table={table}
-            disabled={!resources || resources?.length == 0}
-          />
-        )}
-      </DataTable>
+      />
     </GroupDetailsTableContainer>
   );
 };

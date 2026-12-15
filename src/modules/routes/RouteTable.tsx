@@ -157,6 +157,8 @@ export default function RouteTable({ row }: Props) {
   return (
     <>
       <DataTable
+        id="network-route-group-routes"
+        showColumnSettings
         tableClassName={"mt-0"}
         tableHeadClassName={"px-4"}
         tableCellClassName={"px-4"}

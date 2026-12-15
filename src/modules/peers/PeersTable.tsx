@@ -493,6 +493,8 @@ export default function PeersTable({
         onCanceled={() => setSelectedRows({})}
       />
       <DataTable
+        id="peers"
+        showColumnSettings
         headingTarget={headingTarget}
         rowSelection={selectedRows}
         setRowSelection={setSelectedRows}
