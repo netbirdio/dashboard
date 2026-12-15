@@ -37,6 +37,7 @@ export const NAV_SECTION_ROUTES: Record<NavSectionId, readonly string[]> = {
     "/network",
     "/resources",
     "/network-routes",
+    "/exit-nodes",
     "/reverse-proxy",
     "/dns",
     "/events/traffic",

@@ -1,3 +1,4 @@
+import { IconDirectionSign } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import {
   ArrowLeftRight,
@@ -57,6 +58,7 @@ const ActivityTypeMappings = {
   identityprovider: FingerprintIcon,
   reseller: BoxIcon,
   service: ReverseProxyIcon,
+  exit: IconDirectionSign,
 } as const;
 
 export default function ActivityTypeIcon({

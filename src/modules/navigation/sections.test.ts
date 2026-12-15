@@ -33,6 +33,7 @@ describe("sectionsForPath", () => {
     ["/network", ["networking"]],
     ["/resources", ["networking"]],
     ["/network-routes", ["networking"]],
+    ["/exit-nodes", ["networking"]],
     ["/reverse-proxy/services", ["networking"]],
     ["/dns/zones", ["networking"]],
     ["/events/traffic", ["networking"]],
