@@ -60,7 +60,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function Settings() {
+function Settings({ onOpenChange = () => {} }) {
   const [columns, setColumns] = useState(defaults);
   return (
     <>
@@ -70,7 +70,7 @@ function Settings() {
       <DataTableColumnSettingsPopover
         // Stays open, as the list does while the popover fades out after Reset.
         open
-        onOpenChange={() => {}}
+        onOpenChange={onOpenChange}
         columns={columns}
         defaultColumns={defaults}
         onChange={setColumns}
@@ -80,12 +80,20 @@ function Settings() {
   );
 }
 
-function dropOsAtTop() {
+const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
+
+function dragOsToTop() {
   const label = screen.getByText("OS");
-  const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
   fireEvent.pointerDown(label, { ...pointer, clientY: 100 });
   fireEvent.pointerMove(label, { ...pointer, clientY: 100 - 2 * ROW });
-  fireEvent.pointerUp(label, { ...pointer, clientY: 100 - 2 * ROW });
+}
+
+function dropOsAtTop() {
+  dragOsToTop();
+  fireEvent.pointerUp(screen.getByText("OS"), {
+    ...pointer,
+    clientY: 100 - 2 * ROW,
+  });
 }
 
 describe("DataTableColumnSettingsPopover", () => {
@@ -111,5 +119,35 @@ describe("DataTableColumnSettingsPopover", () => {
       vi.advanceTimersByTime(1000);
     });
     expect(screen.getByTestId("order").textContent).toBe("name,address,os");
+  });
+
+  it("drops the dragged row even if an arrow key is pressed mid-drag", () => {
+    vi.useFakeTimers();
+    render(<Settings />);
+    dragOsToTop();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Move OS" }), {
+      key: "ArrowUp",
+    });
+    fireEvent.pointerUp(screen.getByText("OS"), {
+      ...pointer,
+      clientY: 100 - 2 * ROW,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByTestId("order").textContent).toBe("os,name,address");
+  });
+
+  it("can close again after Reset is clicked mid-drag", () => {
+    const onOpenChange = vi.fn();
+    render(<Settings onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole("switch", { name: /show address/i }));
+    dragOsToTop();
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
+    onOpenChange.mockClear();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

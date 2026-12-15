@@ -83,10 +83,10 @@ export function DataTableColumnSettingsList({
     latestColumns.current = columns;
   });
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Closing the menu (Reset does) drops a pending move rather than applying it later.
+  // Closing the menu (Reset does) drops a pending move rather than applying it later,
+  // and ends a drag still in progress, so the menu can close again.
   useEffect(
     () => () => {
-      if (settleTimer.current === undefined) return;
       clearTimeout(settleTimer.current);
       onDraggingChange?.(false);
     },
@@ -159,6 +159,8 @@ export function DataTableColumnSettingsList({
   };
 
   const move = (index: number, by: number) => {
+    // The pointer drag's indexes would point at other columns afterwards.
+    if (drag) return;
     const to = index + by;
     if (to < 0 || to >= columns.length) return;
     onChange(moveItem(columns, index, to));
