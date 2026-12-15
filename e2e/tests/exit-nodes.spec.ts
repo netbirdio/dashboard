@@ -6,6 +6,7 @@ import {
 } from "../helpers/api";
 import { navigateTo } from "../helpers/auth";
 import { expect, test } from "../helpers/fixtures";
+import { routeMockExitNodes } from "../helpers/mock-exit-node";
 import { routeMockPeer } from "../helpers/mock-peer";
 import { visitByNavigation } from "../helpers/navigation";
 import { generateRandomName } from "../helpers/utils";
@@ -39,9 +40,12 @@ test.describe.serial("Exit Nodes @network", () => {
     await deleteGroupsByPrefix(page, PREFIX);
     await navigateTo(page, "/exit-nodes");
 
-    // A fresh peer, so no other exit node uses it.
+    // A fresh peer, so no other exit node uses it. It's mocked and management
+    // rejects peers it doesn't know, so the exit node and its policy are kept
+    // in the browser too: this checks the dashboard's flow, not the API.
     const host = generateRandomName(PREFIX);
     const peers = await routeMockPeer(page);
+    const exitNodeApi = await routeMockExitNodes(page);
     try {
       const registered = peers.register(host, []);
 
@@ -82,6 +86,8 @@ test.describe.serial("Exit Nodes @network", () => {
       await expect(page.getByText(`${name} Access`)).toBeVisible();
 
       await page.getByTestId("submit-exit-node").click();
+      // Closes once saved, so a failed save fails here rather than below.
+      await expect(page.getByRole("dialog")).not.toBeVisible();
 
       const row = page.locator("tr").filter({ hasText: name });
       await expect(row).toBeVisible();
@@ -113,6 +119,7 @@ test.describe.serial("Exit Nodes @network", () => {
         page.locator("tr").filter({ hasText: name }),
       ).not.toBeVisible();
     } finally {
+      await exitNodeApi.dispose();
       await peers.dispose();
       await deleteExitNodesByPrefix(page, PREFIX);
       await deletePoliciesBySubstring(page, PREFIX);
