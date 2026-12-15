@@ -138,6 +138,28 @@ describe("DataTableColumnSettingsPopover", () => {
     expect(screen.getByTestId("order").textContent).toBe("os,name,address");
   });
 
+  // A second finger on the list must not move or drop the first finger's row.
+  it("ignores other pointers during a drag", () => {
+    vi.useFakeTimers();
+    render(<Settings />);
+    const label = screen.getByText("OS");
+    const other = { ...pointer, pointerId: 2 };
+    fireEvent.pointerDown(label, { ...pointer, clientY: 100 });
+    fireEvent.pointerMove(label, { ...other, clientY: 100 - ROW });
+    fireEvent.pointerUp(label, { ...other, clientY: 100 - ROW });
+    fireEvent.pointerCancel(label, other);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByTestId("order").textContent).toBe("name,address,os");
+    fireEvent.pointerMove(label, { ...pointer, clientY: 100 - 2 * ROW });
+    fireEvent.pointerUp(label, { ...pointer, clientY: 100 - 2 * ROW });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByTestId("order").textContent).toBe("os,name,address");
+  });
+
   it("can close again after Reset is clicked mid-drag", () => {
     const onOpenChange = vi.fn();
     render(<Settings onOpenChange={onOpenChange} />);
