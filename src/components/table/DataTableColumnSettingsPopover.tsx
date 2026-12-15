@@ -10,7 +10,7 @@ import {
 import { cn } from "@utils/helpers";
 import { RotateCcw } from "lucide-react";
 import * as React from "react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 type Props = {
   open: boolean;
@@ -37,6 +37,9 @@ export function DataTableColumnSettingsPopover({
   // While dragging, the pointer can leave the popover,
   // which would otherwise close it and drop the row being dragged.
   const dragging = useRef(false);
+  // The list stays on screen while the popover fades out after Reset,
+  // so Reset remounts it to drop a pending move rather than wait for the fade.
+  const [resets, setResets] = useState(0);
   const isDefault = columns.every(
     (c, i) => c.id === defaultColumns[i]?.id && c.visible,
   );
@@ -61,6 +64,7 @@ export function DataTableColumnSettingsPopover({
         className={"w-64 p-1.5"}
       >
         <DataTableColumnSettingsList
+          key={resets}
           columns={columns}
           onChange={onChange}
           onDraggingChange={(value) => (dragging.current = value)}
@@ -73,6 +77,7 @@ export function DataTableColumnSettingsPopover({
           type={"button"}
           disabled={isDefault}
           onClick={() => {
+            setResets((count) => count + 1);
             onReset();
             onOpenChange(false);
           }}

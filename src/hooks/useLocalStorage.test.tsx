@@ -85,4 +85,28 @@ describe("useLocalStorage", () => {
     setItem.mockRestore();
     warn.mockRestore();
   });
+
+  it("keeps a change that couldn't be saved when another hook saves", () => {
+    const first = renderHook(() =>
+      useLocalStorage<Record<string, number>>("partly-saved", {}),
+    );
+    const second = renderHook(() =>
+      useLocalStorage<Record<string, number>>("partly-saved", {}),
+    );
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementationOnce(() => {
+        throw new Error("QuotaExceededError");
+      });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    act(() => first.result.current[1]((store) => ({ ...store, peers: 50 })));
+    act(() => second.result.current[1]((store) => ({ ...store, groups: 100 })));
+    expect(first.result.current[0]).toEqual({ peers: 50, groups: 100 });
+    expect(JSON.parse(localStorage.getItem("partly-saved")!)).toEqual({
+      peers: 50,
+      groups: 100,
+    });
+    setItem.mockRestore();
+    warn.mockRestore();
+  });
 });
