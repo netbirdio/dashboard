@@ -263,6 +263,8 @@ export default function SetupKeysTable({
     <>
       {open && <SetupKeyModal open={open} setOpen={setOpen} groups={groups} />}
       <DataTable
+        id={isGroupPage ? "group-setup-keys" : "setup-keys"}
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         wrapperComponent={isGroupPage ? Card : undefined}

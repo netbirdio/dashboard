@@ -1,9 +1,14 @@
 "use client";
 import { TableContentSkeleton } from "@components/skeletons/SkeletonTable";
+import { DataTableColumnSettings } from "@components/table/DataTableColumnSettings";
 import { DataTableInstanceProvider } from "@components/table/DataTableContext";
 import DataTableGlobalSearch from "@components/table/DataTableGlobalSearch";
 import { DataTableHeadingPortal } from "@components/table/DataTableHeadingPortal";
-import { DataTablePagination } from "@components/table/DataTablePagination";
+import {
+  DataTablePagination,
+  defaultPageSize,
+  normalizePageSize,
+} from "@components/table/DataTablePagination";
 import DataTableResetFilterButton from "@components/table/DataTableResetFilterButton";
 import {
   Table,
@@ -43,7 +48,9 @@ import { isEqual, trim } from "lodash";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useColumnLayout } from "@/hooks/useColumnLayout";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useTableSettings } from "@/hooks/useTableSettings";
 
 declare module "@tanstack/table-core" {
   interface FilterFns {
@@ -60,6 +67,12 @@ declare module "@tanstack/table-core" {
     datetime: SortingFn<unknown>;
   }
   interface ColumnMeta<TData extends RowData, TValue> {
+    /**
+     * The column's name in the table settings.
+     * Read from the header by default; set it when the header has no text
+     * or needs its context to render.
+     */
+    label?: string;
     /** Classes applied to both the header and body cells of the column. */
     className?: string;
     /**
@@ -231,6 +244,18 @@ interface DataTableProps<TData, TValue> {
   initialFilters?: ColumnFiltersState;
   initialSearch?: string;
   onSearchClick?: () => void;
+  /**
+   * The table's own id, unique across the dashboard, e.g. `"peers"`.
+   * Its column and rows-per-page choices are saved under it in
+   * `netbird-table-settings`; without one they last until reload.
+   * Not set on the DOM: a table shown in every expanded row repeats its id.
+   */
+  id?: string;
+  /**
+   * Shows a button at the right end of the header row to show, hide and
+   * reorder columns and set the rows per page.
+   */
+  showColumnSettings?: boolean;
 }
 
 export const stopRowClick = (event: React.SyntheticEvent) =>
@@ -284,7 +309,7 @@ export function DataTable<TData, TValue>({
   paginationPaddingClassName,
   tableCellClassName,
   tableHeadClassName,
-  initialPageSize = 10,
+  initialPageSize = defaultPageSize,
   uniqueKey,
   resetRowSelectionOnSearch = true,
   resetRowSelectionOnFilter = false,
@@ -299,6 +324,8 @@ export function DataTable<TData, TValue>({
   initialFilters,
   initialSearch,
   onSearchClick,
+  id,
+  showColumnSettings = false,
 }: Readonly<DataTableProps<TData, TValue>>) {
   const path = usePathname();
   const isInitialRender = useRef(true);
@@ -345,6 +372,30 @@ export function DataTable<TData, TValue>({
       keepStateInLocalStorage && !manualPagination,
     );
 
+  const [tableSettings, updateTableSettings] = useTableSettings(id);
+  const columnLayout = useColumnLayout(
+    columns,
+    columnVisibility,
+    showColumnSettings,
+    tableSettings,
+    updateTableSettings,
+  );
+
+  // A saved page size wins over the one kept with the page index.
+  const localPageSize = normalizePageSize(
+    tableSettings.pageSize ?? paginationState.pageSize,
+    initialPageSize,
+  );
+  const localPagination: PaginationState = {
+    // The page index was kept with another page size, e.g. one no longer
+    // offered or one changed in another tab, and could point past the rows.
+    pageIndex:
+      localPageSize === paginationState.pageSize
+        ? paginationState.pageIndex
+        : 0,
+    pageSize: localPageSize,
+  };
+
   const hasInitialData = !!(data && data.length > 0);
 
   // The pagination prop is undefined while server data is loading,
@@ -376,9 +427,10 @@ export function DataTable<TData, TValue>({
       columnFilters: manualColumnFiltering
         ? externalColumnFilters || []
         : localColumnFilters,
-      columnVisibility: columnVisibility,
+      columnVisibility: columnLayout.columnVisibility,
+      columnOrder: columnLayout.columnOrder,
       globalFilter: manualFiltering ? globalFilter : localGlobalSearch,
-      pagination: manualPagination ? manualPaginationState : paginationState,
+      pagination: manualPagination ? manualPaginationState : localPagination,
     },
     initialState: {
       pagination: {
@@ -411,7 +463,12 @@ export function DataTable<TData, TValue>({
           onPaginationChange?.(updater);
         }
       } else {
-        setPaginationState(updater);
+        const next =
+          typeof updater === "function" ? updater(localPagination) : updater;
+        if (id && next.pageSize !== localPagination.pageSize) {
+          updateTableSettings({ pageSize: next.pageSize });
+        }
+        setPaginationState(next);
       }
     },
     onColumnFiltersChange: (filters) => {
@@ -508,6 +565,38 @@ export function DataTable<TData, TValue>({
       .some(({ columnDef: { meta } }) => meta?.fit || meta?.minWidth),
   );
 
+  // A table with manual pagination but no handler shows all its rows.
+  const pagesManually = manualPagination && !!onPaginationChange;
+
+  // Back to the table's defaults, with nothing left saved for it.
+  const resetSettings = () => {
+    updateTableSettings({
+      order: undefined,
+      hidden: undefined,
+      pageSize: undefined,
+    });
+    if (!manualPagination) {
+      setPaginationState({ pageIndex: 0, pageSize: initialPageSize });
+    } else if (pagesManually) {
+      onPaginationChange?.({ pageIndex: 0, pageSize: initialPageSize });
+    }
+  };
+
+  // The server holds a manually paged table's pages,
+  // so its saved page size is handed over once, on load.
+  const savedPageSize = useRef(tableSettings.pageSize);
+  useEffect(() => {
+    const saved =
+      savedPageSize.current &&
+      normalizePageSize(savedPageSize.current, initialPageSize);
+    savedPageSize.current = undefined;
+    if (!pagesManually || !saved) return;
+    if (saved !== (pagination?.pageSize ?? initialPageSize)) {
+      onPaginationChange?.({ pageIndex: 0, pageSize: saved });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const content = (
     <div className={cn("relative table-fixed-scroll", className)}>
       {showSearchAndFilters && (
@@ -571,10 +660,20 @@ export function DataTable<TData, TValue>({
                 <TableHeaderComponent minimal={minimal}>
                   {table.getHeaderGroups().map((headerGroup) => (
                     <TableRowComponent key={headerGroup.id} minimal={minimal}>
-                      {headerGroup.headers.map((header) => {
+                      {headerGroup.headers.map((header, index, headers) => {
+                        const content = header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            );
+                        const withSettings =
+                          showColumnSettings && index === headers.length - 1;
                         return (
                           <TableHead
-                            key={header.id}
+                            // The settings cell keeps one key, so reordering
+                            // columns from its popover doesn't remount it mid-drag.
+                            key={withSettings ? "column-settings" : header.id}
                             minimal={minimal}
                             inset={inset}
                             className={cn(
@@ -588,12 +687,17 @@ export function DataTable<TData, TValue>({
                               header.column.columnDef.meta?.minWidth
                             }
                           >
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  header.column.columnDef.header,
-                                  header.getContext(),
-                                )}
+                            {withSettings ? (
+                              <div className={"flex items-center gap-2"}>
+                                <div className={"grow min-w-0"}>{content}</div>
+                                <DataTableColumnSettings
+                                  state={columnLayout}
+                                  onReset={resetSettings}
+                                />
+                              </div>
+                            ) : (
+                              content
+                            )}
                           </TableHead>
                         );
                       })}

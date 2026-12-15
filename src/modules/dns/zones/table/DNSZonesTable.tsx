@@ -208,6 +208,8 @@ export default function DNSZonesTable({
 
   return (
     <DataTable
+      id={isGroupPage ? "group-dns-zones" : "dns-zones"}
+      showColumnSettings
       headingTarget={headingTarget}
       isLoading={isLoading}
       text={"DNS Zones"}
