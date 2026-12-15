@@ -5,8 +5,7 @@ import type { Announcement } from "@/contexts/AnnouncementProvider";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import { settle } from "@/storybook/wait";
 
-const ANNOUNCEMENTS_URL =
-  "GET https://raw.githubusercontent.com/netbirdio/dashboard/main/announcements.json";
+const ANNOUNCEMENTS_URL = "GET https://pkgs.netbird.io/announcements.json";
 
 /* The banner shows the first open announcement from the remote
    announcements.json, so each story serves exactly one. */

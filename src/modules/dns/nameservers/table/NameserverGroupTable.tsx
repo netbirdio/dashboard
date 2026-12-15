@@ -215,6 +215,8 @@ export default function NameserverGroupTable({
         />
       )}
       <DataTable
+        id={isGroupPage ? "group-nameservers" : "nameservers"}
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         text={"Network Routes"}

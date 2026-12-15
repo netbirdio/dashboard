@@ -171,6 +171,8 @@ export default function ServiceUsersTable({
 
   return (
     <DataTable
+      id="service-users"
+      showColumnSettings
       headingTarget={headingTarget}
       isLoading={isLoading}
       text={"Service Users"}
