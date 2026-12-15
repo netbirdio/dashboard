@@ -274,6 +274,8 @@ export default function ExitNodePeersTable({ exitNode }: Readonly<Props>) {
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <DataTable
+        id="exit-node-peers"
+        showColumnSettings
         tableClassName={"mt-0"}
         tableHeadClassName={"px-4"}
         tableCellClassName={"px-4"}

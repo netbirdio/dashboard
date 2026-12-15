@@ -206,6 +206,8 @@ export default function ExitNodesTable({ headingTarget }: Readonly<Props>) {
   return (
     <>
       <DataTable
+        id="exit-nodes"
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         text={"Exit Nodes"}
