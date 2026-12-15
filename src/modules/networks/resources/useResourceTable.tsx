@@ -1,7 +1,6 @@
 import { stopRowClick } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import { ENABLED_COLUMN_ID } from "@components/table/disabledRowCells";
-import { ENABLED_COLUMN_CLASS } from "@components/table/enabledColumnClass";
 import {
   CheckboxListPicker,
   CheckboxOption,
@@ -161,7 +160,7 @@ export const resourceColumns = ({
     id: ENABLED_COLUMN_ID,
     accessorKey: "enabled",
     enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true, fill: true },
+    meta: { hiddenBelow: "xl", fit: true, fill: true },
     header: ({ column }) => {
       return (
         <DataTableHeader column={column} sorting={false}>
@@ -174,9 +173,9 @@ export const resourceColumns = ({
   },
   {
     id: "groups",
-    // Hidden below 2xl, where the table has no room for it;
+    // The table has no room for it on narrower screens;
     // the Groups filter still narrows the list by group.
-    meta: { className: "hidden 2xl:table-cell" },
+    meta: { hiddenBelow: "2xl" },
     accessorFn: (resource) => {
       let groups = (resource?.groups ?? []) as Group[];
       return groups.map((group) => group.name).join(", ");
@@ -218,7 +217,7 @@ export const resourceColumns = ({
             );
           },
           // Leaves with the Active column; the row menu offers Expose instead.
-          meta: { fit: true, fill: true, className: ENABLED_COLUMN_CLASS.xl },
+          meta: { fit: true, fill: true, hiddenBelow: "xl" },
           cell: ({ row }) => {
             return ownClicks(
               <ResourceExposeServiceCell resource={row.original} />,

@@ -65,6 +65,8 @@ export default function AllResourcesTable({
 
   return (
     <DataTable
+      id="resources"
+      showColumnSettings
       headingTarget={headingTarget}
       isLoading={isLoading}
       text={"Resources"}

@@ -93,6 +93,8 @@ export function distributeColumnWidths(
 export function useEvenColumnWidths(
   table: HTMLTableElement | null,
   enabled: boolean,
+  /** Changes when columns show or hide without their cells being added or removed. */
+  layoutKey = "",
 ) {
   useLayoutEffect(() => {
     const container = table?.parentElement;
@@ -204,5 +206,5 @@ export function useEvenColumnWidths(
       getHeaders().forEach((th) => th.style.removeProperty("width"));
       table.style.removeProperty("min-width");
     };
-  }, [table, enabled]);
+  }, [table, enabled, layoutKey]);
 }

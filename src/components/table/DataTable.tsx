@@ -10,6 +10,7 @@ import {
   normalizePageSize,
 } from "@components/table/DataTablePagination";
 import DataTableResetFilterButton from "@components/table/DataTableResetFilterButton";
+import { type EnabledColumnBreakpoint } from "@components/table/enabledColumnClass";
 import {
   Table,
   TableBody,
@@ -75,6 +76,12 @@ declare module "@tanstack/table-core" {
     label?: string;
     /** Classes applied to both the header and body cells of the column. */
     className?: string;
+    /**
+     * Hide the column on screens narrower than this breakpoint.
+     * Unlike a `hidden` class in `className`, the table settings know about it:
+     * the column shows as off there, and switching it on shows it at every width.
+     */
+    hiddenBelow?: EnabledColumnBreakpoint;
     /**
      * Keep the column at its content width.
      * Setting `fit` or `minWidth` on any column spreads the table's spare width
@@ -567,6 +574,7 @@ export function DataTable<TData, TValue>({
       .some(
         ({ columnDef: { meta } }) => meta?.fit || meta?.fill || meta?.minWidth,
       ),
+    Object.keys(columnLayout.screenClassNames).join(),
   );
 
   // A table with manual pagination but no handler shows all its rows.
@@ -577,6 +585,7 @@ export function DataTable<TData, TValue>({
     updateTableSettings({
       order: undefined,
       hidden: undefined,
+      shown: undefined,
       pageSize: undefined,
     });
     if (!manualPagination) {
@@ -683,6 +692,7 @@ export function DataTable<TData, TValue>({
                             className={cn(
                               tableHeadClassName,
                               header.column.columnDef.meta?.className,
+                              columnLayout.screenClassNames[header.column.id],
                             )}
                             data-fit={
                               header.column.columnDef.meta?.fit || undefined
@@ -761,6 +771,7 @@ export function DataTable<TData, TValue>({
                                 "relative",
                                 tableCellClassName,
                                 cell.column.columnDef.meta?.className,
+                                columnLayout.screenClassNames[cell.column.id],
                                 cellClassName?.(cell),
                               )}
                               minimal={minimal}

@@ -41,7 +41,8 @@ export function DataTableColumnSettingsPopover({
   // so Reset remounts it to drop a pending move rather than wait for the fade.
   const [resets, setResets] = useState(0);
   const isDefault = columns.every(
-    (c, i) => c.id === defaultColumns[i]?.id && c.visible,
+    (c, i) =>
+      c.id === defaultColumns[i]?.id && c.visible === defaultColumns[i].visible,
   );
 
   return (
