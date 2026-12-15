@@ -20,6 +20,7 @@ import {
   IdentityProviderLog,
   OktaIntegration,
 } from "@/interfaces/IdentityProvider";
+import { GENERIC_SCIM_CARD_ID } from "@/modules/integrations/idp-sync/generic-scim/GenericSCIM";
 import OktaConfiguration from "@/modules/integrations/idp-sync/okta-scim/OktaConfiguration";
 import OktaSetup from "@/modules/integrations/idp-sync/okta-scim/OktaSetup";
 import { getOktaSyncMode } from "@/modules/integrations/idp-sync/okta-scim/oktaSyncMode";
@@ -81,6 +82,17 @@ export const Okta = () => {
 
   const { switchTab } = useTabSwitchContext();
 
+  // The Generic SCIM card sits on this tab: bring it into view and focus its
+  // setup button.
+  const showGenericScim = () => {
+    const card = document.getElementById(GENERIC_SCIM_CARD_ID);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card
+      .querySelector<HTMLButtonElement>("button:not([role=switch])")
+      ?.focus({ preventScroll: true });
+  };
+
   return isOktaLoading ||
     (mode === "sso" &&
       (isSSOConnectionLoading || isOktaConnectionActive === undefined)) ? (
@@ -126,6 +138,7 @@ export const Okta = () => {
                 variant={"secondary"}
                 size={"xs"}
                 className={"w-full items-center"}
+                onClick={showGenericScim}
               >
                 Embedded IdP Required
                 <IconInfoCircle size={14} />

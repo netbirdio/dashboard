@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getConnectorConflict,
   getOktaIntegrationRequest,
   getOktaSyncMode,
   getOktaTokenRequest,
@@ -100,5 +101,26 @@ describe("getSelectableConnectorId", () => {
   it("has nothing to keep before the connectors have loaded or without a pick", () => {
     expect(getSelectableConnectorId(connector, undefined)).toBe("");
     expect(getSelectableConnectorId("", providers)).toBe("");
+  });
+});
+
+describe("getConnectorConflict", () => {
+  it("lets a setup resume with the connector the integration has", () => {
+    expect(getConnectorConflict("connector", connector, connector)).toBeUndefined();
+  });
+
+  it("refuses another connector than the integration's, naming the way out", () => {
+    expect(
+      getConnectorConflict("connector", connector, "okta-other"),
+    ).toMatch(/Delete it .* then set it up again/);
+  });
+
+  it("has nothing to compare without an integration or with one that has no connector", () => {
+    expect(getConnectorConflict("connector", undefined, connector)).toBeUndefined();
+    expect(getConnectorConflict("connector", "", connector)).toBeUndefined();
+  });
+
+  it("leaves NetBird Cloud alone, where the connector is not picked here", () => {
+    expect(getConnectorConflict("sso", connector, "")).toBeUndefined();
   });
 });

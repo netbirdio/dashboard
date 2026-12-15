@@ -76,3 +76,19 @@ export const getSelectableConnectorId = (
   providers?.some((p) => p.id === connectorId && p.type === "okta")
     ? connectorId
     : "";
+
+/**
+ * The message that refuses a setup on self-hosted when an Okta integration
+ * already exists for another connector, else undefined. The integration's
+ * connector never changes, so the setup would otherwise hand out the token of
+ * an integration bound to a connector the admin did not pick.
+ */
+export const getConnectorConflict = (
+  mode: OktaSyncMode,
+  existingConnectorId: string | undefined,
+  selectedConnectorId: string,
+): string | undefined => {
+  if (mode !== "connector" || !existingConnectorId) return;
+  if (existingConnectorId === selectedConnectorId) return;
+  return "An Okta integration already exists for another connector. Delete it in the Okta integration's Danger Zone, then set it up again with this connector.";
+};

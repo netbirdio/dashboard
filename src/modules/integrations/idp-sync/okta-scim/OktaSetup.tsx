@@ -38,6 +38,7 @@ import oktaSCIMToApp from "@/modules/integrations/idp-sync/okta-scim/images/okta
 import oktaSSO from "@/modules/integrations/idp-sync/okta-scim/images/okta-sso-configuration.png";
 import oktaSyncGroups from "@/modules/integrations/idp-sync/okta-scim/images/okta-sync-groups.png";
 import {
+  getConnectorConflict,
   getOktaIntegrationRequest,
   getOktaSyncMode,
   getOktaTokenRequest,
@@ -57,6 +58,9 @@ type Props = {
 export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
   const [authToken, setAuthToken] = useState("");
   const [connectorId, setConnectorId] = useState("");
+  // The connector of an Okta integration that already exists. It cannot
+  // change, so the setup resumes with it and the picker stays locked.
+  const [existingConnectorId, setExistingConnectorId] = useState<string>();
   const { isEmbeddedIdPEnabled, providers } = useEmbeddedIdentityProviders();
   const mode = getOktaSyncMode(isNetBirdCloud(), isEmbeddedIdPEnabled);
   const selectedConnectorId = getSelectableConnectorId(connectorId, providers);
@@ -74,6 +78,12 @@ export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
   const getAuthToken = async () => {
     const integration = await integrationsRequest.get();
     if (!isEmpty(integration)) {
+      const conflict = getConnectorConflict(
+        mode,
+        integration[0].connector_id,
+        selectedConnectorId,
+      );
+      if (conflict) throw { code: 409, message: conflict };
       const integrationId = integration[0].id;
       if (authToken != "") return authToken;
       const okta = await authTokenRequest(
@@ -98,6 +108,21 @@ export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
   useEffect(() => {
     if (!open || mode !== "sso" || !oktaConnection) return;
     getAuthToken().then((t) => setAuthToken(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Self-hosted: a setup that was left after the integration was created
+  // resumes with that integration's connector.
+  useEffect(() => {
+    if (!open || mode !== "connector") return;
+    integrationsRequest
+      .get()
+      .then((integrations) => {
+        const existing = integrations?.[0]?.connector_id;
+        setExistingConnectorId(existing);
+        if (existing) setConnectorId(existing);
+      })
+      .catch(() => setExistingConnectorId(undefined));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -128,6 +153,7 @@ export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
           authToken={authToken}
           connectorId={selectedConnectorId}
           onConnectorIdChange={setConnectorId}
+          connectorLocked={!!existingConnectorId}
           onConnectorConfirm={onConnectorConfirm}
           mode={mode}
           onSuccess={() => {
@@ -145,6 +171,7 @@ type ModalProps = {
   authToken: string;
   connectorId?: string;
   onConnectorIdChange?: (value: string) => void;
+  connectorLocked?: boolean;
   onConnectorConfirm?: () => Promise<boolean>;
   mode?: OktaSyncMode;
 };
@@ -154,6 +181,7 @@ export function SetupContent({
   authToken,
   connectorId = "",
   onConnectorIdChange,
+  connectorLocked = false,
   onConnectorConfirm,
   mode = "sso",
 }: ModalProps) {
@@ -211,6 +239,7 @@ export function SetupContent({
           onChange={onConnectorIdChange}
           location="setup"
           filterByType={["okta"]}
+          locked={connectorLocked}
         />
       )}
 
