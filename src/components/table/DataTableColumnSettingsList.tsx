@@ -45,6 +45,8 @@ type Drag = {
   step: number;
   /** The row is easing into its slot after the drop. */
   settling: boolean;
+  /** The pointer that picked the row up; others are ignored. */
+  pointerId: number;
 };
 
 const SETTLE_MS = 180;
@@ -111,6 +113,9 @@ export function DataTableColumnSettingsList({
     if (e.button !== 0 || drag) return;
     // The switch's side toggles; the rest of the row picks the column up.
     if ((e.target as Element).closest("[data-toggle-area]")) return;
+    // A finger picks it up only by the handle, so swiping elsewhere scrolls.
+    const onHandle = !!(e.target as Element).closest("[data-drag-handle]");
+    if (e.pointerType !== "mouse" && !onHandle) return;
     e.preventDefault();
     const row = e.currentTarget;
     const next = row.nextElementSibling as HTMLElement | null;
@@ -120,12 +125,19 @@ export function DataTableColumnSettingsList({
     else if (previous) step = row.offsetTop - previous.offsetTop;
     startY.current = e.clientY;
     row.setPointerCapture(e.pointerId);
-    setDrag({ from: index, to: index, offset: 0, step, settling: false });
+    setDrag({
+      from: index,
+      to: index,
+      offset: 0,
+      step,
+      settling: false,
+      pointerId: e.pointerId,
+    });
     onDraggingChange?.(true);
   };
 
   const onGripMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (!drag || drag.settling) return;
+    if (!drag || drag.settling || e.pointerId !== drag.pointerId) return;
     const { step } = drag;
     const min = -drag.from * step;
     const max = (columns.length - 1 - drag.from) * step;
@@ -139,7 +151,7 @@ export function DataTableColumnSettingsList({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (!drag || drag.settling) return;
+    if (!drag || drag.settling || e.pointerId !== drag.pointerId) return;
     const { from, to } = drag;
     const id = columns[from].id;
     setDrag({ ...drag, offset: (to - from) * drag.step, settling: true });
@@ -229,7 +241,7 @@ function ColumnListItem({
       onPointerUp={onGripUp}
       onPointerCancel={onGripUp}
       className={cn(
-        "group/row relative flex items-center gap-2 pl-1 pr-2 h-9 select-none rounded-md touch-none",
+        "group/row relative flex items-center gap-2 pl-1 pr-2 h-9 select-none rounded-md",
         // Opaque, so rows passing each other don't show through.
         "bg-white dark:bg-nb-gray-940",
         idle &&
@@ -241,8 +253,9 @@ function ColumnListItem({
       <button
         type={"button"}
         aria-label={`Move ${column.label}`}
+        data-drag-handle
         className={cn(
-          "shrink-0 rounded p-1 text-nb-gray-500 outline-none cursor-[inherit]",
+          "shrink-0 rounded p-1 text-nb-gray-500 outline-none cursor-[inherit] touch-none",
           "focus-visible:ring-2 focus-visible:ring-netbird/50",
           (dragged || idle) && "group-hover/row:text-nb-gray-200",
           dragged && "text-nb-gray-200",

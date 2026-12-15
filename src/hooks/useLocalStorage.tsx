@@ -53,6 +53,9 @@ export function useLocalStorage<T>(
   const [storedValue, setStoredValue] = useState<T>(
     enabled ? readValue : initialValue,
   );
+  // The latest value, ahead of the next render: two writes in a row
+  // (e.g. two tables saving into one entry) must each build on the last.
+  const latest = useRef<{ value: T } | null>(null);
 
   // Return a wrapped version of useState's setter function that ...
   // ... persists the new value to localStorage.
@@ -70,8 +73,10 @@ export function useLocalStorage<T>(
     }
 
     // Allow value to be a function, so we have the same API as useState
-    const newValue = value instanceof Function ? value(storedValue) : value;
+    const current = latest.current ? latest.current.value : storedValue;
+    const newValue = value instanceof Function ? value(current) : value;
     // Kept in memory even when it can't be saved, e.g. with storage full or blocked.
+    latest.current = { value: newValue };
     setStoredValue(newValue);
 
     try {
@@ -81,20 +86,23 @@ export function useLocalStorage<T>(
       } else {
         window.localStorage.setItem(key, JSON.stringify(newValue));
       }
-
-      // Tells the other hooks on the page, naming the key,
-      // so hooks reading other keys don't re-read and re-render.
-      window.dispatchEvent(
-        new CustomEvent("local-storage", { detail: { key } }),
-      );
     } catch (error) {
       console.warn(`Error setting localStorage key “${key}”:`, error);
     }
+
+    // Tells the other hooks on the page, even when saving failed. It names
+    // the key, so hooks reading other keys skip it, and carries the value,
+    // so hooks reading this key don't fall back to what's saved.
+    window.dispatchEvent(
+      new CustomEvent("local-storage", { detail: { key, value: newValue } }),
+    );
   });
 
   useEffect(() => {
     if (!enabled) return;
-    setStoredValue(readValue());
+    const value = readValue();
+    latest.current = { value };
+    setStoredValue(value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -104,7 +112,11 @@ export function useLocalStorage<T>(
       const changedKey =
         (event as StorageEvent).key ?? (event as CustomEvent).detail?.key;
       if (changedKey && changedKey !== key) return;
-      setStoredValue(readValue());
+      const detail = (event as CustomEvent).detail;
+      const value =
+        detail && "value" in detail ? (detail.value as T) : readValue();
+      latest.current = { value };
+      setStoredValue(value);
     },
     [key, readValue],
   );

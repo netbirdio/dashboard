@@ -50,4 +50,39 @@ describe("useLocalStorage", () => {
     setItem.mockRestore();
     warn.mockRestore();
   });
+
+  // Table settings share one entry: two tables saving before a re-render
+  // must keep both changes.
+  it("builds each update on the one before it, not on the last render", () => {
+    const first = renderHook(() =>
+      useLocalStorage<Record<string, number>>("shared-store", {}),
+    );
+    const second = renderHook(() =>
+      useLocalStorage<Record<string, number>>("shared-store", {}),
+    );
+    act(() => {
+      first.result.current[1]((store) => ({ ...store, peers: 50 }));
+      second.result.current[1]((store) => ({ ...store, groups: 100 }));
+    });
+    expect(second.result.current[0]).toEqual({ peers: 50, groups: 100 });
+    expect(JSON.parse(localStorage.getItem("shared-store")!)).toEqual({
+      peers: 50,
+      groups: 100,
+    });
+  });
+
+  it("shares a change with other hooks when storage can't be written", () => {
+    const writer = renderHook(() => useLocalStorage("full-shared", 1));
+    const reader = renderHook(() => useLocalStorage("full-shared", 1));
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    act(() => writer.result.current[1](2));
+    expect(reader.result.current[0]).toBe(2);
+    setItem.mockRestore();
+    warn.mockRestore();
+  });
 });
