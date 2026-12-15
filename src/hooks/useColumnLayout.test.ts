@@ -4,6 +4,7 @@ import {
   getColumnOrder,
   getColumnVisibility,
   getConfigurableIds,
+  mergeLayout,
   orderConfigurable,
   textOf,
 } from "./useColumnLayout";
@@ -84,5 +85,46 @@ describe("getColumnVisibility", () => {
         ["ip", "connected"],
       ),
     ).toEqual({ connected: false, ip: false });
+  });
+});
+
+describe("saved layouts that don't fit the table", () => {
+  it("ignores a column listed twice in the saved order", () => {
+    expect(orderConfigurable(["name", "models"], ["name", "name"])).toEqual([
+      "name",
+      "models",
+    ]);
+  });
+
+  it("keeps one column visible when every column is saved as hidden", () => {
+    expect(
+      getColumnVisibility({}, ["name", "models"], ["name", "models"]),
+    ).toEqual({ models: false });
+  });
+});
+
+describe("mergeLayout", () => {
+  // One id, two variants: only one of them offers the "resource" column.
+  it("keeps choices for columns this table doesn't offer right now", () => {
+    expect(
+      mergeLayout(
+        { order: ["resource", "url", "destination"], hidden: ["resource"] },
+        { order: ["destination", "url"], hidden: ["url"] },
+        ["url", "destination"],
+      ),
+    ).toEqual({
+      order: ["resource", "destination", "url"],
+      hidden: ["resource", "url"],
+    });
+  });
+
+  it("takes the new layout as it is when nothing was saved", () => {
+    expect(
+      mergeLayout(
+        { order: [], hidden: [] },
+        { order: ["b", "a"], hidden: ["a"] },
+        ["a", "b"],
+      ),
+    ).toEqual({ order: ["b", "a"], hidden: ["a"] });
   });
 });

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useLocalStorage } from "./useLocalStorage";
 
 afterEach(() => localStorage.clear());
@@ -35,5 +35,19 @@ describe("useLocalStorage", () => {
       window.dispatchEvent(new Event("local-storage"));
     });
     expect(reader.result.current[0]).toBe(3);
+  });
+
+  it("keeps a change in memory when storage can't be written", () => {
+    const hook = renderHook(() => useLocalStorage("full", 1));
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    act(() => hook.result.current[1](2));
+    expect(hook.result.current[0]).toBe(2);
+    setItem.mockRestore();
+    warn.mockRestore();
   });
 });

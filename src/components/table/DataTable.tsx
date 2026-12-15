@@ -382,12 +382,18 @@ export function DataTable<TData, TValue>({
   );
 
   // A saved page size wins over the one kept with the page index.
+  const localPageSize = normalizePageSize(
+    tableSettings.pageSize ?? paginationState.pageSize,
+    initialPageSize,
+  );
   const localPagination: PaginationState = {
-    pageIndex: paginationState.pageIndex,
-    pageSize: normalizePageSize(
-      tableSettings.pageSize ?? paginationState.pageSize,
-      initialPageSize,
-    ),
+    // The page index was kept with another page size, e.g. one no longer
+    // offered or one changed in another tab, and could point past the rows.
+    pageIndex:
+      localPageSize === paginationState.pageSize
+        ? paginationState.pageIndex
+        : 0,
+    pageSize: localPageSize,
   };
 
   const hasInitialData = !!(data && data.length > 0);
@@ -561,19 +567,6 @@ export function DataTable<TData, TValue>({
 
   // A table with manual pagination but no handler shows all its rows.
   const pagesManually = manualPagination && !!onPaginationChange;
-  const setPageSize =
-    !manualPagination || pagesManually
-      ? (pageSize: number) => {
-          if (manualPagination) {
-            // Straight to the handler: DataTable drops the first manual
-            // pagination change after mount.
-            onPaginationChange?.({ pageIndex: 0, pageSize });
-            updateTableSettings({ pageSize });
-          } else {
-            table.setPagination({ pageIndex: 0, pageSize });
-          }
-        }
-      : undefined;
 
   // Back to the table's defaults, with nothing left saved for it.
   const resetSettings = () => {
@@ -593,7 +586,9 @@ export function DataTable<TData, TValue>({
   // so its saved page size is handed over once, on load.
   const savedPageSize = useRef(tableSettings.pageSize);
   useEffect(() => {
-    const saved = savedPageSize.current;
+    const saved =
+      savedPageSize.current &&
+      normalizePageSize(savedPageSize.current, initialPageSize);
     savedPageSize.current = undefined;
     if (!pagesManually || !saved) return;
     if (saved !== (pagination?.pageSize ?? initialPageSize)) {
@@ -696,9 +691,7 @@ export function DataTable<TData, TValue>({
                               <div className={"flex items-center gap-2"}>
                                 <div className={"grow min-w-0"}>{content}</div>
                                 <DataTableColumnSettings
-                                  table={table}
                                   state={columnLayout}
-                                  onPageSizeChange={setPageSize}
                                   onReset={resetSettings}
                                 />
                               </div>

@@ -4,7 +4,7 @@ import { ToggleSwitch } from "@components/ToggleSwitch";
 import { cn } from "@utils/helpers";
 import { GripVertical } from "lucide-react";
 import * as React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type DraftColumn = { id: string; label: string; visible: boolean };
 
@@ -74,12 +74,35 @@ export function DataTableColumnSettingsList({
   // DOM without animating back from the offsets they had while dragging.
   const [instant, setInstant] = useState(false);
   const startY = useRef(0);
+  // A drop lands after the settle animation, by which time the columns may
+  // have changed (a switch toggled meanwhile), so it moves the latest ones.
+  const latestColumns = useRef(columns);
+  useLayoutEffect(() => {
+    latestColumns.current = columns;
+  });
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Closing the menu (Reset does) drops a pending move rather than applying it later.
+  useEffect(
+    () => () => {
+      if (settleTimer.current === undefined) return;
+      clearTimeout(settleTimer.current);
+      onDraggingChange?.(false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const visibleCount = columns.filter((c) => c.visible).length;
 
-  const commit = (from: number, to: number) => {
+  const commit = (id: string, to: number) => {
+    settleTimer.current = undefined;
     setInstant(true);
     setDrag(null);
-    if (from !== to) onChange(moveItem(columns, from, to));
+    const current = latestColumns.current;
+    const from = current.findIndex((c) => c.id === id);
+    const target = Math.min(to, current.length - 1);
+    if (from >= 0 && from !== target) {
+      onChange(moveItem(current, from, target));
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
     onDraggingChange?.(false);
   };
@@ -118,8 +141,9 @@ export function DataTableColumnSettingsList({
     }
     if (!drag || drag.settling) return;
     const { from, to } = drag;
+    const id = columns[from].id;
     setDrag({ ...drag, offset: (to - from) * drag.step, settling: true });
-    setTimeout(() => commit(from, to), SETTLE_MS);
+    settleTimer.current = setTimeout(() => commit(id, to), SETTLE_MS);
   };
 
   const move = (index: number, by: number) => {

@@ -47,7 +47,9 @@ export function orderConfigurable(
   configurableIds: string[],
   savedOrder: string[],
 ): string[] {
-  const known = savedOrder.filter((id) => configurableIds.includes(id));
+  const known = [...new Set(savedOrder)].filter((id) =>
+    configurableIds.includes(id),
+  );
   const result = [...known];
   configurableIds.forEach((id, defaultIndex) => {
     if (result.includes(id)) return;
@@ -80,16 +82,48 @@ export function getColumnOrder(
   );
 }
 
+/**
+ * The table's own visibility with the user's hidden columns on top.
+ * One column always stays, even if what's saved hides them all,
+ * since the settings button lives in the header row.
+ */
 export function getColumnVisibility(
   tableVisibility: VisibilityState,
   configurableIds: string[],
   hidden: string[],
 ): VisibilityState {
   const visibility = { ...tableVisibility };
-  hidden
-    .filter((id) => configurableIds.includes(id))
-    .forEach((id) => (visibility[id] = false));
+  const hiddenIds = configurableIds.filter((id) => hidden.includes(id));
+  const kept = hiddenIds.length === configurableIds.length ? 1 : 0;
+  hiddenIds.slice(kept).forEach((id) => (visibility[id] = false));
   return visibility;
+}
+
+/**
+ * The layout to save after a change in the menu.
+ * A table can show fewer columns in one place than in another under the
+ * same id, so choices for columns this table doesn't offer right now
+ * are kept, and they keep their place in the saved order.
+ */
+export function mergeLayout(
+  saved: ColumnLayout,
+  next: ColumnLayout,
+  configurableIds: string[],
+): ColumnLayout {
+  const order: string[] = [];
+  let taken = 0;
+  [...new Set(saved.order)].forEach((id) => {
+    if (!configurableIds.includes(id)) order.push(id);
+    else if (taken < next.order.length) order.push(next.order[taken++]);
+  });
+  order.push(...next.order.slice(taken));
+  return {
+    order: [...new Set(order)],
+    hidden: [
+      ...saved.hidden.filter((id) => !configurableIds.includes(id)),
+      ...next.hidden,
+    ],
+  };
 }
 
 function columnId<TData, TValue>(def: ColumnDef<TData, TValue>) {
@@ -139,8 +173,6 @@ export function useColumnLayout<TData, TValue>(
   const order = settings.order ?? emptyList;
   const hidden = settings.hidden ?? emptyList;
   const layout = useMemo(() => ({ order, hidden }), [order, hidden]);
-  const setLayout = (next: ColumnLayout) =>
-    updateSettings({ order: next.order, hidden: next.hidden });
 
   const described = useMemo(
     () =>
@@ -155,6 +187,9 @@ export function useColumnLayout<TData, TValue>(
     () => (enabled ? getConfigurableIds(described, tableVisibility) : []),
     [enabled, described, tableVisibility],
   );
+
+  const setLayout = (next: ColumnLayout) =>
+    updateSettings(mergeLayout(layout, next, configurableIds));
 
   const labels = useMemo(
     () => Object.fromEntries(described.map(({ id, label }) => [id, label])),

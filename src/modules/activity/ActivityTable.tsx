@@ -184,8 +184,6 @@ export default function ActivityTable({
 
   return (
     <DataTable
-      id="activity"
-      showColumnSettings
       key={eventId ?? ""}
       headingTarget={headingTarget}
       paginationClassName={"max-w-[800px]"}

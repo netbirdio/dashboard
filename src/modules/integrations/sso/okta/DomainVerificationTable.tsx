@@ -56,8 +56,6 @@ export const DomainVerificationTable = ({ domains }: Props) => {
   return (
     <Card className={"w-full"}>
       <DataTable
-        id="okta-domain-verification"
-        showColumnSettings
         showHeader={false}
         tableClassName={"w-full mt-0"}
         minimal={true}

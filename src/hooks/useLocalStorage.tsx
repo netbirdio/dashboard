@@ -69,19 +69,18 @@ export function useLocalStorage<T>(
       );
     }
 
-    try {
-      // Allow value to be a function, so we have the same API as useState
-      const newValue = value instanceof Function ? value(storedValue) : value;
+    // Allow value to be a function, so we have the same API as useState
+    const newValue = value instanceof Function ? value(storedValue) : value;
+    // Kept in memory even when it can't be saved, e.g. with storage full or blocked.
+    setStoredValue(newValue);
 
+    try {
       // Remove the key when passing null or undefined
       if (newValue === null || newValue === undefined) {
         window.localStorage.removeItem(key);
       } else {
         window.localStorage.setItem(key, JSON.stringify(newValue));
       }
-
-      // Save state
-      setStoredValue(newValue);
 
       // Tells the other hooks on the page, naming the key,
       // so hooks reading other keys don't re-read and re-render.
