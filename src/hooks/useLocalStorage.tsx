@@ -83,8 +83,11 @@ export function useLocalStorage<T>(
       // Save state
       setStoredValue(newValue);
 
-      // We dispatch a custom event so every useLocalStorage hook are notified
-      window.dispatchEvent(new Event("local-storage"));
+      // Tells the other hooks on the page, naming the key,
+      // so hooks reading other keys don't re-read and re-render.
+      window.dispatchEvent(
+        new CustomEvent("local-storage", { detail: { key } }),
+      );
     } catch (error) {
       console.warn(`Error setting localStorage key “${key}”:`, error);
     }
@@ -99,9 +102,9 @@ export function useLocalStorage<T>(
   const handleStorageChange = useCallback(
     (event: StorageEvent | CustomEvent) => {
       if (!enabled) return;
-      if ((event as StorageEvent)?.key && (event as StorageEvent).key !== key) {
-        return;
-      }
+      const changedKey =
+        (event as StorageEvent).key ?? (event as CustomEvent).detail?.key;
+      if (changedKey && changedKey !== key) return;
       setStoredValue(readValue());
     },
     [key, readValue],

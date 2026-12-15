@@ -75,7 +75,7 @@ export function DataTableColumnSettingsDropdown({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={"end"}
-        sideOffset={8}
+        sideOffset={4}
         collisionPadding={16}
         className={"w-64 p-1.5"}
       >

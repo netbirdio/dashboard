@@ -7,11 +7,13 @@ import {
 import { type DraftColumn } from "@components/table/DataTableColumnSettingsList";
 import { pageSizeOptions } from "@components/table/DataTablePagination";
 import type { Table } from "@tanstack/react-table";
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   type ColumnLayoutState,
   orderConfigurable,
 } from "@/hooks/useColumnLayout";
+
+const SHOW_ROWS_PER_PAGE = false;
 
 type Props<TData> = {
   table: Table<TData>;
@@ -28,14 +30,13 @@ type Props<TData> = {
 export function DataTableColumnSettings<TData>({
   table,
   state,
-  onPageSizeChange,
+  onPageSizeChange: setPageSize,
   onReset,
 }: Readonly<Props<TData>>) {
+  // Rows per page joins this menu in a later change; until then it's hidden.
+  const onPageSizeChange = SHOW_ROWS_PER_PAGE ? setPageSize : undefined;
   const { labels, configurableIds, layout, setLayout } = state;
   const [open, setOpen] = useState(false);
-
-  if (configurableIds.length === 0) return null;
-
   const hidden = new Set(layout.hidden);
   const toDraft = (ids: string[], useHidden: boolean): DraftColumn[] =>
     ids.map((id) => ({
@@ -48,31 +49,48 @@ export function DataTableColumnSettings<TData>({
     columns: toDraft(orderConfigurable(configurableIds, layout.order), true),
     pageSize: table.getState().pagination.pageSize,
   };
-
-  const apply = (next: SettingsValue) => {
-    setLayout({
-      order: next.columns.map((c) => c.id),
-      hidden: next.columns.filter((c) => !c.visible).map((c) => c.id),
-    });
-    if (onPageSizeChange && next.pageSize !== value.pageSize) {
-      onPageSizeChange(next.pageSize);
-    }
+  const defaultValue: SettingsValue = {
+    columns: toDraft(configurableIds, false),
+    pageSize: onPageSizeChange
+      ? table.initialState.pagination.pageSize
+      : value.pageSize,
   };
+
+  // Re-rendering a long table takes a moment, so the menu shows a change
+  // straight away and the table follows in a transition,
+  // which keeps switches and drags responsive while the rows render.
+  const [, startTransition] = useTransition();
+  const [shown, setShown] = useOptimistic(value);
+
+  if (configurableIds.length === 0) return null;
+
+  const apply = (next: SettingsValue) =>
+    startTransition(() => {
+      setShown(next);
+      setLayout({
+        order: next.columns.map((c) => c.id),
+        hidden: next.columns.filter((c) => !c.visible).map((c) => c.id),
+      });
+      if (onPageSizeChange && next.pageSize !== value.pageSize) {
+        onPageSizeChange(next.pageSize);
+      }
+    });
+
+  const reset = () =>
+    startTransition(() => {
+      setShown(defaultValue);
+      onReset();
+    });
 
   return (
     <DataTableColumnSettingsDropdown
       open={open}
       onOpenChange={setOpen}
-      value={value}
-      defaultValue={{
-        columns: toDraft(configurableIds, false),
-        pageSize: onPageSizeChange
-          ? table.initialState.pagination.pageSize
-          : value.pageSize,
-      }}
+      value={shown}
+      defaultValue={defaultValue}
       pageSizes={onPageSizeChange ? pageSizeOptions : []}
       onChange={apply}
-      onReset={onReset}
+      onReset={reset}
     />
   );
 }

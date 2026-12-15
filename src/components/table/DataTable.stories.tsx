@@ -365,6 +365,26 @@ export const ColumnSettingsPopover: StoryObj = {
 
 // A minimal table that shows all its rows, like the DNS records of a zone:
 // its settings have no rows per page.
+const manyRows: PeerRow[] = Array.from({ length: 500 }, (_, i) => ({
+  ...rows[i % rows.length],
+  id: String(i + 1),
+  name: `${rows[i % rows.length].name}-${i + 1}`,
+}));
+
+// A full page of 500 rows, to see that toggling columns stays responsive.
+export const ColumnSettingsLargePage: StoryObj = {
+  render: () => (
+    <PeersTable data={manyRows} pageSize={500} showColumnSettings />
+  ),
+  play: async (ctx) => {
+    await waitForMotion();
+    await clickOpen("[data-testid=table-settings]")(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await body.findByRole("switch", { name: /show address/i });
+    await waitForMotion();
+  },
+};
+
 export const ColumnSettingsMinimal: StoryObj = {
   render: () => (
     <DataTable
