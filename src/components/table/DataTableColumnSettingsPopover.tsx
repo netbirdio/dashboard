@@ -62,6 +62,9 @@ export function DataTableColumnSettingsPopover({
         align={"end"}
         sideOffset={4}
         collisionPadding={16}
+        // Switching a column on can push the button out of view;
+        // the menu stays on screen so the other switches remain in reach.
+        sticky={"always"}
         className={"w-64 p-1.5"}
       >
         <DataTableColumnSettingsList
