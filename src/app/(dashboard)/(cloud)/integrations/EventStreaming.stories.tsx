@@ -100,7 +100,9 @@ export const ProvidersDisabled: Story = {
 export const Locked: Story = {
   parameters: {
     api: {
-      "GET /integrations/event-streaming": eventStreamSinks,
+      // The backend rejects the list without the plan.
+      "GET /integrations/event-streaming": () =>
+        new Response("{}", { status: 403 }),
       "GET /integrations/billing/subscription": freeSubscription,
       "GET /integrations/billing/usage": {
         active_users: 3,

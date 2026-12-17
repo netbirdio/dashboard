@@ -90,18 +90,23 @@ export default function EventStreamingProviders({ data, intro }: Props) {
             return (
               <li key={id}>
                 <button
+                  disabled={!data}
                   onClick={() => setOpen(id)}
                   className={
-                    "w-full flex items-center gap-4 p-3 rounded-md text-left hover:bg-nb-gray-920 transition-all"
+                    "w-full flex items-center gap-4 p-3 rounded-md text-left enabled:hover:bg-nb-gray-920 transition-all"
                   }
                 >
-                  <ProviderLogo id={id} on={status.on} />
+                  <ProviderLogo id={id} on={data && status.on} />
                   <div className={"grow min-w-0"}>
                     <div className={"text-nb-gray-100 font-medium"}>
                       {PLATFORMS[id].label}
                     </div>
                     <div className={"text-sm text-nb-gray-400"}>
-                      {data ? status.text : "\u00a0"}
+                      {!data
+                        ? PLATFORMS[id].description
+                        : streams.length
+                          ? status.text
+                          : `${status.text} · ${PLATFORMS[id].description}`}
                     </div>
                   </div>
                   {!!types.length && (
@@ -109,10 +114,12 @@ export default function EventStreamingProviders({ data, intro }: Props) {
                       <EventTypeBadges types={types} />
                     </div>
                   )}
-                  <ChevronRightIcon
-                    size={16}
-                    className={"text-nb-gray-400 shrink-0"}
-                  />
+                  {data && (
+                    <ChevronRightIcon
+                      size={16}
+                      className={"text-nb-gray-400 shrink-0"}
+                    />
+                  )}
                 </button>
               </li>
             );
@@ -407,7 +414,11 @@ function SinkFlow({ stream }: Readonly<{ stream: EventStream }>) {
   );
 }
 
-function ProviderLogo({ id, on }: Readonly<{ id: Platform; on: boolean }>) {
+/** `on` undefined hides the status dot (no data, e.g. unlicensed). */
+function ProviderLogo({
+  id,
+  on,
+}: Readonly<{ id: Platform; on?: boolean }>) {
   return (
     <div
       className={
@@ -419,6 +430,7 @@ function ProviderLogo({ id, on }: Readonly<{ id: Platform; on: boolean }>) {
         alt={PLATFORMS[id].label}
         className={"rounded-[4px]"}
       />
+      {on !== undefined && (
       <span
         aria-hidden={true}
         className={cn(
@@ -426,6 +438,7 @@ function ProviderLogo({ id, on }: Readonly<{ id: Platform; on: boolean }>) {
           on ? "bg-green-500" : "bg-nb-gray-500",
         )}
       />
+      )}
     </div>
   );
 }

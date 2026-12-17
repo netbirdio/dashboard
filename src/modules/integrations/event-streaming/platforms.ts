@@ -8,21 +8,28 @@ import { EventStream } from "@/interfaces/EventStream";
 export const PLATFORMS = {
   generic_http: {
     label: "Generic HTTP",
+    description: "Send events to any HTTPS endpoint",
     logo: genericHttpLogo,
   },
   datadog: {
     label: "Datadog",
+    description: "Send events to Datadog Logs",
     logo: datadogLogo,
   },
   s3: {
     label: "Amazon S3",
+    description: "Archive events to an S3 bucket",
     logo: s3Logo,
   },
   firehose: {
     label: "Amazon Data Firehose",
+    description: "Deliver events to a Firehose stream",
     logo: firehoseLogo,
   },
-} satisfies Record<string, { label: string; logo: StaticImageData }>;
+} satisfies Record<
+  string,
+  { label: string; description: string; logo: StaticImageData }
+>;
 
 export type Platform = keyof typeof PLATFORMS;
 
