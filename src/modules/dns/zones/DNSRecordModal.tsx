@@ -32,6 +32,8 @@ import {
 } from "@/interfaces/DNS";
 import { useDNSZones } from "@/modules/dns/zones/DNSZonesProvider";
 
+const MAX_TXT_BYTES = 255;
+
 type Props = {
   children?: React.ReactNode;
   open: boolean;
@@ -105,6 +107,7 @@ export function DNSRecordModalContent({
     const valid = validator.isValidDomain(domain, {
       allowWildcard: true,
       allowOnlyTld: true,
+      allowUnderscore: true,
     });
     if (!valid) {
       return "Please enter a valid domain, e.g. example.com or intra.example.com";
@@ -138,6 +141,13 @@ export function DNSRecordModalContent({
     }
   }, [recordValue, type]);
 
+  const txtError = useMemo(() => {
+    if (recordValue === "" || type !== "TXT") return "";
+    if (new TextEncoder().encode(recordValue).length > MAX_TXT_BYTES) {
+      return `TXT value must be at most ${MAX_TXT_BYTES} bytes`;
+    }
+  }, [recordValue, type]);
+
   const handleAddRecord = async () => {
     const name = domain !== "" ? `${domain}.${zone.domain}` : zone.domain;
 
@@ -160,6 +170,7 @@ export function DNSRecordModalContent({
   };
 
   const canUpdateOrCreate =
+    !txtError &&
     !cnameError &&
     !ipv6Error &&
     !ipv4Error &&
@@ -204,6 +215,7 @@ export function DNSRecordModalContent({
                 <SelectItem value="A">A</SelectItem>
                 <SelectItem value="AAAA">AAAA</SelectItem>
                 <SelectItem value="CNAME">CNAME</SelectItem>
+                <SelectItem value="TXT">TXT</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -281,6 +293,23 @@ export function DNSRecordModalContent({
                 errorTooltip={false}
                 errorTooltipPosition={"top"}
                 error={cnameError}
+                value={recordValue}
+                maxWidthClass={"w-full"}
+                onChange={(e) => setRecordValue(e.target.value)}
+                data-testid="dns-record-content-input"
+              />
+            </div>
+          )}
+
+          {type === "TXT" && (
+            <div className={"flex-1"}>
+              <Label>Text Value</Label>
+              <Input
+                className={"mt-1.5 font-mono text-[0.82rem]"}
+                placeholder={"e.g., v=spf1 include:example.com ~all"}
+                errorTooltip={false}
+                errorTooltipPosition={"top"}
+                error={txtError}
                 value={recordValue}
                 maxWidthClass={"w-full"}
                 onChange={(e) => setRecordValue(e.target.value)}
