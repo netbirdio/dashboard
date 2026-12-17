@@ -19,13 +19,17 @@ export const EVENT_TYPES: {
 
 const ALL = EVENT_TYPES.map((t) => t.value);
 
-/** The API sends an empty or missing list to mean every type. */
-export const fromApiEventTypes = (types?: EventType[]): EventType[] =>
-  types?.length ? ALL.filter((t) => types.includes(t)) : ALL;
+// What an integration sent before it could choose its event types.
+const LEGACY: EventType[] = ["activity", "network_traffic"];
 
-/** Every type selected is sent as an empty list, so new types are included later. */
+/** An integration receives only the types in its list. Only an older backend
+ *  sends a missing or empty one, and there it means the two original types. */
+export const fromApiEventTypes = (types?: EventType[]): EventType[] =>
+  ALL.filter((t) => (types?.length ? types : LEGACY).includes(t));
+
+/** Always the explicit list of selected types, in a fixed order. */
 export const toApiEventTypes = (selected: EventType[]): EventType[] =>
-  ALL.every((t) => selected.includes(t)) ? [] : selected;
+  ALL.filter((t) => selected.includes(t));
 
 export const sendsEventType = (
   types: EventType[] | undefined,

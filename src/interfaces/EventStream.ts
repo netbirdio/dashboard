@@ -9,7 +9,7 @@ export interface EventStream {
   platform: string;
   created_at: Date;
   updated_at: Date;
-  // Empty or missing means every event type is sent.
+  // Only these types are sent. Missing or empty only on an older backend.
   event_types?: EventType[];
   config: {
     url?: string;

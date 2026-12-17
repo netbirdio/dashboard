@@ -552,8 +552,9 @@ export const eventStreams = [
 ];
 
 /* Several providers, two of them on the same platform, each with its own
-   name and event types (an empty list means every type). Used by the
+   name and its explicit list of event types. Used by the
    multi-destination stories. */
+const allEventTypes = ["activity", "network_traffic"];
 const multiStream = (
   id: number,
   name: string,
@@ -574,7 +575,7 @@ const multiStream = (
 });
 
 export const eventStreamsMultiDestination = [
-  multiStream(1, "Security SIEM", "generic_http", true, [], {
+  multiStream(1, "Security SIEM", "generic_http", true, allEventTypes, {
     url: "https://siem.example.com/netbird",
     headers: JSON.stringify({ Authorization: "Bearer ••••••••" }),
   }),
@@ -582,7 +583,7 @@ export const eventStreamsMultiDestination = [
     api_key: "****",
     api_url: "https://http-intake.logs.datadoghq.eu/api/v2/logs",
   }),
-  multiStream(3, "Audit archive", "s3", false, [], {
+  multiStream(3, "Audit archive", "s3", false, allEventTypes, {
     region: "eu-central-1",
     bucket_name: "example-netbird-audit",
     access_key: "****",
@@ -609,7 +610,7 @@ export const eventStreamSinks = [
     api_key: "****",
     api_url: "https://http-intake.logs.datadoghq.eu/api/v2/logs",
   }),
-  multiStream(2, "Datadog US staging", "datadog", false, [], {
+  multiStream(2, "Datadog US staging", "datadog", false, allEventTypes, {
     api_key: "****",
     api_url: "https://http-intake.logs.datadoghq.com/api/v2/logs",
   }),
@@ -617,13 +618,13 @@ export const eventStreamSinks = [
     api_key: "****",
     api_url: "https://http-intake.logs.us5.datadoghq.com/api/v2/logs",
   }),
-  multiStream(3, "Audit archive", "s3", true, [], {
+  multiStream(3, "Audit archive", "s3", true, allEventTypes, {
     region: "eu-central-1",
     bucket_name: "example-netbird-audit",
     access_key: "****",
     secret_key: "****",
   }),
-  multiStream(4, "Security SIEM", "generic_http", true, [], {
+  multiStream(4, "Security SIEM", "generic_http", true, allEventTypes, {
     url: "https://siem.example.com/netbird",
     headers: JSON.stringify({ Authorization: "Bearer ••••••••" }),
   }),

@@ -7,7 +7,7 @@ import {
 } from "@/modules/integrations/event-streaming/eventTypes";
 
 describe("event types", () => {
-  it("reads a missing or empty list as every type", () => {
+  it("reads a missing or empty list (older backend) as the two original types", () => {
     expect(fromApiEventTypes(undefined)).toEqual([
       "activity",
       "network_traffic",
@@ -21,8 +21,11 @@ describe("event types", () => {
     expect(sendsEventType(["activity"], "network_traffic")).toBe(false);
   });
 
-  it("sends every type as an empty list", () => {
-    expect(toApiEventTypes(["network_traffic", "activity"])).toEqual([]);
+  it("always sends the explicit list, never an empty one for every type", () => {
+    expect(toApiEventTypes(["network_traffic", "activity"])).toEqual([
+      "activity",
+      "network_traffic",
+    ]);
     expect(toApiEventTypes(["activity"])).toEqual(["activity"]);
   });
 
