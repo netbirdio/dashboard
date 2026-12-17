@@ -17,7 +17,9 @@ export const OIDCError = () => {
   const params = useSearchParams();
   const errorParam = params.get("error");
   const accessDenied = errorParam === "access_denied";
+  const invalidRequest = errorParam === "invalid_request";
   const [title, setTitle] = useState(params.get("error_description"));
+  const errorDescription = params.get("error_description");
   useMatomoVirtualPage(!accessDenied && "login_error");
   const { logout, login } = useOidc();
 
@@ -77,7 +79,10 @@ export const OIDCError = () => {
         <>
           <Paragraph className={"text-center mt-2 block"}>
             There was an error logging you in. <br />
-            Error: {loginError.current?.message}
+            Error:{" "}
+            {invalidRequest && errorDescription
+              ? errorDescription
+              : loginError.current?.message}
           </Paragraph>
           <Button
             variant={"primary"}
