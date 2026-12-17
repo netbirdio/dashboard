@@ -41,6 +41,14 @@ export default function OIDCProvider({ children }: Props) {
   const router = useRouter();
   const path = usePathname();
 
+  const withCustomHistory = () => {
+    return {
+      replaceState: (url: any) => {
+        window?.location?.replace(url);
+      },
+    };
+  };
+
   useEffect(() => {
     setProviderConfig({
       authority: config.authority,
@@ -73,7 +81,7 @@ export default function OIDCProvider({ children }: Props) {
   return mounted && providerConfig ? (
     <OidcProvider
       configuration={providerConfig}
-      navigateAfterCallback={async (path) => window.location.replace(path)}
+      withCustomHistory={withCustomHistory}
       authenticatingComponent={FullScreenLoading}
       authenticatingErrorComponent={OIDCError}
       loadingComponent={FullScreenLoading}
