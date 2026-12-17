@@ -9,7 +9,7 @@ import FullScreenLoading from "@components/ui/FullScreenLoading";
 import loadConfig, { buildExtras } from "@utils/config";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { OIDCError } from "@/auth/OIDCError";
+import { loginError, OIDCError } from "@/auth/OIDCError";
 import { SecureProvider } from "@/auth/SecureProvider";
 
 type Props = {
@@ -32,9 +32,7 @@ const auth0AuthorityConfig: AuthorityConfiguration = {
 };
 
 const onEvent = (configurationName: any, eventName: any, data: any) => {
-  if (process.env.NODE_ENV !== "production") {
-    //console.info(`oidc:${configurationName}:${eventName}`, data);
-  }
+  if (/^login.*_error$/.test(eventName)) loginError.current = data;
 };
 
 export default function OIDCProvider({ children }: Props) {
@@ -42,14 +40,6 @@ export default function OIDCProvider({ children }: Props) {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const path = usePathname();
-
-  const withCustomHistory = () => {
-    return {
-      replaceState: (url: any) => {
-        window?.location?.replace(url);
-      },
-    };
-  };
 
   useEffect(() => {
     setProviderConfig({
@@ -83,7 +73,7 @@ export default function OIDCProvider({ children }: Props) {
   return mounted && providerConfig ? (
     <OidcProvider
       configuration={providerConfig}
-      withCustomHistory={withCustomHistory}
+      navigateAfterCallback={async (path) => window.location.replace(path)}
       authenticatingComponent={FullScreenLoading}
       authenticatingErrorComponent={OIDCError}
       loadingComponent={FullScreenLoading}
