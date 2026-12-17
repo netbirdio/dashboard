@@ -170,8 +170,9 @@ export function GenericHTTPModalContent({
     if (!stream) return;
     const headers = formatHeadersForApi();
 
-    // enabled is left out, so editing keeps the sink on or off
+    // An older backend reads a missing `enabled` as false, so send it back as it is.
     const payload = {
+      enabled: stream.enabled,
       event_types: toApiEventTypes(eventTypes),
       name: name.trim() || "Generic HTTP",
       config: {

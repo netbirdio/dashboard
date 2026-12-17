@@ -69,6 +69,8 @@ function EditStreamContent({
         .put(
           {
             name: name.trim() || label,
+            // An older backend reads a missing `enabled` as false.
+            enabled: stream.enabled,
             event_types: toApiEventTypes(eventTypes),
           },
           `/${stream.id}`,
