@@ -28,7 +28,7 @@
   "dependencies": {
     "@assistant-ui/react": "^0.15.8",
     "@assistant-ui/react-markdown": "^0.14.9",
-    "@axa-fr/react-oidc": "^7.29.8",
+    "@axa-fr/react-oidc": "7.26.7",
     "@dagrejs/dagre": "^1.1.8",
     "@novnc/novnc": "^1.7.0",
     "@radix-ui/react-accordion": "~1.2.12",
