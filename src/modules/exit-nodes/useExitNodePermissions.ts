@@ -14,7 +14,7 @@ const NO_ACCESS: Permission = {
  * their own yet, so they follow the routes permissions. Change it here once
  * the management API adds one.
  *
- * Until NETBIRD_EXIT_NODES_ENABLED is set, nobody gets access: this keeps
+ * Until exit nodes are enabled (EXIT_NODES_ENABLED), nobody gets access: this keeps
  * every exit node surface that checks it (peer tab, policy destinations,
  * Control Center) hidden, and skips the /exit-nodes requests.
  */

@@ -12,7 +12,7 @@ import { visitByNavigation } from "../helpers/navigation";
 import { generateRandomName } from "../helpers/utils";
 
 const PREFIX = "exit-node-";
-// Turns NETBIRD_EXIT_NODES_ENABLED on against the test build.
+// Turns exit nodes on against the test build, see EXIT_NODES_ENABLED.
 const EXIT_NODES_CONFIG_KEY = "netbird-test-exit-nodes";
 
 test.describe.serial("Exit Nodes @network", () => {
