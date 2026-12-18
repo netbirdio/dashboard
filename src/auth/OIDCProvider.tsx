@@ -9,7 +9,7 @@ import FullScreenLoading from "@components/ui/FullScreenLoading";
 import loadConfig, { buildExtras } from "@utils/config";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { loginError, OIDCError } from "@/auth/OIDCError";
+import { OIDCError } from "@/auth/OIDCError";
 import { SecureProvider } from "@/auth/SecureProvider";
 
 type Props = {
@@ -32,7 +32,9 @@ const auth0AuthorityConfig: AuthorityConfiguration = {
 };
 
 const onEvent = (configurationName: any, eventName: any, data: any) => {
-  if (/^login.*_error$/.test(eventName)) loginError.current = data;
+  if (process.env.NODE_ENV !== "production") {
+    //console.info(`oidc:${configurationName}:${eventName}`, data);
+  }
 };
 
 export default function OIDCProvider({ children }: Props) {

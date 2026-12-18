@@ -1,4 +1,4 @@
-import { useOidc } from "@axa-fr/react-oidc";
+import { useOidc, useOidcUser } from "@axa-fr/react-oidc";
 import Button from "@components/Button";
 import Paragraph from "@components/Paragraph";
 import loadConfig from "@utils/config";
@@ -11,16 +11,18 @@ import { useMatomoVirtualPage } from "@/cloud/analytics/MatomoProvider";
 
 const config = loadConfig();
 
-export const loginError: { current?: Error } = {};
-
 export const OIDCError = () => {
+  const { oidcUserLoadingState } = useOidcUser();
   const params = useSearchParams();
   const errorParam = params.get("error");
   const accessDenied = errorParam === "access_denied";
   const invalidRequest = errorParam === "invalid_request";
   const [title, setTitle] = useState(params.get("error_description"));
   const errorDescription = params.get("error_description");
-  useMatomoVirtualPage(!accessDenied && "login_error");
+  useMatomoVirtualPage(
+    !(accessDenied && errorDescription === "account linked successfully") &&
+      "login_error",
+  );
   const { logout, login } = useOidc();
 
   useEffect(() => {
@@ -80,9 +82,11 @@ export const OIDCError = () => {
           <Paragraph className={"text-center mt-2 block"}>
             There was an error logging you in. <br />
             Error:{" "}
-            {invalidRequest && errorDescription
-              ? errorDescription
-              : loginError.current?.message}
+            <span className={"inline capitalize"}>
+              {invalidRequest && errorDescription
+                ? errorDescription
+                : oidcUserLoadingState}
+            </span>
           </Paragraph>
           <Button
             variant={"primary"}
