@@ -1,3 +1,7 @@
+import {
+  HoverHighlightArea,
+  useHoverHighlightItem,
+} from "@components/HoverHighlightArea";
 import { ScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
 import { TabContext, useTabContext } from "@components/Tabs";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -97,14 +101,15 @@ function List({ children }: { children: React.ReactNode }) {
           {/* The padding belongs inside the scroll area: outside it, the
               scrollbar sits over the items, and the leading gap does not
               travel with the content. */}
-          <div
+          <HoverHighlightArea
+            highlightClassName={"rounded-md bg-nb-gray-900/50"}
             className={cn(
               "flex flex-nowrap gap-[1px] whitespace-nowrap items-start",
               "px-4 pt-3 pb-3 lg:px-3 lg:pt-2.5 lg:pb-4 lg:flex-col lg:gap-0.75",
             )}
           >
             {children}
-          </div>
+          </HoverHighlightArea>
         </ScrollAreaViewport>
 
         <div
@@ -142,19 +147,25 @@ function Trigger({
   const currentValue = useTabContext();
   const pathname = usePathname();
   const router = useRouter();
+  const hover = useHoverHighlightItem();
   return (
     <TabsTrigger
+      {...hover.itemProps}
       data-settings-tab={value}
       disabled={disabled}
       data-testid={dataTestId}
       className={cn(
-        "py-1.25 text-smd rounded-md w-full transition-all data-[disabled]:opacity-10",
-        "lg:pl-3.5 lg:pr-6.5 px-3 text-center lg:text-left",
+        "py-1.25 text-smd rounded-md w-full data-[disabled]:opacity-10",
+        "lg:pl-3.5 lg:pr-11 px-3 text-center lg:text-left",
         value == currentValue
           ? "bg-nb-gray-920"
           : disabled
           ? ""
-          : "text-nb-gray-500/85 dark:text-nb-gray-400/90 hover:bg-nb-gray-900/50",
+          : cn(
+              "text-nb-gray-500/85 dark:text-nb-gray-400/90",
+              // Inside the list the shared highlight is the hover background.
+              !hover.inArea && "hover:bg-nb-gray-900/50",
+            ),
       )}
       value={value}
       onClick={() => {

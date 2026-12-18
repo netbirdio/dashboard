@@ -6,6 +6,8 @@ type ColumnSize = {
   /** Content width of the column at max-content table width. */
   natural: number;
   fit: boolean;
+  /** Shares the spare width nobody wants with the other fill columns, even when `fit`. */
+  fill?: boolean;
   minWidth?: number;
   wanted?: number;
   minContent?: number;
@@ -34,7 +36,8 @@ function fillEvenly(wants: number[], amount: number): number[] {
  * Widths for columns that should fill `available` pixels.
  * Spare room first goes to columns that want more than their content width,
  * in equal shares up to what each wants; the rest goes in equal shares
- * to every visible column that isn't `fit`.
+ * to every visible column that isn't `fit`,
+ * or only to the `fill` columns when there are any.
  * Missing room comes out of the columns that aren't `fit`, in proportion to
  * how far each can shrink: a `minWidth` column down to its content width
  * capped at `minWidth`, any other down to its min-content width,
@@ -56,12 +59,14 @@ export function distributeColumnWidths(
       ),
       spare,
     );
+    const fills = columns.map((c) => !!c.fill && c.natural > 0);
+    const sharing = fills.some(Boolean) ? fills : grows;
     const share = Math.max(
       0,
-      (spare - sum(given)) / grows.filter(Boolean).length,
+      (spare - sum(given)) / sharing.filter(Boolean).length,
     );
     widths = natural.map(
-      (width, i) => width + given[i] + (grows[i] ? share : 0),
+      (width, i) => width + given[i] + (sharing[i] ? share : 0),
     );
   } else {
     const floors = columns.map((c) => {
@@ -80,6 +85,7 @@ export function distributeColumnWidths(
  * Gives every column its content width plus an equal share of the spare width,
  * instead of the browser's share in proportion to the content width.
  * Header cells marked `data-fit` keep their content width.
+ * Header cells marked `data-fill` share the spare width among themselves.
  * Cell content marked `data-wanted-width` gets room up to that width first.
  * When the table is too narrow, `data-min-width` columns shrink instead,
  * but never below their content width capped at `data-min-width`.
@@ -87,6 +93,8 @@ export function distributeColumnWidths(
 export function useEvenColumnWidths(
   table: HTMLTableElement | null,
   enabled: boolean,
+  /** Changes when columns show or hide without their cells being added or removed. */
+  layoutKey = "",
 ) {
   useLayoutEffect(() => {
     const container = table?.parentElement;
@@ -126,6 +134,7 @@ export function useEvenColumnWidths(
         headers.map((th, i) => ({
           natural: natural[i],
           fit: !!th.dataset.fit,
+          fill: !!th.dataset.fill,
           minWidth: th.dataset.minWidth
             ? Number(th.dataset.minWidth)
             : undefined,
@@ -164,18 +173,30 @@ export function useEvenColumnWidths(
       characterData: true,
       attributeFilter: ["data-wanted-width"],
     });
+    // A `display: table` ancestor never gets narrower than the widths set here,
+    // so the container stops shrinking with the page.
+    // The parent of that ancestor still follows the room there really is.
+    let tableBox: HTMLElement | null = container.parentElement;
+    while (tableBox && getComputedStyle(tableBox).display !== "table") {
+      tableBox = tableBox.parentElement;
+    }
+    const observed = [container, tableBox?.parentElement].filter(
+      (element): element is HTMLElement => !!element,
+    );
     // The container grows with the rows, so only width changes count.
-    let containerWidth = container.clientWidth;
+    let observedWidths = observed.map((element) => element.clientWidth);
     const resizeObserver = new ResizeObserver(() => {
-      if (container.clientWidth === containerWidth) return;
-      containerWidth = container.clientWidth;
+      const current = observed.map((element) => element.clientWidth);
+      if (current.every((width, i) => width === observedWidths[i])) return;
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
       measure();
+      // Measuring changes the container's own width.
+      observedWidths = observed.map((element) => element.clientWidth);
     });
-    resizeObserver.observe(container);
+    observed.forEach((element) => resizeObserver.observe(element));
 
     return () => {
       cancelled = true;
@@ -185,5 +206,5 @@ export function useEvenColumnWidths(
       getHeaders().forEach((th) => th.style.removeProperty("width"));
       table.style.removeProperty("min-width");
     };
-  }, [table, enabled]);
+  }, [table, enabled, layoutKey]);
 }

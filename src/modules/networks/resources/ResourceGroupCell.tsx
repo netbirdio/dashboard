@@ -1,7 +1,5 @@
 import Badge from "@components/Badge";
-import MultipleGroups, {
-  TransparentEditIconButton,
-} from "@components/ui/MultipleGroups";
+import MultipleGroups from "@components/ui/MultipleGroups";
 import { IconCirclePlus } from "@tabler/icons-react";
 import * as React from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
@@ -33,7 +31,6 @@ export const ResourceGroupCell = ({ resource }: Props) => {
           groups={groups}
           showResources={true}
           redirectGroupTab={"resources"}
-          trailing={permission.networks.update && <TransparentEditIconButton />}
         />
       ) : (
         <Badge

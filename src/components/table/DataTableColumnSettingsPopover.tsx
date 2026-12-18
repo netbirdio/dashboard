@@ -41,7 +41,8 @@ export function DataTableColumnSettingsPopover({
   // so Reset remounts it to drop a pending move rather than wait for the fade.
   const [resets, setResets] = useState(0);
   const isDefault = columns.every(
-    (c, i) => c.id === defaultColumns[i]?.id && c.visible,
+    (c, i) =>
+      c.id === defaultColumns[i]?.id && c.visible === defaultColumns[i].visible,
   );
 
   return (
@@ -61,6 +62,9 @@ export function DataTableColumnSettingsPopover({
         align={"end"}
         sideOffset={4}
         collisionPadding={16}
+        // Switching a column on can push the button out of view;
+        // the menu stays on screen so the other switches remain in reach.
+        sticky={"always"}
         className={"w-64 p-1.5"}
       >
         <DataTableColumnSettingsList

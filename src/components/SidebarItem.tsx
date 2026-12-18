@@ -1,5 +1,6 @@
 "use client";
 
+import { useHoverHighlightItem } from "@components/HoverHighlightArea";
 import * as Collapsible from "@radix-ui/react-collapsible";
 import { cn } from "@utils/helpers";
 import { useGuardedRouter } from "@utils/navigation-guard";
@@ -25,10 +26,12 @@ export type SidebarItemProps = {
   labelClassName?: string;
   /**
    * Other pages this entry stands for, so it is active there too: pages
-   * reached through tabs on its page, or detail pages outside its route.
+   * reached through tabs on its page.
    * Each covers itself and the pages below it.
    */
   activeRoutes?: readonly string[];
+  /** Pages that unfold this entry's parent without making the entry active. */
+  openRoutes?: readonly string[];
   visible: boolean;
 };
 
@@ -49,6 +52,8 @@ export default function SidebarItem({
   visible,
 }: Readonly<SidebarItemProps>) {
   const path = usePathname();
+  const hover = useHoverHighlightItem();
+  const isHovered = hover.isHovered;
 
   // Hrefs of nested child items, so a collapsible parent without its
   // own href (e.g. "Network Routing") can still tell when one of its
@@ -61,10 +66,8 @@ export default function SidebarItem({
       if (props.href) {
         routes.push({ href: props.href, exact: !!props.exactPathMatch });
       }
-      // Pages a child stands for open the parent too, e.g. a network's
-      // detail page opens Network Routing.
-      props.activeRoutes?.forEach((route) =>
-        routes.push({ href: route, exact: false }),
+      [...(props.activeRoutes ?? []), ...(props.openRoutes ?? [])].forEach(
+        (route) => routes.push({ href: route, exact: false }),
       );
     });
     return routes;
@@ -140,13 +143,21 @@ export default function SidebarItem({
         <li className={"px-3 cursor-pointer list-none"}>
           <button
             className={classNames(
-              "group/nav-item rounded-lg text-xsm w-full relative font-normal transition-colors duration-100",
+              "group/nav-item rounded-lg text-xsm w-full relative font-normal",
               className,
               isChild ? "pl-6.5 pr-2 py-1.5 mt-px" : "py-1.5 pl-2.5 pr-3",
               isActive
                 ? "text-gray-900 bg-gray-200 dark:text-white dark:bg-nb-gray-900"
-                : "text-gray-600 hover:bg-gray-200 hover:text-gray-800 dark:text-nb-gray-350/90 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300",
+                : "text-gray-600 dark:text-nb-gray-350/90",
+              // Inside a hover area the shared highlight is the background,
+              // and the text follows it rather than the pointer.
+              !isActive &&
+                (hover.inArea
+                  ? "data-[hovered]:text-gray-800 dark:data-[hovered]:text-nb-gray-300"
+                  : "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-nb-gray-900/50 dark:hover:text-nb-gray-300"),
             )}
+            data-hovered={isHovered || undefined}
+            {...hover.itemProps}
             onClick={handleClick}
             data-testid={"left-navigation-item"}
           >
@@ -172,10 +183,15 @@ export default function SidebarItem({
                 // Fills skip Lucide icons, which are outlines in the text colour.
                 <span
                   className={cn(
-                    "flex w-[16px] shrink-0 justify-center [&>svg]:transition-colors [&>svg]:duration-100",
+                    "flex w-[16px] shrink-0 justify-center",
                     isActive
                       ? "[&>svg:not(.lucide)]:fill-gray-900 dark:[&>svg:not(.lucide)]:fill-white"
-                      : "dark:[&>svg:not(.lucide)]:fill-nb-gray-350/90 group-hover/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-hover/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300",
+                      : cn(
+                          "dark:[&>svg:not(.lucide)]:fill-nb-gray-350/90",
+                          hover.inArea
+                            ? "group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-data-[hovered]/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300"
+                            : "group-hover/nav-item:[&>svg:not(.lucide)]:fill-gray-700 dark:group-hover/nav-item:[&>svg:not(.lucide)]:fill-nb-gray-300",
+                        ),
                   )}
                 >
                   {withDefaultIconSize(icon)}

@@ -222,8 +222,10 @@ function FilterChip<TData>({ def, text, table }: FilterChipProps<TData>) {
               "hover:bg-nb-gray-900 transition-colors",
             )}
           >
-            <span className={"text-nb-gray-400"}>{def.label}:</span>
-            <span className={"font-medium"}>{text}</span>
+            <span className={"text-nb-gray-400 shrink-0"}>{def.label}:</span>
+            <span className={"font-medium truncate max-w-[220px]"} title={text}>
+              {text}
+            </span>
           </button>
         </PopoverTrigger>
         <button

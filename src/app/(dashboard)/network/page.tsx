@@ -120,7 +120,7 @@ function NetworkOverview({ network }: Readonly<{ network: Network }>) {
               >
                 <div
                   className={cn(
-                    "flex items-center w-full",
+                    "flex items-center w-full min-w-0",
                     !network.description && "gap-2",
                   )}
                 >

@@ -4,8 +4,10 @@ import {
   getColumnOrder,
   getColumnVisibility,
   getConfigurableIds,
+  getScreenHiddenIds,
   mergeLayout,
   orderConfigurable,
+  resolveScreenHidden,
   textOf,
 } from "./useColumnLayout";
 
@@ -108,23 +110,85 @@ describe("mergeLayout", () => {
   it("keeps choices for columns this table doesn't offer right now", () => {
     expect(
       mergeLayout(
-        { order: ["resource", "url", "destination"], hidden: ["resource"] },
-        { order: ["destination", "url"], hidden: ["url"] },
+        {
+          order: ["resource", "url", "destination"],
+          hidden: ["resource"],
+          shown: ["resource"],
+        },
+        { order: ["destination", "url"], hidden: ["url"], shown: [] },
         ["url", "destination"],
       ),
     ).toEqual({
       order: ["resource", "destination", "url"],
       hidden: ["resource", "url"],
+      shown: ["resource"],
     });
   });
 
   it("takes the new layout as it is when nothing was saved", () => {
     expect(
       mergeLayout(
-        { order: [], hidden: [] },
-        { order: ["b", "a"], hidden: ["a"] },
+        { order: [], hidden: [], shown: [] },
+        { order: ["b", "a"], hidden: ["a"], shown: [] },
         ["a", "b"],
       ),
-    ).toEqual({ order: ["b", "a"], hidden: ["a"] });
+    ).toEqual({ order: ["b", "a"], hidden: ["a"], shown: [] });
+  });
+});
+
+describe("getScreenHiddenIds", () => {
+  const columns = [
+    { id: "name" },
+    { id: "active", hiddenBelow: "xl" as const },
+    { id: "groups", hiddenBelow: "2xl" as const },
+  ];
+
+  it("hides a column below its breakpoint only", () => {
+    expect(getScreenHiddenIds(columns, { xl: true, "2xl": false })).toEqual([
+      "groups",
+    ]);
+    expect(getScreenHiddenIds(columns, { xl: true, "2xl": true })).toEqual([]);
+  });
+
+  it("leaves a column the user switched on", () => {
+    expect(
+      getScreenHiddenIds(columns, { xl: false, "2xl": false }, ["groups"]),
+    ).toEqual(["active"]);
+  });
+});
+
+describe("resolveScreenHidden", () => {
+  const ids = ["name", "address", "groups"];
+  const nothingSaved = { hidden: [], shown: [] };
+
+  // Otherwise hiding Address on a laptop would also hide Groups on a monitor.
+  it("doesn't save a column as hidden because the screen hides it", () => {
+    expect(
+      resolveScreenHidden(nothingSaved, ["address", "groups"], ids, ["groups"]),
+    ).toEqual({ hidden: ["address"], shown: [] });
+  });
+
+  it("saves a screen-hidden column as shown once it is switched on", () => {
+    expect(resolveScreenHidden(nothingSaved, [], ids, ["groups"])).toEqual({
+      hidden: [],
+      shown: ["groups"],
+    });
+  });
+
+  it("keeps a column hidden that the user hid on a wider screen", () => {
+    expect(
+      resolveScreenHidden({ hidden: ["groups"], shown: [] }, ["groups"], ids, [
+        "groups",
+      ]),
+    ).toEqual({ hidden: ["groups"], shown: [] });
+  });
+
+  it("keeps a column shown on a wider screen until it is switched off", () => {
+    const saved = { hidden: [], shown: ["groups"] };
+    expect(resolveScreenHidden(saved, [], ids, [])).toEqual(saved);
+    expect(resolveScreenHidden(saved, ["groups"], ids, [])).toEqual({
+      hidden: ["groups"],
+      shown: [],
+    });
   });
 });

@@ -11,14 +11,12 @@ import { useNetworksContext } from "@/modules/networks/NetworkProvider";
 
 type Props = {
   resource: NetworkResource;
-  inClickableRow?: boolean;
   inset?: boolean;
   fluid?: boolean;
 };
 
 export default function ResourceNameCell({
   resource,
-  inClickableRow = false,
   inset = false,
   fluid = false,
 }: Readonly<Props>) {
@@ -28,7 +26,7 @@ export default function ResourceNameCell({
   return (
     <button
       className={cn(
-        "flex gap-4 items-center group",
+        "flex gap-4 items-center",
         inset && "py-2 pl-2 pr-4",
         fluid && "min-w-0 max-w-full",
       )}
@@ -38,11 +36,9 @@ export default function ResourceNameCell({
       }}
     >
       <div
-        className={cn(
-          "flex items-center justify-center rounded-md h-[38px] w-[38px] shrink-0 bg-nb-gray-900 transition-all",
-          "group-hover:bg-nb-gray-800",
-          inClickableRow && "group-hover/table-row:bg-nb-gray-800",
-        )}
+        className={
+          "flex items-center justify-center rounded-md h-[38px] w-[38px] shrink-0 bg-nb-gray-900"
+        }
       >
         {resource.type === "host" && <WorkflowIcon size={15} />}
         {resource.type === "domain" && <GlobeIcon size={15} />}
@@ -51,11 +47,8 @@ export default function ResourceNameCell({
       <NameDescriptionStrut className={"-ml-4"} />
       <div
         className={cn(
-          "flex flex-col gap-0 text-nb-gray-300 dark:text-neutral-300  font-light truncate",
+          "flex flex-col gap-0 text-nb-gray-300 dark:text-neutral-300 font-light truncate text-left",
           fluid && "min-w-0",
-          "group-hover:text-nb-gray-100 dark:group-hover:text-neutral-100 text-left",
-          inClickableRow &&
-            "group-hover/table-row:text-nb-gray-100 dark:group-hover/table-row:text-neutral-100",
         )}
       >
         <TextWithTooltip

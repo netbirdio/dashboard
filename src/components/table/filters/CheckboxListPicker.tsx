@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox } from "@components/Checkbox";
+import { ScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
 import { cn } from "@utils/helpers";
 import * as React from "react";
 
@@ -35,33 +36,44 @@ export function CheckboxListPicker<V extends string | number>({
   };
 
   return (
-    <div className={"flex flex-col gap-0.5"}>
-      {options.map((option) => {
-        const isSelected = selected.includes(option.value);
-        return (
-          <div
-            key={String(option.value)}
-            role={"button"}
-            tabIndex={0}
-            className={cn(
-              "flex items-center gap-2.5 px-2 py-1.5 rounded text-sm transition-colors cursor-pointer",
-              "text-nb-gray-300 hover:bg-nb-gray-900 hover:text-nb-gray-100 dark:hover:text-white",
-              isSelected && "text-nb-gray-100 dark:text-white",
-            )}
-            onClick={() => toggle(option.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                toggle(option.value);
-              }
-            }}
-          >
-            <Checkbox checked={isSelected} tabIndex={-1} />
-            {option.label}
-          </div>
-        );
-      })}
-    </div>
+    <ScrollArea scrollbars={"vertical"} withoutViewport>
+      {/* The height limit sits on the viewport, the element that scrolls.
+          Radix wraps the content in a `display: table` div,
+          which would grow with a long label instead of truncating it. */}
+      <ScrollAreaViewport className={"max-h-[260px] [&>div]:!block"}>
+        <div className={"flex flex-col gap-0.5"}>
+          {options.map((option) => {
+            const isSelected = selected.includes(option.value);
+            return (
+              <div
+                key={String(option.value)}
+                role={"button"}
+                tabIndex={0}
+                className={cn(
+                  "flex items-center gap-2.5 px-2 py-1.5 rounded text-sm transition-colors cursor-pointer",
+                  "text-nb-gray-300 hover:bg-nb-gray-900 hover:text-nb-gray-100 dark:hover:text-white",
+                  isSelected && "text-nb-gray-100 dark:text-white",
+                )}
+                onClick={() => toggle(option.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggle(option.value);
+                  }
+                }}
+              >
+                <span className={"shrink-0"}>
+                  <Checkbox checked={isSelected} tabIndex={-1} />
+                </span>
+                <span className={"truncate min-w-0"} title={option.label}>
+                  {option.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </ScrollAreaViewport>
+    </ScrollArea>
   );
 }
 

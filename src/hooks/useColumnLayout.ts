@@ -1,16 +1,21 @@
+import {
+  ENABLED_COLUMN_CLASS,
+  type EnabledColumnBreakpoint,
+} from "@components/table/enabledColumnClass";
 import type {
   ColumnDef,
   ColumnOrderState,
   HeaderContext,
   VisibilityState,
 } from "@tanstack/react-table";
+import { useIs2xl, useIsXl } from "@utils/responsive";
 import { isValidElement, type ReactNode, useMemo } from "react";
 import type { TableSettings } from "@/hooks/useTableSettings";
 
 // Which columns a user may change, and the order and visibility
 // TanStack gets from the saved settings.
 
-type ColumnLayout = { order: string[]; hidden: string[] };
+type ColumnLayout = { order: string[]; hidden: string[]; shown: string[] };
 
 /** The text of a rendered header, e.g. "Name" from `<DataTableHeader>Name</DataTableHeader>`. */
 export function textOf(node: ReactNode): string {
@@ -117,12 +122,53 @@ export function mergeLayout(
     else if (taken < next.order.length) order.push(next.order[taken++]);
   });
   order.push(...next.order.slice(taken));
+  const keepOthers = (ids: string[], nextIds: string[]) => [
+    ...ids.filter((id) => !configurableIds.includes(id)),
+    ...nextIds,
+  ];
   return {
     order: [...new Set(order)],
-    hidden: [
-      ...saved.hidden.filter((id) => !configurableIds.includes(id)),
-      ...next.hidden,
-    ],
+    hidden: keepOthers(saved.hidden, next.hidden),
+    shown: keepOthers(saved.shown, next.shown),
+  };
+}
+
+/**
+ * Columns the screen hides right now: those with `hiddenBelow`
+ * on a screen narrower than that, unless the user switched them on.
+ */
+export function getScreenHiddenIds(
+  columns: { id: string; hiddenBelow?: EnabledColumnBreakpoint }[],
+  reached: Record<EnabledColumnBreakpoint, boolean>,
+  shown: string[] = [],
+): string[] {
+  return columns
+    .filter(
+      ({ id, hiddenBelow }) =>
+        hiddenBelow && !reached[hiddenBelow] && !shown.includes(id),
+    )
+    .map(({ id }) => id);
+}
+
+/**
+ * What to save when the menu leaves `offIds` switched off.
+ * A column the screen hides by default is only saved as hidden
+ * when the user had hidden it themselves, so it comes back on a wider screen;
+ * switched on, it is saved as shown and stays at every width.
+ */
+export function resolveScreenHidden(
+  saved: Pick<ColumnLayout, "hidden" | "shown">,
+  offIds: string[],
+  configurableIds: string[],
+  screenHiddenByDefault: string[],
+): Pick<ColumnLayout, "hidden" | "shown"> {
+  const byScreen = (id: string) => screenHiddenByDefault.includes(id);
+  return {
+    hidden: offIds.filter((id) => !byScreen(id) || saved.hidden.includes(id)),
+    shown: configurableIds.filter(
+      (id) =>
+        !offIds.includes(id) && (byScreen(id) || saved.shown.includes(id)),
+    ),
   };
 }
 
@@ -156,9 +202,16 @@ export type ColumnLayoutState = {
   /** Columns with a label, in default order. */
   configurableIds: string[];
   layout: ColumnLayout;
-  setLayout: (layout: ColumnLayout) => void;
+  /** Saves the order and the columns the menu leaves switched off. */
+  setLayout: (layout: Pick<ColumnLayout, "order" | "hidden">) => void;
   columnOrder: ColumnOrderState | undefined;
   columnVisibility: VisibilityState;
+  /** Columns the screen hides right now. */
+  screenHiddenIds: string[];
+  /** Columns the screen would hide if the user had switched none of them on. */
+  screenHiddenByDefault: string[];
+  /** Classes that hide a column on narrower screens, by column id. */
+  screenClassNames: Record<string, string>;
 };
 
 const emptyList: string[] = [];
@@ -172,13 +225,21 @@ export function useColumnLayout<TData, TValue>(
 ): ColumnLayoutState {
   const order = settings.order ?? emptyList;
   const hidden = settings.hidden ?? emptyList;
-  const layout = useMemo(() => ({ order, hidden }), [order, hidden]);
+  const shown = settings.shown ?? emptyList;
+  const layout = useMemo(
+    () => ({ order, hidden, shown }),
+    [order, hidden, shown],
+  );
+  const isXl = useIsXl();
+  const is2xl = useIs2xl();
 
   const described = useMemo(
     () =>
       columns.flatMap((def) => {
         const id = columnId(def);
-        return id ? [{ id, label: labelOf(def) }] : [];
+        return id
+          ? [{ id, label: labelOf(def), hiddenBelow: def.meta?.hiddenBelow }]
+          : [];
       }),
     [columns],
   );
@@ -188,8 +249,41 @@ export function useColumnLayout<TData, TValue>(
     [enabled, described, tableVisibility],
   );
 
-  const setLayout = (next: ColumnLayout) =>
-    updateSettings(mergeLayout(layout, next, configurableIds));
+  const { screenHiddenIds, screenHiddenByDefault, screenClassNames } =
+    useMemo(() => {
+      const reached = { xl: isXl, "2xl": is2xl };
+      const userShown = enabled ? layout.shown : emptyList;
+      return {
+        screenHiddenIds: getScreenHiddenIds(described, reached, userShown),
+        screenHiddenByDefault: getScreenHiddenIds(described, reached),
+        // CSS hides the column rather than this hook,
+        // so the first paint is right before the screen size is known.
+        screenClassNames: Object.fromEntries(
+          described.flatMap(({ id, hiddenBelow }) =>
+            hiddenBelow && !userShown.includes(id)
+              ? [[id, ENABLED_COLUMN_CLASS[hiddenBelow]]]
+              : [],
+          ),
+        ),
+      };
+    }, [described, enabled, layout.shown, isXl, is2xl]);
+
+  const setLayout = (next: Pick<ColumnLayout, "order" | "hidden">) =>
+    updateSettings(
+      mergeLayout(
+        layout,
+        {
+          order: next.order,
+          ...resolveScreenHidden(
+            layout,
+            next.hidden,
+            configurableIds,
+            screenHiddenByDefault,
+          ),
+        },
+        configurableIds,
+      ),
+    );
 
   const labels = useMemo(
     () => Object.fromEntries(described.map(({ id, label }) => [id, label])),
@@ -223,5 +317,8 @@ export function useColumnLayout<TData, TValue>(
     setLayout,
     columnOrder,
     columnVisibility,
+    screenHiddenIds,
+    screenHiddenByDefault,
+    screenClassNames,
   };
 }
