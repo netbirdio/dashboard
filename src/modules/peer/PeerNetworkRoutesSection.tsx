@@ -1,8 +1,11 @@
 import Paragraph from "@components/Paragraph";
 import SkeletonTable from "@components/skeletons/SkeletonTable";
+import { isExitNodesEnabled } from "@utils/netbird";
 import * as React from "react";
 import { lazy, Suspense, useMemo } from "react";
 import type { Peer } from "@/interfaces/Peer";
+import { AddExitNodeButton } from "@/modules/exit-node/AddExitNodeButton";
+import { useHasExitNodes } from "@/modules/exit-node/useHasExitNodes";
 import { isLegacyExitNodeRoute } from "@/modules/exit-nodes/exitNodeHelpers";
 import AddRouteDropdownButton from "@/modules/peer/AddRouteDropdownButton";
 import usePeerRoutes from "@/modules/peer/usePeerRoutes";
@@ -17,10 +20,15 @@ type Props = {
 
 export const PeerNetworkRoutesSection = ({ peer }: Props) => {
   const { peerRoutes: allRoutes, isLoading } = usePeerRoutes({ peer });
-  // Exit node routes are listed in the Exit Node tab.
+  const exitNodeInfo = useHasExitNodes(peer);
+  const exitNodesEnabled = isExitNodesEnabled();
+  // With exit nodes enabled, exit node routes are listed in the Exit Node tab.
   const peerRoutes = useMemo(
-    () => allRoutes?.filter((route) => !isLegacyExitNodeRoute(route)),
-    [allRoutes],
+    () =>
+      exitNodesEnabled
+        ? allRoutes?.filter((route) => !isLegacyExitNodeRoute(route))
+        : allRoutes,
+    [allRoutes, exitNodesEnabled],
   );
 
   return (
@@ -44,6 +52,12 @@ export const PeerNetworkRoutesSection = ({ peer }: Props) => {
           </div>
           <div className={"inline-flex gap-4 justify-end"}>
             <div className={"gap-4 flex"}>
+              {!exitNodesEnabled && (
+                <AddExitNodeButton
+                  peer={peer}
+                  firstTime={!exitNodeInfo.hasExitNode}
+                />
+              )}
               <AddRouteDropdownButton />
             </div>
           </div>

@@ -30,6 +30,7 @@ const config = {
   cloud: cloud ? "true" : "false",
   agentNetworkOnly: "false",
   agentNetworkEnabled: agentNetworkOff ? "false" : "true",
+  exitNodesEnabled: "true",
   hubspotPortalId: "",
   hubspotSignupFormId: "",
   hubspotOnboardingFormId: "",

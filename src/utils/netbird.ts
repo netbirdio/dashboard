@@ -135,6 +135,29 @@ export const isAgentNetworkEnabled = () => {
   return config.agentNetworkEnabled || config.agentNetworkOnly;
 };
 
+// testExitNodesOverride lets e2e tests turn NETBIRD_EXIT_NODES_ENABLED on or
+// off against the test build via localStorage. Inert outside test builds.
+export const testExitNodesOverride = (): "on" | "off" | undefined => {
+  if (process.env.APP_ENV !== "test") return undefined;
+  if (typeof window === "undefined") return undefined;
+  try {
+    const value = window.localStorage.getItem("netbird-test-exit-nodes");
+    if (value === "on" || value === "off") return value;
+  } catch (e) {
+    return undefined;
+  }
+  return undefined;
+};
+
+// isExitNodesEnabled returns true when the Exit Nodes page and the exit node
+// flows built on the /exit-nodes API are available. Without it, exit nodes
+// are set up as 0.0.0.0/0 network routes, as before.
+export const isExitNodesEnabled = () => {
+  const override = testExitNodesOverride();
+  if (override) return override === "on";
+  return config.exitNodesEnabled;
+};
+
 export const isAuth0 = () => {
   return config.auth0Auth;
 };
