@@ -22,6 +22,9 @@ import { useIntegrations } from "@/modules/integrations/idp-sync/useIntegrations
 import { IntegrationCard } from "@/modules/integrations/IntegrationCard";
 import EntraSCIMSetup from "@/modules/integrations/idp-sync/entra-scim/EntraSCIMSetup";
 
+// The Generic SCIM card's element ID, for cards that point to it.
+export const GENERIC_SCIM_CARD_ID = "integration-generic-scim";
+
 export interface GenericSCIMProps {
   name?: string;
   description?: string;
@@ -90,6 +93,11 @@ export const GenericSCIM = ({
   ) : (
     <>
       <IntegrationCard
+        id={
+          provider === IdentityProvider.GENERIC
+            ? GENERIC_SCIM_CARD_ID
+            : undefined
+        }
         name={name}
         description={description}
         url={url}
