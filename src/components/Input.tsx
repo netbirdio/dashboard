@@ -4,7 +4,7 @@ import { cn } from "@utils/helpers";
 import { cva, VariantProps } from "class-variance-authority";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import * as React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 type InputVariants = VariantProps<typeof inputVariants>;
 
@@ -69,6 +69,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const [showPassword, setShowPassword] = useState(false);
+    const errorId = useId();
+    // Only the inline message is wired to the input. The tooltip variant
+    // keeps the markup it always had.
+    const hasInlineError = Boolean(error) && !errorTooltip;
+    const describedBy =
+      [props["aria-describedby"], hasInlineError ? errorId : undefined]
+        .filter(Boolean)
+        .join(" ") || undefined;
     const isPasswordType = type === "password";
     const inputType = isPasswordType && showPassword ? "text" : type;
 
@@ -118,6 +126,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={inputType}
             ref={ref}
             {...props}
+            aria-invalid={hasInlineError ? true : props["aria-invalid"]}
+            aria-describedby={describedBy}
             className={cn(
               inputVariants({ variant: error ? "error" : variant }),
               "flex h-[42px] w-full rounded-md  bg-white px-3 py-2 text-sm file:bg-transparent file:text-sm file:font-medium  focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40  ",
@@ -171,7 +181,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && !errorTooltip && (
-          <Paragraph className={"text-xs !text-red-500 mt-2"}>
+          <Paragraph id={errorId} className={"text-xs !text-red-500 mt-2"}>
             {error}
           </Paragraph>
         )}

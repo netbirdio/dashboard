@@ -16,8 +16,13 @@ import {
 } from "@components/Select";
 import Separator from "@components/Separator";
 import { SmallBadge } from "@components/ui/SmallBadge";
+import {
+  rebaseExpiration,
+  resolveExpiration,
+  shouldResetDraft,
+} from "@hooks/resolveExpiration";
 import { useExpirationState } from "@hooks/useExpirationState";
-import { convertToSeconds } from "@hooks/useTimeFormatter";
+import { formatTime, TimeRange } from "@hooks/useTimeFormatter";
 import * as Tabs from "@radix-ui/react-tabs";
 import { IconDevicesCheck } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
@@ -30,7 +35,7 @@ import {
   ShieldUserIcon,
   TimerResetIcon,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import { AccountMFASettings } from "@/cloud/mfa/AccountMFASettings";
 import {
@@ -46,6 +51,13 @@ import { useIntegrations } from "@/modules/integrations/edr/useIntegrations";
 type Props = {
   account: Account;
 };
+
+const LOGIN_RANGE: TimeRange = ["hours", "days"];
+const INACTIVITY_RANGE: TimeRange = ["minutes", "hours", "days"];
+const toDisplay = ({ value, time }: { value: string; time: string }) => ({
+  value,
+  unit: time,
+});
 
 export default function AuthenticationTab({ account }: Readonly<Props>) {
   const { permission } = usePermissions();
@@ -100,6 +112,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
   ] = useExpirationState({
     enabled: account.settings.peer_login_expiration_enabled,
     expirationInSeconds: account.settings.peer_login_expiration || 86400,
+    timeRange: LOGIN_RANGE,
   });
 
   // Peer Inactivity Expiration
@@ -107,11 +120,13 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
     peerInactivityExpirationEnabled,
     setPeerInactivityExpirationEnabled,
     peerInactivityExpiresIn,
+    setPeerInactivityExpiresIn,
     peerInactivityExpireInterval,
+    setPeerInactivityExpireInterval,
   ] = useExpirationState({
     enabled: account.settings.peer_inactivity_expiration_enabled,
-    expirationInSeconds: account.settings.peer_inactivity_expiration || 600,
-    timeRange: ["minutes", "hours", "days"],
+    expirationInSeconds: account.settings.peer_inactivity_expiration ?? 600,
+    timeRange: INACTIVITY_RANGE,
   });
 
   /**
@@ -119,61 +134,196 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
    */
   const saveRequest = useApiCall<Account>("/accounts/" + account.id);
 
-  const { hasChanges, updateRef } = useHasChanges([
-    peerApproval,
-    userApprovalRequired,
-    loginExpiration,
-    expiresIn,
-    expireInterval,
-    peerInactivityExpirationEnabled,
-    peerInactivityExpiresIn,
-    peerInactivityExpireInterval,
-    isLocalMFAEnabled,
-  ]);
+  const [savedLogin, setSavedLogin] = useState({
+    enabled: account.settings.peer_login_expiration_enabled,
+    seconds: account.settings.peer_login_expiration || 86400,
+    value: expiresIn,
+    unit: expireInterval,
+  });
+  const login = resolveExpiration("login", savedLogin, {
+    enabled: loginExpiration,
+    value: expiresIn,
+    unit: expireInterval,
+  });
+
+  const [savedInactivity, setSavedInactivity] = useState({
+    enabled: account.settings.peer_inactivity_expiration_enabled,
+    seconds: account.settings.peer_inactivity_expiration ?? 600,
+    value: peerInactivityExpiresIn,
+    unit: peerInactivityExpireInterval,
+  });
+  const inactivity = resolveExpiration("inactivity", savedInactivity, {
+    enabled: loginExpiration && peerInactivityExpirationEnabled,
+    value: peerInactivityExpiresIn,
+    unit: peerInactivityExpireInterval,
+  });
+
+  const changes = [peerApproval, userApprovalRequired, isLocalMFAEnabled];
+  const { hasChanges: hasOtherChanges, updateRef } = useHasChanges(changes);
+
+  // The expiration fields are compared with what the saved values would send,
+  // so a rebase onto a newer account does not read as an edit.
+  const loginBaseline = resolveExpiration("login", savedLogin, savedLogin);
+  const inactivityBaseline = resolveExpiration("inactivity", savedInactivity, {
+    ...savedInactivity,
+    enabled: savedLogin.enabled && savedInactivity.enabled,
+  });
+  const hasChanges =
+    hasOtherChanges ||
+    login.enabled !== loginBaseline.enabled ||
+    login.seconds !== loginBaseline.seconds ||
+    inactivity.enabled !== inactivityBaseline.enabled ||
+    inactivity.seconds !== inactivityBaseline.seconds;
+
+  // A second save while one is pending could land first and be overwritten by
+  // the older request, so Save waits for the pending one to settle.
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  const canSave =
+    hasChanges &&
+    !isSaving &&
+    permission.settings.update &&
+    !("error" in login) &&
+    !("error" in inactivity);
+
+  // The latest drafts, so a save that finishes later can tell what was edited
+  // while its request was in flight.
+  const draft = {
+    login: { enabled: loginExpiration, value: expiresIn, unit: expireInterval },
+    inactivity: {
+      enabled: loginExpiration && peerInactivityExpirationEnabled,
+      value: peerInactivityExpiresIn,
+      unit: peerInactivityExpireInterval,
+    },
+  };
+  // Another admin may change the expiration settings while this tab is open.
+  // When the account delivers different values, the fields without an unsaved
+  // edit follow it; a field with an edit keeps its draft.
+  const serverLogin = {
+    enabled: account.settings.peer_login_expiration_enabled,
+    seconds: account.settings.peer_login_expiration || 86400,
+  };
+  const serverInactivity = {
+    enabled: account.settings.peer_inactivity_expiration_enabled,
+    seconds: account.settings.peer_inactivity_expiration ?? 600,
+  };
+  const serverKey = JSON.stringify([serverLogin, serverInactivity]);
+  const [seenServerKey, setSeenServerKey] = useState(serverKey);
+  if (seenServerKey !== serverKey) {
+    setSeenServerKey(serverKey);
+    const rebasedLogin = rebaseExpiration(
+      savedLogin,
+      draft.login,
+      serverLogin,
+      toDisplay(formatTime(serverLogin.seconds, LOGIN_RANGE)),
+    );
+    if (rebasedLogin) {
+      setSavedLogin(rebasedLogin.saved);
+      setLoginExpiration(rebasedLogin.draft.enabled);
+      setExpiresIn(rebasedLogin.draft.value);
+      setExpireInterval(rebasedLogin.draft.unit);
+    }
+    const rebasedInactivity = rebaseExpiration(
+      savedInactivity,
+      { ...draft.inactivity, enabled: peerInactivityExpirationEnabled },
+      serverInactivity,
+      toDisplay(formatTime(serverInactivity.seconds, INACTIVITY_RANGE)),
+    );
+    if (rebasedInactivity) {
+      setSavedInactivity(rebasedInactivity.saved);
+      setPeerInactivityExpirationEnabled(rebasedInactivity.draft.enabled);
+      setPeerInactivityExpiresIn(rebasedInactivity.draft.value);
+      setPeerInactivityExpireInterval(rebasedInactivity.draft.unit);
+    }
+    // Turning session expiration off turns the inactivity switch off, as the
+    // click handler does, so the form shows what Save will send.
+    if (rebasedLogin && !rebasedLogin.draft.enabled) {
+      setPeerInactivityExpirationEnabled(false);
+    }
+    // The inactivity switch cannot be changed while session expiration is
+    // off, so when the account turns it back on, the switch follows the
+    // account again instead of keeping the forced off state.
+    if (rebasedLogin?.draft.enabled && !draft.login.enabled) {
+      setPeerInactivityExpirationEnabled(
+        (rebasedInactivity?.saved ?? savedInactivity).enabled,
+      );
+    }
+  }
+
+  const latestDraft = useRef(draft);
+  const latestServerKey = useRef(serverKey);
+  useEffect(() => {
+    latestDraft.current = draft;
+    latestServerKey.current = serverKey;
+  });
 
   const saveChanges = async () => {
-    const expiration = convertToSeconds(expiresIn, expireInterval);
+    if (!canSave || savingRef.current) return;
+    const submitted = draft;
+    savingRef.current = true;
+    setIsSaving(true);
+
+    const request = saveRequest.put({
+      id: account.id,
+      settings: {
+        ...account.settings,
+        peer_login_expiration_enabled: login.enabled,
+        peer_login_expiration: login.seconds,
+        peer_inactivity_expiration_enabled: inactivity.enabled,
+        peer_inactivity_expiration: inactivity.seconds,
+        extra: {
+          ...account.settings?.extra,
+          peer_approval_enabled: isAnyIntegrationEnabled ? false : peerApproval,
+          user_approval_required: userApprovalRequired,
+        },
+        local_mfa_enabled: isLocalMFAEnabled,
+      },
+    } as Account);
 
     notify({
       title: "Save Authentication Settings",
       description: "Authentication settings successfully saved.",
-      promise: saveRequest
-        .put({
-          id: account.id,
-          settings: {
-            ...account.settings,
-            peer_login_expiration_enabled: loginExpiration,
-            peer_login_expiration: loginExpiration ? expiration : 86400,
-            peer_inactivity_expiration_enabled: loginExpiration
-              ? peerInactivityExpirationEnabled
-              : false,
-            peer_inactivity_expiration: 600,
-            extra: {
-              ...account.settings?.extra,
-              peer_approval_enabled: isAnyIntegrationEnabled
-                ? false
-                : peerApproval,
-              user_approval_required: userApprovalRequired,
-            },
-            local_mfa_enabled: isLocalMFAEnabled,
-          },
-        } as Account)
-        .then(() => {
-          mutate("/accounts");
-          updateRef([
-            peerApproval,
-            userApprovalRequired,
-            loginExpiration,
-            expiresIn,
-            expireInterval,
-            peerInactivityExpirationEnabled,
-            peerInactivityExpiresIn,
-            peerInactivityExpireInterval,
-            isLocalMFAEnabled,
-          ]);
-        }),
+      promise: request,
       loadingMessage: "Saving the authentication settings...",
     });
+
+    request
+      .then(async () => {
+        updateRef(changes);
+        if (latestServerKey.current !== serverKey) {
+          // The account changed while the request ran, so this render's
+          // values are not what the server holds now. Keep Save off until the
+          // refetched account has been rebased onto the form.
+          await mutate("/accounts").catch(() => {});
+          return;
+        }
+        setSavedLogin(login);
+        if (
+          shouldResetDraft(login, submitted.login, latestDraft.current.login)
+        ) {
+          setExpiresIn(login.value);
+          setExpireInterval(login.unit);
+        }
+        setSavedInactivity(inactivity);
+        if (
+          shouldResetDraft(
+            inactivity,
+            submitted.inactivity,
+            latestDraft.current.inactivity,
+          )
+        ) {
+          setPeerInactivityExpiresIn(inactivity.value);
+          setPeerInactivityExpireInterval(inactivity.unit);
+        }
+        mutate("/accounts");
+      })
+      // A failed request is reported by the notification.
+      .catch(() => {})
+      .finally(() => {
+        savingRef.current = false;
+        setIsSaving(false);
+      });
   };
 
   return (
@@ -198,7 +348,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
 
           <Button
             variant={"primary"}
-            disabled={!hasChanges || !permission.settings.update}
+            disabled={!canSave}
             onClick={saveChanges}
             data-testid={"save-authentication-settings"}
           >
@@ -333,20 +483,33 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
             >
               <div className={cn("flex justify-between gap-10 mt-2")}>
                 <div className={"w-full"}>
-                  <Label>Session Expiration</Label>
-                  <HelpText>
+                  <Label
+                    id={"peer-login-expiration-label"}
+                    htmlFor={"peer-login-expiration-input"}
+                  >
+                    Session Expiration
+                  </Label>
+                  <HelpText id={"peer-login-expiration-help"}>
                     Time after which every peer added with SSO login will
                     require re-authentication.
                   </HelpText>
                 </div>
-                <div className={"w-full flex gap-3"}>
+                <div
+                  className={
+                    "w-full grid grid-cols-[100px_1fr] content-start gap-x-3 [&>p]:col-span-2 [&>p]:row-start-2"
+                  }
+                >
                   <Input
                     placeholder={"7"}
                     maxWidthClass={"min-w-[100px]"}
-                    min={1}
+                    min={expireInterval === "days" ? 1 / 24 : 1}
+                    step="any"
+                    error={"error" in login ? login.error : undefined}
                     disabled={!loginExpiration || !permission.settings.update}
+                    id={"peer-login-expiration-input"}
+                    aria-describedby={"peer-login-expiration-help"}
                     data-testid={"peer-login-expiration-input"}
-                    max={180}
+                    max={expireInterval === "days" ? 180 : 4320}
                     className={"w-full"}
                     value={expiresIn}
                     type={"number"}
@@ -359,6 +522,10 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   >
                     <SelectTrigger
                       className="w-full"
+                      aria-labelledby={
+                        "peer-login-expiration-label peer-login-expiration-select-value"
+                      }
+                      aria-describedby={"peer-login-expiration-help"}
                       data-testid={"peer-login-expiration-select"}
                     >
                       <div className={"flex items-center gap-3"}>
@@ -368,6 +535,7 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                         />
                         <SelectValue
                           placeholder="Select interval..."
+                          id={"peer-login-expiration-select-value"}
                           data-testid={"peer-login-expiration-select-value"}
                         />
                       </div>
@@ -391,10 +559,111 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                 helpText={
                   <>
                     Enable to require authentication after users disconnect from
-                    management for 10 minutes.
+                    management for the configured period of time.
                   </>
                 }
               />
+              <div
+                className={cn(
+                  "flex justify-between gap-10",
+                  !peerInactivityExpirationEnabled &&
+                    "opacity-50 pointer-events-none",
+                )}
+              >
+                <div className={"w-full"}>
+                  <Label
+                    id={"peer-inactivity-expiration-label"}
+                    htmlFor={"peer-inactivity-expiration-input"}
+                  >
+                    Inactivity Expiration
+                  </Label>
+                  <HelpText id={"peer-inactivity-expiration-help"}>
+                    Time a peer can stay disconnected from management before
+                    re-authentication is required.
+                  </HelpText>
+                </div>
+                <div
+                  className={
+                    "w-full grid grid-cols-[100px_1fr] content-start gap-x-3 [&>p]:col-span-2 [&>p]:row-start-2"
+                  }
+                >
+                  <Input
+                    placeholder={"10"}
+                    maxWidthClass={"min-w-[100px]"}
+                    min={0}
+                    step="any"
+                    error={"error" in inactivity ? inactivity.error : undefined}
+                    disabled={
+                      !loginExpiration ||
+                      !peerInactivityExpirationEnabled ||
+                      !permission.settings.update
+                    }
+                    id={"peer-inactivity-expiration-input"}
+                    aria-describedby={"peer-inactivity-expiration-help"}
+                    data-testid={"peer-inactivity-expiration-input"}
+                    className={"w-full"}
+                    value={peerInactivityExpiresIn}
+                    type={"number"}
+                    onChange={(e) => setPeerInactivityExpiresIn(e.target.value)}
+                  />
+                  <Select
+                    disabled={
+                      !loginExpiration ||
+                      !peerInactivityExpirationEnabled ||
+                      !permission.settings.update
+                    }
+                    value={peerInactivityExpireInterval}
+                    onValueChange={(v) => setPeerInactivityExpireInterval(v)}
+                  >
+                    <SelectTrigger
+                      className="w-full"
+                      aria-labelledby={
+                        "peer-inactivity-expiration-label peer-inactivity-expiration-select-value"
+                      }
+                      aria-describedby={"peer-inactivity-expiration-help"}
+                      data-testid={"peer-inactivity-expiration-select"}
+                    >
+                      <div className={"flex items-center gap-3"}>
+                        <CalendarClock
+                          size={15}
+                          className={"text-nb-gray-300"}
+                        />
+                        <SelectValue
+                          placeholder="Select interval..."
+                          id={"peer-inactivity-expiration-select-value"}
+                          data-testid={
+                            "peer-inactivity-expiration-select-value"
+                          }
+                        />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent
+                      data-testid={"peer-inactivity-expiration-select-content"}
+                    >
+                      <SelectItem
+                        value="days"
+                        data-testid={"peer-inactivity-expiration-select-days"}
+                      >
+                        Days
+                      </SelectItem>
+                      <SelectItem
+                        value="hours"
+                        data-testid={"peer-inactivity-expiration-select-hours"}
+                      >
+                        Hours
+                      </SelectItem>
+                      <SelectItem
+                        value="minutes"
+                        data-testid={
+                          "peer-inactivity-expiration-select-minutes"
+                        }
+                      >
+                        Minutes
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
           </div>
         </div>
