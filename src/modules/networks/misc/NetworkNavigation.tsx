@@ -3,6 +3,7 @@ import { SmallBadge } from "@components/ui/SmallBadge";
 import * as React from "react";
 import NetworkRoutesIcon from "@/assets/icons/NetworkRoutesIcon";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 import {
   NETWORKS_ACTIVE_ROUTES,
   NETWORKS_OPEN_ROUTES,
@@ -10,6 +11,7 @@ import {
 
 export const NetworkNavigation = () => {
   const { permission } = usePermissions();
+  const exitNodePermission = useExitNodePermissions();
   return (
     <SidebarItem
       icon={<NetworkRoutesIcon />}
@@ -42,7 +44,7 @@ export const NetworkNavigation = () => {
         isChild
         href={"/exit-nodes"}
         exactPathMatch={true}
-        visible={permission.routes.read}
+        visible={exitNodePermission.read}
       />
       <SidebarItem
         label={"Routes"}

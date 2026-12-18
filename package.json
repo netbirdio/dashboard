@@ -28,7 +28,7 @@
   "dependencies": {
     "@assistant-ui/react": "^0.15.8",
     "@assistant-ui/react-markdown": "^0.14.9",
-    "@axa-fr/react-oidc": "^7.29.8",
+    "@axa-fr/react-oidc": "7.26.7",
     "@dagrejs/dagre": "^1.1.8",
     "@novnc/novnc": "^1.7.0",
     "@radix-ui/react-accordion": "~1.2.12",
@@ -106,7 +106,8 @@
     "typescript": "^5.9.3"
   },
   "overrides": {
-    "minimatch": ">=10.2.1",
+    "minimatch": "^11.0.12",
+    "glob": "^14.0.9",
     "undici@^7.0.0": "^7.30.1",
     "undici@^8.0.0": "^8.12.3"
   },

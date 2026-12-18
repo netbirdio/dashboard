@@ -12,8 +12,26 @@ import { visitByNavigation } from "../helpers/navigation";
 import { generateRandomName } from "../helpers/utils";
 
 const PREFIX = "exit-node-";
+// Turns exit nodes on against the test build, see EXIT_NODES_ENABLED.
+const EXIT_NODES_CONFIG_KEY = "netbird-test-exit-nodes";
 
-test.describe.serial("Exit Nodes @network", () => {
+test.describe.serial("Exit Nodes @network @test-build", () => {
+  // The worker shares its page with other specs, so the flag is set for this
+  // spec only and cleared afterwards.
+  test.beforeAll(async ({ dashboardAsOwner: page }) => {
+    await page.evaluate(
+      (key) => window.localStorage.setItem(key, "on"),
+      EXIT_NODES_CONFIG_KEY,
+    );
+  });
+
+  test.afterAll(async ({ dashboardAsOwner: page }) => {
+    await page.evaluate(
+      (key) => window.localStorage.removeItem(key),
+      EXIT_NODES_CONFIG_KEY,
+    );
+  });
+
   test("Should open Exit Nodes from the sidebar", async ({
     dashboardAsOwner: page,
   }) => {
