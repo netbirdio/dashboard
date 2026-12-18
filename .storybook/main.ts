@@ -48,6 +48,20 @@ const mockConfigPlugin = {
   },
 };
 
+/* Exit nodes are off in the app until they ship (EXIT_NODES_ENABLED), but
+   their stories should keep rendering them. */
+const exitNodesPlugin = {
+  name: "netbird-exit-nodes-enabled",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!id.endsWith("src/utils/netbird.ts")) return;
+    return code.replace(
+      "export const EXIT_NODES_ENABLED = false;",
+      "export const EXIT_NODES_ENABLED = true;",
+    );
+  },
+};
+
 /* Next.js 16.4's useRouter() reads parentRenderTree from the layout router
    context, which the app router mock of @storybook/nextjs-vite 10.6 doesn't
    provide, so every story crashes in Next's redirect boundary. The mock
@@ -96,6 +110,7 @@ const config: StorybookConfig = {
     viteConfig.plugins = [
       ...(viteConfig.plugins ?? []),
       mockConfigPlugin,
+      exitNodesPlugin,
       layoutRouterPlugin,
     ];
     return viteConfig;
