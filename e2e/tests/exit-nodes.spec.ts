@@ -15,7 +15,7 @@ const PREFIX = "exit-node-";
 // Turns exit nodes on against the test build, see EXIT_NODES_ENABLED.
 const EXIT_NODES_CONFIG_KEY = "netbird-test-exit-nodes";
 
-test.describe.serial("Exit Nodes @network", () => {
+test.describe.serial("Exit Nodes @network @test-build", () => {
   // The worker shares its page with other specs, so the flag is set for this
   // spec only and cleared afterwards.
   test.beforeAll(async ({ dashboardAsOwner: page }) => {
