@@ -78,7 +78,8 @@ test.describe.serial("Settings - Authentication @settings", () => {
     } finally {
       // Restore the original state even when an assertion failed, so the
       // account is left as the tests that run after this one expect it. A
-      // restore error is only reported when it would not hide that failure.
+      // restore error after a failure is recorded as an annotation so it does
+      // not replace that failure.
       try {
         await page.reload();
         if ((await toggle.getAttribute("data-state")) !== initialState) {
@@ -86,6 +87,10 @@ test.describe.serial("Settings - Authentication @settings", () => {
         }
       } catch (restoreError) {
         if (!failed) throw restoreError;
+        test.info().annotations.push({
+          type: "cleanup-failure",
+          description: `account picker not restored: ${String(restoreError)}`,
+        });
       }
     }
   });
