@@ -67,16 +67,25 @@ test.describe.serial("Settings - Authentication @settings", () => {
     const toggle = page.getByTestId("peer-login-select-account");
     const initialState = await toggle.getAttribute("data-state");
 
+    let failed = false;
     try {
       await toggleAndSave(page, "peer-login-select-account");
       await page.reload();
       await expect(toggle).not.toHaveAttribute("data-state", initialState ?? "");
+    } catch (error) {
+      failed = true;
+      throw error;
     } finally {
       // Restore the original state even when an assertion failed, so the
-      // account is left as the tests that run after this one expect it.
-      await page.reload();
-      if ((await toggle.getAttribute("data-state")) !== initialState) {
-        await toggleAndSave(page, "peer-login-select-account");
+      // account is left as the tests that run after this one expect it. A
+      // restore error is only reported when it would not hide that failure.
+      try {
+        await page.reload();
+        if ((await toggle.getAttribute("data-state")) !== initialState) {
+          await toggleAndSave(page, "peer-login-select-account");
+        }
+      } catch (restoreError) {
+        if (!failed) throw restoreError;
       }
     }
   });
