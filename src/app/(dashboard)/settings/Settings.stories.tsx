@@ -138,7 +138,11 @@ const toggle = (value: string, heading: string, labels: string[]): Story => ({
 export const AuthenticationToggled = toggle(
   "authentication",
   "Authentication",
-  ["User Approval Required", "Require login after disconnect"],
+  [
+    "User Approval Required",
+    "Require login after disconnect",
+    "Show Account Picker on Peer Login",
+  ],
 );
 export const GroupsToggled = toggle("groups", "User Groups", [
   "Enable JWT group sync",

@@ -33,6 +33,7 @@ export interface Account {
     metrics_push_enabled?: boolean;
     pq_mlkem_mode?: PostQuantumMode;
     peer_hostname_collision_rejected?: boolean;
+    peer_login_select_account_enabled?: boolean;
     local_auth_disabled?: boolean;
     local_mfa_enabled?: boolean;
     ipv6_enabled_groups?: string[];
