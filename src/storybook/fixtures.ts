@@ -19,6 +19,8 @@ export {
   distributorInfo,
   edr,
   eventStreams,
+  eventStreamSinks,
+  eventStreamsMultiDestination,
   freeSubscription,
   idp,
   mspInfo,
