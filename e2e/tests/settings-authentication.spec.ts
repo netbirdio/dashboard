@@ -59,6 +59,24 @@ test.describe.serial("Settings - Authentication @settings", () => {
   test("Should toggle peer inactivity expiration", async ({ dashboardAsOwner: page }) => {
     await toggleAndSave(page, "peer-inactivity-expiration");
   });
+
+  test("Should toggle the account picker on peer login and keep it after reload", async ({
+    dashboardAsOwner: page,
+  }) => {
+    await navigateTo(page, "/settings");
+    const toggle = page.getByTestId("peer-login-select-account");
+    const initialState = await toggle.getAttribute("data-state");
+
+    await toggleAndSave(page, "peer-login-select-account");
+    await page.reload();
+    await expect(page.getByTestId("peer-login-select-account")).not.toHaveAttribute(
+      "data-state",
+      initialState ?? "",
+    );
+
+    // Restore the original state for the tests that run after this one.
+    await toggleAndSave(page, "peer-login-select-account");
+  });
 });
 
 async function save(page: import("@playwright/test").Page) {
