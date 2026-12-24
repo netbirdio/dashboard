@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { screen } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
 import SettingsPage from "@/app/(dashboard)/settings/page";
 import {
   click,
@@ -46,6 +46,38 @@ const shows = (
 });
 
 export const Authentication = shows("authentication", "Authentication");
+
+const expiringAccount = {
+  ...account,
+  settings: {
+    ...account.settings,
+    peer_login_expiration: 7201,
+    peer_inactivity_expiration_enabled: true,
+    peer_inactivity_expiration: 86500,
+  },
+};
+
+export const AuthenticationRoundedDurations: Story = {
+  parameters: {
+    ...tab("authentication"),
+    api: {
+      "GET /accounts": [expiringAccount],
+      "GET /accounts/:id": expiringAccount,
+    },
+  },
+  play: async () => void (await text("Require login after disconnect")),
+};
+
+export const AuthenticationInvalidDurations: Story = {
+  parameters: AuthenticationRoundedDurations.parameters,
+  play: async () => {
+    await text("Require login after disconnect");
+    for (const input of screen.getAllByRole("spinbutton")) {
+      await userEvent.clear(input);
+    }
+  },
+};
+
 export const SetupKeys = shows("setup-keys", "Server provisioning");
 export const Groups = shows("groups", "User Groups");
 export const Permissions = shows("permissions", "Permissions");

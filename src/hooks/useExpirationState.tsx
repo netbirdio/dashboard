@@ -12,7 +12,7 @@ export const useExpirationState = ({
   timeRange = ["hours", "days"],
 }: Props) => {
   const [isEnabled, setIsEnabled] = useState(enabled);
-  const [expiresInSeconds] = useState(expirationInSeconds || 86400);
+  const [expiresInSeconds] = useState(expirationInSeconds);
 
   const { value: seconds, time: unit } = useTimeFormatter(
     expiresInSeconds,
