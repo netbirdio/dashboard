@@ -19,7 +19,6 @@ import useRedirect from "@hooks/useRedirect";
 import { IconDirectionSign } from "@tabler/icons-react";
 import useFetchApi from "@utils/api";
 import { singularize } from "@utils/helpers";
-import { isExitNodesEnabled } from "@utils/netbird";
 import dayjs from "dayjs";
 import { isEmpty } from "lodash";
 import {
@@ -357,14 +356,6 @@ const PeerOverviewTabs = () => {
   const { reverseProxies, isLoading: isServicesLoading } = useReverseProxies();
   const { tab, setTab } = usePeerSettings();
   const exitNodePermission = useExitNodePermissions();
-  // With exit nodes enabled, Network Routes moves behind the Exit Node tab.
-  const exitNodesEnabled = isExitNodesEnabled();
-  const networkRoutesTab = permission.routes.read && (
-    <TabsTrigger value={"network-routes"}>
-      <NetworkIcon size={16} />
-      Network Routes
-    </TabsTrigger>
-  );
 
   const flatTargets = useMemo(
     () => flattenReverseProxies({ reverseProxies, peer }),
@@ -383,8 +374,6 @@ const PeerOverviewTabs = () => {
           <ListIcon size={16} />
           Overview
         </TabsTrigger>
-
-        {!exitNodesEnabled && networkRoutesTab}
 
         {peer?.id && exitNodePermission?.read && (
           <TabsTrigger value={"exit-node"}>
@@ -419,7 +408,12 @@ const PeerOverviewTabs = () => {
 
         {permission.events.read && <TrafficEventsPeerTabTrigger />}
 
-        {exitNodesEnabled && networkRoutesTab}
+        {permission.routes.read && (
+          <TabsTrigger value={"network-routes"}>
+            <NetworkIcon size={16} />
+            Network Routes
+          </TabsTrigger>
+        )}
       </TabsList>
 
       <TabsContent value={"overview"} className={"pb-8"}>

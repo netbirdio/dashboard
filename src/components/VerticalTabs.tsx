@@ -138,11 +138,14 @@ function Trigger({
   value,
   disabled = false,
   "data-testid": dataTestId,
+  onClick,
 }: {
   children: React.ReactNode;
   value: string;
   disabled?: boolean;
   "data-testid"?: string;
+  /** Also runs when the tab is already open. */
+  onClick?: () => void;
 }) {
   const currentValue = useTabContext();
   const pathname = usePathname();
@@ -172,6 +175,7 @@ function Trigger({
         router.push(pathname + `?tab=${value}`, {
           scroll: false,
         });
+        onClick?.();
       }}
     >
       <div

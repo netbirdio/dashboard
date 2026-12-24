@@ -26,11 +26,16 @@ import Link from "next/link";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
 import datadogLogo from "@/assets/integrations/datadog.png";
-import { EventStream } from "@/interfaces/EventStream";
+import { EventStream, EventType } from "@/interfaces/EventStream";
 import {
   DatadogApiKeysPage,
   DatadogRegions,
 } from "@/modules/integrations/event-streaming/datadog/DatadogRegions";
+import {
+  fromApiEventTypes,
+  toApiEventTypes,
+} from "@/modules/integrations/event-streaming/eventTypes";
+import { StreamFields } from "@/modules/integrations/event-streaming/EventTypesSelector";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 
 type Props = {
@@ -86,6 +91,10 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
   const [apiKey, setApiKey] = useState("");
   const [apiUrl, setApiUrl] = useState(datadogRegions[0].value);
   const [step, setStep] = useState(1);
+  const [name, setName] = useState("Datadog");
+  const [eventTypes, setEventTypes] = useState<EventType[]>(
+    fromApiEventTypes(),
+  );
 
   const apiKeyEntered = apiKey.length > 0 && apiKey != "";
   const apiUrlEntered = apiUrl.length > 0 && apiUrl != "";
@@ -107,6 +116,8 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
             api_url: apiUrl,
           },
           enabled: true,
+          event_types: toApiEventTypes(eventTypes),
+          name: name.trim() || "Datadog",
         })
         .then(() => {
           mutate("/integrations/event-streaming");
@@ -171,6 +182,12 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
             />
           </div>
 
+          <StreamFields
+            name={name}
+            onNameChange={setName}
+            eventTypes={eventTypes}
+            onEventTypesChange={setEventTypes}
+          />
           <div className={"mb-3"}></div>
         </div>
       )}
