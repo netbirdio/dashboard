@@ -54,6 +54,7 @@ describe("resolveExpiration", () => {
     ["", RANGE, INVALID],
     [" ", RANGE, INVALID],
     ["-1", RANGE, MIN],
+    ["-0.000001", RANGE, MIN],
     ["NaN", INVALID, INVALID],
     ["Infinity", INVALID, INVALID],
     ["-Infinity", INVALID, INVALID],

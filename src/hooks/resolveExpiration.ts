@@ -49,8 +49,9 @@ export function resolveExpiration(
   if (seconds > MAX_DURATION_SECONDS) {
     return { error: MAX_ERROR };
   }
-  // 0 requires login as soon as the peer disconnects.
-  if (seconds < 0) {
+  // 0 requires login as soon as the peer disconnects. A small negative edit
+  // rounds to 0, so check the entered value too.
+  if (seconds < 0 || (edited && Number(draft.value) < 0)) {
     return { error: MIN_ERROR };
   }
 
