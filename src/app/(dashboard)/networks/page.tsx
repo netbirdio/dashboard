@@ -11,6 +11,7 @@ import React, { Suspense } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { Network } from "@/interfaces/Network";
 import PageContainer from "@/layouts/PageContainer";
+import NetworksTabs from "@/modules/networks/misc/NetworksTabs";
 import NetworksTable from "@/modules/networks/table/NetworksTable";
 
 export default function Networks() {
@@ -35,6 +36,7 @@ export default function Networks() {
           </InlineLink>
         </Paragraph>
       </div>
+      <NetworksTabs current={"networks"} />
 
       <RestrictedAccess hasAccess={permission.networks.read}>
         <Suspense fallback={<SkeletonTable />}>

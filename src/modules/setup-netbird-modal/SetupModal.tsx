@@ -88,6 +88,12 @@ export default function SetupModal({
       )}
       style={style}
       data-testid={"setup-netbird-modal"}
+      // Focus the dialog, not its first tab:
+      // the tab would open with a focus ring although nobody tabbed to it.
+      onOpenAutoFocus={(e) => {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).focus();
+      }}
     >
       <SetupModalContent
         user={user}

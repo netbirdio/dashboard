@@ -3,7 +3,10 @@ import { SmallBadge } from "@components/ui/SmallBadge";
 import * as React from "react";
 import NetworkRoutesIcon from "@/assets/icons/NetworkRoutesIcon";
 import { usePermissions } from "@/contexts/PermissionsProvider";
-import { NETWORKS_ACTIVE_ROUTES } from "@/modules/navigation/sections";
+import {
+  NETWORKS_ACTIVE_ROUTES,
+  NETWORKS_OPEN_ROUTES,
+} from "@/modules/navigation/sections";
 
 export const NetworkNavigation = () => {
   const { permission } = usePermissions();
@@ -20,6 +23,7 @@ export const NetworkNavigation = () => {
         href={"/networks"}
         exactPathMatch={true}
         activeRoutes={NETWORKS_ACTIVE_ROUTES}
+        openRoutes={NETWORKS_OPEN_ROUTES}
         visible={permission.networks.read}
       />
       <SidebarItem

@@ -8,6 +8,8 @@ export type TableSettings = {
   /** Configurable column ids in the user's order. */
   order?: string[];
   hidden?: string[];
+  /** Columns the user switched on although the table hides them on narrower screens. */
+  shown?: string[];
   pageSize?: number;
 };
 
@@ -28,10 +30,11 @@ const stringList = (value: unknown) =>
  */
 export function readTableSettings(value: unknown): TableSettings {
   if (!isRecord(value)) return {};
-  const { order, hidden, pageSize } = value;
+  const { order, hidden, shown, pageSize } = value;
   const settings: TableSettings = {
     order: stringList(order),
     hidden: stringList(hidden),
+    shown: stringList(shown),
     pageSize:
       typeof pageSize === "number" && Number.isInteger(pageSize) && pageSize > 0
         ? pageSize

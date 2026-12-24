@@ -5,6 +5,7 @@ const column = (
   natural: number,
   opts: {
     fit?: boolean;
+    fill?: boolean;
     minWidth?: number;
     wanted?: number;
     minContent?: number;
@@ -12,6 +13,7 @@ const column = (
 ) => ({
   natural,
   fit: opts.fit ?? false,
+  fill: opts.fill,
   minWidth: opts.minWidth,
   wanted: opts.wanted,
   minContent: opts.minContent,
@@ -78,6 +80,37 @@ describe("distributeColumnWidths", () => {
         400,
       ),
     ).toEqual([120, 300]);
+  });
+
+  it("gives the spare width to fill columns only", () => {
+    expect(
+      distributeColumnWidths(
+        [column(100), column(100, { fit: true }), column(50, { fill: true })],
+        650,
+      ),
+    ).toEqual([100, 100, 450]);
+  });
+
+  it("lets fit columns share the spare width when they are fill", () => {
+    expect(
+      distributeColumnWidths(
+        [
+          column(100, { fill: true }),
+          column(100, { fit: true, fill: true }),
+          column(50),
+        ],
+        450,
+      ),
+    ).toEqual([200, 200, 50]);
+  });
+
+  it("gives a fill column only what is left after other columns' wants", () => {
+    expect(
+      distributeColumnWidths(
+        [column(100, { wanted: 300 }), column(50, { fill: true })],
+        650,
+      ),
+    ).toEqual([300, 350]);
   });
 
   it("gives a column what it wants before sharing the rest evenly", () => {

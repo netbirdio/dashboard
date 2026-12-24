@@ -31,6 +31,7 @@ describe("sectionsForPath", () => {
     ["/posture-checks", ["networking"]],
     ["/networks", ["networking"]],
     ["/network", ["networking"]],
+    ["/resources", ["networking"]],
     ["/network-routes", ["networking"]],
     ["/exit-nodes", ["networking"]],
     ["/reverse-proxy/services", ["networking"]],

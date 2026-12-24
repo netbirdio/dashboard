@@ -1,8 +1,9 @@
 import Badge from "@components/Badge";
 import Button from "@components/Button";
 import FullTooltip from "@components/FullTooltip";
+import { stopRowClick } from "@components/table/DataTable";
 import { cn } from "@utils/helpers";
-import { HelpCircle, PlusCircle } from "lucide-react";
+import { AlertTriangleIcon, HelpCircle, PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useMemo } from "react";
@@ -48,7 +49,7 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
   );
 
   return (
-    <div className={"flex gap-3 items-center"}>
+    <div className={"flex gap-3 items-center w-fit"} onClick={stopRowClick}>
       <FullTooltip
         interactive={false}
         content={
@@ -72,7 +73,7 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
       >
         {isActive && (
           <Badge
-            variant={isHighlyAvailable ? "green" : "gray"}
+            variant={"gray"}
             className={cn(
               "inline-flex gap-2  min-w-[110px] font-medium items-center justify-center min-h-[34px] cursor-pointer",
             )}
@@ -96,6 +97,7 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
           </Badge>
         )}
       </FullTooltip>
+      {!isActive && <NoRoutingPeerBadge network={network} />}
       <Button
         size={"xs"}
         variant={"secondary"}
@@ -110,3 +112,41 @@ export default function NetworkRoutingPeerCell({ network }: Props) {
     </div>
   );
 }
+
+/** Warns that the network cannot route yet, and opens the add routing peer modal for it. */
+export const NoRoutingPeerBadge = ({ network }: { network: Network }) => {
+  const { permission } = usePermissions();
+  const { openAddRoutingPeerModal } = useNetworksContext();
+
+  return (
+    <FullTooltip
+      interactive={false}
+      content={
+        <div className={"max-w-xs text-xs"}>
+          <div>Resources not reachable without a routing peer.</div>
+          {permission.networks.update && (
+            <div className={"mt-1"}>
+              Add one or multiple peers as routing peers.
+            </div>
+          )}
+        </div>
+      }
+    >
+      <button
+        type={"button"}
+        className={"rounded-md"}
+        aria-label={"No routing peer"}
+        disabled={!permission.networks.update}
+        onClick={() => openAddRoutingPeerModal(network)}
+      >
+        <Badge
+          variant={"yellow"}
+          className={"min-h-[34px] px-2.5"}
+          useHover={permission.networks.update}
+        >
+          <AlertTriangleIcon size={14} className={"shrink-0"} />
+        </Badge>
+      </button>
+    </FullTooltip>
+  );
+};

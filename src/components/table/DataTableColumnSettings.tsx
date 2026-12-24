@@ -18,14 +18,23 @@ type Props = {
  * columns to show, hide and reorder.
  */
 export function DataTableColumnSettings({ state, onReset }: Readonly<Props>) {
-  const { labels, configurableIds, layout, setLayout, columnVisibility } =
-    state;
+  const {
+    labels,
+    configurableIds,
+    layout,
+    setLayout,
+    columnVisibility,
+    screenHiddenIds,
+    screenHiddenByDefault,
+  } = state;
   const [open, setOpen] = useState(false);
   const toDraft = (ids: string[], useHidden: boolean): DraftColumn[] =>
     ids.map((id) => ({
       id,
       label: labels[id],
-      visible: !useHidden || columnVisibility[id] !== false,
+      visible: useHidden
+        ? columnVisibility[id] !== false && !screenHiddenIds.includes(id)
+        : !screenHiddenByDefault.includes(id),
     }));
 
   const columns = toDraft(
