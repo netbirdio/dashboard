@@ -5,9 +5,10 @@ import { OperatingSystem } from "@/interfaces/OperatingSystem";
 export default function useOperatingSystem() {
   const isBrowser = typeof window !== "undefined";
   const userAgent = isBrowser ? navigator.userAgent.toLowerCase() : "";
-  const iOS = isBrowser
-    ? /(iP*)/g.test(navigator.userAgent) && navigator.maxTouchPoints > 2
-    : false;
+  // iPadOS can identify itself as a Mac, so touch support tells them apart.
+  const iOS =
+    /iphone|ipad|ipod/.test(userAgent) ||
+    (userAgent.includes("macintosh") && navigator.maxTouchPoints > 2);
   if (iOS) return OperatingSystem.IOS;
   // FreeBSD has no official installation guide, so treat it as Linux.
   if (userAgent.toLowerCase().includes("freebsd")) return OperatingSystem.LINUX;
