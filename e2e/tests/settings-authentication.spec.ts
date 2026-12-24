@@ -60,68 +60,72 @@ test.describe.serial("Settings - Authentication @settings", () => {
     await toggleAndSave(page, "peer-inactivity-expiration");
   });
 
-  test("Should persist inactivity expiration in minutes", async ({
-    dashboardAsOwner: page,
-  }) => {
-    const { origin, token } = await getApiContext(page);
-    const headers = { Authorization: `Bearer ${token}` };
-    const accounts = await page.request.get(`${origin}/api/accounts`, {
-      headers,
-    });
-    expect(accounts.ok()).toBe(true);
-    const [{ id, settings }] = await accounts.json();
-    const minutes = settings.peer_inactivity_expiration === 900 ? 20 : 15;
-
-    await navigateTo(page, "/settings");
-    await ensureToggleState(page, "peer-login-expiration", "checked");
-    await ensureToggleState(page, "peer-inactivity-expiration", "checked");
-    const input = page.getByTestId("peer-inactivity-expiration-input");
-    await input.fill(String(minutes));
-    await page.getByTestId("peer-inactivity-expiration-select").click();
-    await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
-
-    let testError: unknown;
-    let failed = false;
-    try {
-      const [response] = await Promise.all([
-        page.waitForResponse(
-          (resp) =>
-            resp.url().includes(`/api/accounts/${id}`) &&
-            resp.request().method() === "PUT",
-        ),
-        save(page),
-      ]);
-      expect(response.ok()).toBe(true);
-      expect(response.request().postDataJSON().settings).toMatchObject({
-        peer_inactivity_expiration_enabled: true,
-        peer_inactivity_expiration: minutes * 60,
+  // 0 requires login as soon as a peer disconnects.
+  for (const requested of [15, 0]) {
+    test(`Should persist an inactivity expiration of ${requested} minutes`, async ({
+      dashboardAsOwner: page,
+    }) => {
+      const { origin, token } = await getApiContext(page);
+      const headers = { Authorization: `Bearer ${token}` };
+      const accounts = await page.request.get(`${origin}/api/accounts`, {
+        headers,
       });
+      expect(accounts.ok()).toBe(true);
+      const [{ id, settings }] = await accounts.json();
+      const minutes =
+        settings.peer_inactivity_expiration === requested * 60 ? 20 : requested;
 
-      await page.reload();
-      await expect(input).toBeEnabled();
-      await expect(input).toHaveValue(String(minutes));
-      await expect(
-        page.getByTestId("peer-inactivity-expiration-select-value"),
-      ).toContainText("Minutes");
-    } catch (error) {
-      testError = error;
-      failed = true;
-    }
+      await navigateTo(page, "/settings");
+      await ensureToggleState(page, "peer-login-expiration", "checked");
+      await ensureToggleState(page, "peer-inactivity-expiration", "checked");
+      const input = page.getByTestId("peer-inactivity-expiration-input");
+      await input.fill(String(minutes));
+      await page.getByTestId("peer-inactivity-expiration-select").click();
+      await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
 
-    // Always restore the account, and report a failed restore together with a
-    // failed test instead of hiding it.
-    const restored = await page.request
-      .put(`${origin}/api/accounts/${id}`, { headers, data: { id, settings } })
-      .then((response) => response.ok(), () => false);
-    if (failed && !restored) {
-      throw new AggregateError(
-        [testError, new Error("Restore original account settings failed")],
-        "The test failed and the original account settings were not restored",
-      );
-    }
-    if (failed) throw testError;
-    expect(restored, "Restore original account settings").toBe(true);
-  });
+      let testError: unknown;
+      let failed = false;
+      try {
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (resp) =>
+              resp.url().includes(`/api/accounts/${id}`) &&
+              resp.request().method() === "PUT",
+          ),
+          save(page),
+        ]);
+        expect(response.ok()).toBe(true);
+        expect(response.request().postDataJSON().settings).toMatchObject({
+          peer_inactivity_expiration_enabled: true,
+          peer_inactivity_expiration: minutes * 60,
+        });
+
+        await page.reload();
+        await expect(input).toBeEnabled();
+        await expect(input).toHaveValue(String(minutes));
+        await expect(
+          page.getByTestId("peer-inactivity-expiration-select-value"),
+        ).toContainText("Minutes");
+      } catch (error) {
+        testError = error;
+        failed = true;
+      }
+
+      // Always restore the account, and report a failed restore together with a
+      // failed test instead of hiding it.
+      const restored = await page.request
+        .put(`${origin}/api/accounts/${id}`, { headers, data: { id, settings } })
+        .then((response) => response.ok(), () => false);
+      if (failed && !restored) {
+        throw new AggregateError(
+          [testError, new Error("Restore original account settings failed")],
+          "The test failed and the original account settings were not restored",
+        );
+      }
+      if (failed) throw testError;
+      expect(restored, "Restore original account settings").toBe(true);
+    });
+  }
 
   test("Should toggle the account picker on peer login and keep it after reload", async ({
     dashboardAsOwner: page,

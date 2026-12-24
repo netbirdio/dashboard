@@ -40,23 +40,19 @@ describe("resolveExpiration", () => {
     expect(resolve("1.5").seconds).toBe(5400);
     expect(resolve("2.00", "days").seconds).toBe(172800);
     expect(resolve("2.00").seconds).toBe(7201);
-    expect(resolve("0.98", "minutes")).toEqual({
-      error: "Enter a duration of at least 1 minute.",
-    });
+    expect(resolve("0.5", "minutes").seconds).toBe(30);
     expect(resolve("1", "minutes").seconds).toBe(60);
     expect(resolve("1e3").seconds).toBe(3600000);
   });
 
   const RANGE = "Enter a duration between 1 hour and 180 days.";
-  const MIN = "Enter a duration of at least 1 minute.";
+  const MIN = "Enter a duration of 0 or more.";
   const MAX = "Enter a duration of at most 9,223,372,036 seconds.";
   const INVALID = "Enter a valid duration.";
 
   it.each([
-    ["", RANGE, MIN],
-    [" ", RANGE, MIN],
-    ["0", RANGE, MIN],
-    ["-0", RANGE, MIN],
+    ["", RANGE, INVALID],
+    [" ", RANGE, INVALID],
     ["-1", RANGE, MIN],
     ["NaN", INVALID, INVALID],
     ["Infinity", INVALID, INVALID],
@@ -64,7 +60,6 @@ describe("resolveExpiration", () => {
     ["2x", INVALID, INVALID],
     ["0x10", INVALID, INVALID],
     ["1,5", INVALID, INVALID],
-    ["0.00001", RANGE, MIN],
     ["1e20", RANGE, MAX],
   ])(
     "rejects an invalid edit %j only when enabled",
@@ -85,17 +80,31 @@ describe("resolveExpiration", () => {
     },
   );
 
-  it.each([0, -60])("requires a positive duration to enable %i", (seconds) => {
-    const old = {
-      seconds,
-      enabled: false,
-      value: String(seconds / 60),
-      unit: "minutes",
-    };
-    expect(resolveExpiration("inactivity", old, old).seconds).toBe(seconds);
+  it.each([
+    ["0", "minutes"],
+    ["0", "days"],
+    ["-0", "minutes"],
+  ])("accepts an edited %s %s as an immediate expiration", (value, unit) => {
+    const draft = { enabled: true, value, unit };
+    expect(resolveExpiration("inactivity", saved, draft)).toEqual({
+      ...draft,
+      seconds: 0,
+    });
+    expect(resolveExpiration("login", saved, draft)).toEqual({ error: RANGE });
+  });
+
+  it("allows enabling a stored 0", () => {
+    const old = { seconds: 0, enabled: false, value: "0", unit: "minutes" };
+    const enabled = { ...old, enabled: true };
+    expect(resolveExpiration("inactivity", old, enabled)).toEqual(enabled);
+  });
+
+  it("requires a valid duration to enable a stored negative one", () => {
+    const old = { seconds: -60, enabled: false, value: "-1", unit: "minutes" };
+    expect(resolveExpiration("inactivity", old, old).seconds).toBe(-60);
     const enabled = { ...old, enabled: true };
     expect(resolveExpiration("inactivity", old, enabled)).toEqual({
-      error: "Enter a duration of at least 1 minute.",
+      error: MIN,
     });
     expect(
       resolveExpiration("inactivity", old, { ...enabled, value: "5" }).seconds,
@@ -147,8 +156,8 @@ describe("an unedited stored inactivity duration that is enabled", () => {
     );
 
   it.each([
-    [-60, "Enter a duration of at least 1 minute."],
-    [-1, "Enter a duration of at least 1 minute."],
+    [-60, "Enter a duration of 0 or more."],
+    [-1, "Enter a duration of 0 or more."],
     [Number.NaN, "Enter a valid duration."],
     [Infinity, "Enter a valid duration."],
     [-Infinity, "Enter a valid duration."],

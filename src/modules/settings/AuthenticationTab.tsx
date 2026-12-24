@@ -591,7 +591,8 @@ export default function AuthenticationTab({ account }: Readonly<Props>) {
                   </Label>
                   <HelpText id={"peer-inactivity-expiration-help"}>
                     Time a peer can stay disconnected from management before
-                    re-authentication is required.
+                    re-authentication is required. Set to 0 to require it
+                    immediately.
                   </HelpText>
                 </div>
                 <div

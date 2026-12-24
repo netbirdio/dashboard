@@ -336,16 +336,41 @@ it("blocks saving an enabled stored negative inactivity duration", () => {
     ...settings,
     peer_inactivity_expiration: -60,
   });
-  expect(screen.getByText(/at least 1 minute/)).toBeTruthy();
+  expect(screen.getByText(/0 or more/)).toBeTruthy();
   fireEvent.click(screen.getByTestId("user-approval-required"));
   expect(save.disabled).toBe(true);
   fireEvent.click(save);
   expect(put).not.toHaveBeenCalled();
 });
 
+it("saves an entered zero inactivity duration but not an empty one", () => {
+  const save = renderSettings();
+  const input = screen.getByTestId("peer-inactivity-expiration-input");
+  fireEvent.change(input, { target: { value: "" } });
+  expect(screen.getByText("Enter a valid duration.")).toBeTruthy();
+  expect(save.disabled).toBe(true);
+
+  fireEvent.change(input, { target: { value: "0" } });
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings).toMatchObject({
+    peer_inactivity_expiration_enabled: true,
+    peer_inactivity_expiration: 0,
+  });
+});
+
+it("saves the account picker setting without touching the durations", () => {
+  const save = renderSettings();
+  fireEvent.click(screen.getByTestId("peer-login-select-account"));
+  fireEvent.click(save);
+  expect(put.mock.calls[0][0].settings).toEqual({
+    ...settings,
+    peer_login_select_account_enabled: true,
+  });
+});
+
 it("allows an enabled stored zero inactivity duration without an error", () => {
   const save = renderSettings({ ...settings, peer_inactivity_expiration: 0 });
-  expect(screen.queryByText(/at least 1 minute/)).toBeNull();
+  expect(screen.queryByText(/0 or more/)).toBeNull();
   fireEvent.click(screen.getByTestId("user-approval-required"));
   expect(save.disabled).toBe(false);
 });
@@ -361,7 +386,7 @@ it.each([
   const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
   expect(ids).toHaveLength(2);
   expect(document.getElementById(ids[1])?.textContent).toMatch(
-    /^Enter a duration/,
+    /^Enter a (valid )?duration/,
   );
 });
 
@@ -566,7 +591,7 @@ const HELP = {
   "Session Expiration":
     "Time after which every peer added with SSO login will require re-authentication.",
   "Inactivity Expiration":
-    "Time a peer can stay disconnected from management before re-authentication is required.",
+    "Time a peer can stay disconnected from management before re-authentication is required. Set to 0 to require it immediately.",
 };
 
 it.each([
@@ -585,7 +610,7 @@ it.each([
     ).toBe(HELP[name]);
 
     fireEvent.change(screen.getByTestId(testId), { target: { value: "" } });
-    const error = screen.getByText(/^Enter a duration/).textContent;
+    const error = screen.getByText(/^Enter a (valid )?duration/).textContent;
     expect(computeAccessibleDescription(input)).toBe(`${HELP[name]} ${error}`);
   },
 );

@@ -12,7 +12,7 @@ type SavedExpiration = Expiration & { seconds: number };
 const MAX_DURATION_SECONDS = 9_223_372_036;
 
 const INVALID_ERROR = "Enter a valid duration.";
-const MIN_ERROR = "Enter a duration of at least 1 minute.";
+const MIN_ERROR = "Enter a duration of 0 or more.";
 const MAX_ERROR = "Enter a duration of at most 9,223,372,036 seconds.";
 
 const validLogin = (seconds: number) =>
@@ -33,13 +33,10 @@ export function resolveExpiration(
   }
 
   const edited = draft.value !== saved.value || draft.unit !== saved.unit;
-  if (!edited && kind === "inactivity" && saved.enabled) {
-    // A stored 0 is kept as it is. Anything below 0, or beyond what
-    // management accepts, would expire peers at once or be rejected.
-    if (!Number.isFinite(saved.seconds)) return { error: INVALID_ERROR };
-    if (saved.seconds > MAX_DURATION_SECONDS) return { error: MAX_ERROR };
-    if (saved.seconds < 0) return { error: MIN_ERROR };
-    return saved;
+  // An empty field converts to 0, which is a valid inactivity duration. Do not
+  // let clearing the field turn into "require login immediately".
+  if (kind === "inactivity" && edited && draft.value.trim() === "") {
+    return { error: INVALID_ERROR };
   }
 
   const seconds = edited
@@ -52,12 +49,13 @@ export function resolveExpiration(
   if (seconds > MAX_DURATION_SECONDS) {
     return { error: MAX_ERROR };
   }
-  // Only edits have a one-minute minimum. API values can be shorter.
-  if (seconds < (edited ? 60 : 1)) {
+  // 0 requires login as soon as the peer disconnects.
+  if (seconds < 0) {
     return { error: MIN_ERROR };
   }
 
-  return { ...draft, seconds };
+  // Rounding can produce -0, which would read as a change from 0.
+  return { ...draft, seconds: seconds || 0 };
 }
 
 // After a save, a disabled expiration shows its saved value again. Leave the
