@@ -156,6 +156,8 @@ export default function ConnectProvidersTable({ providers }: Readonly<Props>) {
 
   return (
     <DataTable
+      id="agent-connect-providers"
+      showColumnSettings
       // Minimal-in-a-card, the shape the group detail page gives its
       // secondary tables: this one sits under a heading on a page that
       // already has its own, rather than being the page.

@@ -371,6 +371,7 @@ export const peers = seeds.map((s) => ({
     rosenpass_enabled: s.id === PEER.webServer,
     rosenpass_permissive: false,
     server_ssh_allowed: !!s.ssh,
+    server_vnc_allowed: s.id === PEER.webServer,
   },
 }));
 
@@ -868,6 +869,15 @@ export const auditEvents = [
     USER.owner,
     "acc-storybook",
     { old_network_range: "100.64.0.0/10", new_network_range: "100.92.0.0/16" },
+  ),
+  event(
+    13,
+    "2026-10-08T12:00:00Z",
+    "Exit node created",
+    "exit.node.create",
+    USER.admin,
+    "exit-node-eu",
+    { name: "EU Egress" },
   ),
 ];
 

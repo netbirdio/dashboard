@@ -69,12 +69,11 @@ export default function NetworkTrafficPage() {
           />
         </div>
         <LockedFeatureOverlay feature={"TRAFFIC_EVENTS"}>
-          <EventStreamingCard />
+          <EventStreamingCard eventType={"network_traffic"} />
           <PeersProvider>
             <ServerPaginationProvider
               key={linkedSearch}
               url={"/events/network-traffic"}
-              defaultPageSize={10}
               defaultFilters={defaultFilters}
               initialSearch={linkedSearch}
               enabled={!isTrafficEventsLocked}

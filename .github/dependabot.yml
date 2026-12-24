@@ -1,0 +1,17 @@
+# Version updates for the Red Hat UBI base image only. Dockerfile.ubi pins
+# ubi9/ubi-minimal by digest, so without this nothing ever bumps it.
+# npm is deliberately not listed: npm keeps getting security updates only.
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    allow:
+      # Dependabot names a Docker dependency by image path, without the registry.
+      - dependency-name: "ubi9/ubi-minimal"
+    groups:
+      ubi-base:
+        patterns:
+          - "ubi9/ubi-minimal"

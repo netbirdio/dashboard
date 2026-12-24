@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultPageSize as tableDefaultPageSize } from "@components/table/DataTablePagination";
 import useFetchApi from "@utils/api";
 import React, {
   createContext,
@@ -60,7 +61,7 @@ type ProviderProps = {
 
 export default function ServerPaginationProvider({
   url,
-  defaultPageSize = 50,
+  defaultPageSize = tableDefaultPageSize,
   defaultFilters,
   initialSearch,
   enabled = true,

@@ -476,6 +476,8 @@ export default function AccessControlTable({
         />
       )}
       <DataTable
+        id={isGroupPage ? "group-access-control" : "access-control"}
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         wrapperComponent={isGroupPage ? Card : undefined}

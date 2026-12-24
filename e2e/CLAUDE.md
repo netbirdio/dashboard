@@ -25,6 +25,7 @@ Config: `e2e/playwright.config.ts` (baseURL: `http://localhost:1337`). Auth: `e2
 - Workers: 2 in CI, 4 locally
 - The `account-settings` project runs the `settings-*` specs that save account settings on one worker, since each tab PUTs the whole settings object and two at once revert each other. Add a new spec to `ACCOUNT_SETTINGS_SPECS` when it saves account settings.
 - Don't run a real NetBird client from a test: starting and stopping one changes the runner's network, and the browser on the other worker fails its in-flight requests with `ERR_NETWORK_CHANGED`. Mock the registered peer with `routeMockPeer()` (`helpers/mock-peer.ts`) instead.
+- Management rejects a mocked peer in anything it saves, so a spec that saves an exit node with one also keeps the exit node and its policies in the browser with `routeMockExitNodes()` (`helpers/mock-exit-node.ts`).
 - Retries: 1
 - Viewport: 1920x1080
 - Timeouts: action 10s, navigation 15s
@@ -132,7 +133,7 @@ const page = await context.newPage();
 - **`clearScrollLock(page)`** — Removes Radix artifacts: `data-scroll-locked`, `pointer-events: none`, stale overlay divs.
 
 ### `api.ts`
-Direct REST API helpers that extract Bearer tokens from intercepted responses. Used for cleanup (deleting test artifacts by prefix). Covers: groups, networks, policies, routes, setup keys, DNS zones, nameserver groups, notification channels, reverse proxy services, users.
+Direct REST API helpers that extract Bearer tokens from intercepted responses. Used for cleanup (deleting test artifacts by prefix). Covers: groups, networks, policies, routes, exit nodes, setup keys, DNS zones, nameserver groups, notification channels, reverse proxy services, users.
 
 Pattern: `listX(page)` / `deleteXById(page, id)` / `deleteXByPrefix(page, prefix)`
 
@@ -243,7 +244,7 @@ shared owner page must clear that key again.
 |---------|--------|----------|
 | (top) | Control Center, Peers, Users (its page has Users / Service Users tabs: `users-tab-users`, `users-tab-service-users`), Groups | — |
 | Networking | Access Control | Policies, Posture Checks |
-| Networking | Network Routing | Networks, Routes |
+| Networking | Network Routing | Networks, Exit Nodes, Routes |
 | Networking | Reverse Proxy | Services, Custom Domains, Clusters, Access Logs |
 | Networking | DNS | Nameservers, Zones, DNS Settings |
 | Networking | Traffic Events | — |
@@ -259,7 +260,7 @@ Documentation is in the header's help menu, not the sidebar.
 |------|-----------|-----|
 | Access Control | `access-control.spec.ts`, `access-control-groups.spec.ts` | `@access-control` |
 | DNS | `dns-zones.spec.ts`, `dns-nameservers.spec.ts`, `dns-settings.spec.ts` | `@dns` |
-| Networks | `networks.spec.ts`, `network-routes.spec.ts` | `@network` |
+| Networks | `networks.spec.ts`, `network-routes.spec.ts`, `exit-nodes.spec.ts` | `@network` |
 | Reverse Proxy | `reverse-proxy-services-https.spec.ts`, `reverse-proxy-services-tcp.spec.ts`, `reverse-proxy-services-tls.spec.ts`, `reverse-proxy-services-udp.spec.ts`, `reverse-proxy-custom-domains.spec.ts` | `@reverse-proxy` |
 | Settings | `settings-authentication.spec.ts`, `settings-clients.spec.ts`, `settings-groups.spec.ts`, `settings-networks.spec.ts`, `settings-permissions.spec.ts` | `@settings` |
 | Notifications | `settings-notifications-email.spec.ts`, `settings-notifications-slack.spec.ts`, `settings-notifications-webhook.spec.ts` | `@notifications` |
