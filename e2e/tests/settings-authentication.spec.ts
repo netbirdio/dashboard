@@ -61,8 +61,8 @@ test.describe.serial("Settings - Authentication @settings", () => {
   });
 
   // 0 requires login as soon as a peer disconnects.
-  for (const requested of [15, 0]) {
-    test(`Should persist an inactivity expiration of ${requested} minutes`, async ({
+  for (const minutes of [15, 0]) {
+    test(`Should persist an inactivity expiration of ${minutes} minutes`, async ({
       dashboardAsOwner: page,
     }) => {
       const { origin, token } = await getApiContext(page);
@@ -72,20 +72,31 @@ test.describe.serial("Settings - Authentication @settings", () => {
       });
       expect(accounts.ok()).toBe(true);
       const [{ id, settings }] = await accounts.json();
-      const minutes =
-        settings.peer_inactivity_expiration === requested * 60 ? 20 : requested;
-
-      await navigateTo(page, "/settings");
-      await ensureToggleState(page, "peer-login-expiration", "checked");
-      await ensureToggleState(page, "peer-inactivity-expiration", "checked");
-      const input = page.getByTestId("peer-inactivity-expiration-input");
-      await input.fill(String(minutes));
-      await page.getByTestId("peer-inactivity-expiration-select").click();
-      await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
 
       let testError: unknown;
       let failed = false;
       try {
+        // Start from another duration, so the requested one is always an edit.
+        const prepared = await page.request.put(
+          `${origin}/api/accounts/${id}`,
+          {
+            headers,
+            data: {
+              id,
+              settings: { ...settings, peer_inactivity_expiration: 1200 },
+            },
+          },
+        );
+        expect(prepared.ok()).toBe(true);
+
+        await navigateTo(page, "/settings");
+        await ensureToggleState(page, "peer-login-expiration", "checked");
+        await ensureToggleState(page, "peer-inactivity-expiration", "checked");
+        const input = page.getByTestId("peer-inactivity-expiration-input");
+        await input.fill(String(minutes));
+        await page.getByTestId("peer-inactivity-expiration-select").click();
+        await page.getByTestId("peer-inactivity-expiration-select-minutes").click();
+
         const [response] = await Promise.all([
           page.waitForResponse(
             (resp) =>
