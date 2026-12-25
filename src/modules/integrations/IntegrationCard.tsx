@@ -10,6 +10,7 @@ import * as React from "react";
 import { useMemo } from "react";
 
 type Props<T> = {
+  id?: string;
   image: StaticImport | string;
   name: string;
   description: string;
@@ -28,6 +29,7 @@ type Props<T> = {
 };
 
 export function IntegrationCard<T>({
+  id,
   image,
   name,
   description,
@@ -63,6 +65,7 @@ export function IntegrationCard<T>({
 
   return (
     <div
+      id={id}
       className={cn(
         " border border-nb-gray-900/50 p-5 rounded-lg transition-all h-full flex flex-col justify-between gap-4",
         switchState ? "bg-white dark:bg-nb-gray-930/50" : "bg-nb-gray-930/30",

@@ -25,6 +25,8 @@ type Props = {
   onChange: (value: string) => void;
   location: "setup" | "settings";
   filterByType?: SSOIdentityProviderType[];
+  // Setup only: the integration exists already, so its connector is fixed.
+  locked?: boolean;
 };
 
 export function EmbeddedIdentityProviderSelect({
@@ -32,6 +34,7 @@ export function EmbeddedIdentityProviderSelect({
   onChange,
   location,
   filterByType,
+  locked = false,
 }: Props) {
   const { providers, isEmbeddedIdPEnabled } = useEmbeddedIdentityProviders();
   const router = useRouter();
@@ -79,8 +82,16 @@ export function EmbeddedIdentityProviderSelect({
             providers={filteredProviders}
             value={value}
             onChange={onChange}
+            disabled={locked}
           />
         </div>
+        {locked && (
+          <Callout className={"mt-3 text-left"} variant={"info"}>
+            This integration was already set up with this connector, which
+            cannot be changed. To use another connector, delete the integration
+            and set it up again.
+          </Callout>
+        )}
       </div>
     </div>
   ) : (

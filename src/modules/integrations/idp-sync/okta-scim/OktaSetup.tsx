@@ -11,9 +11,11 @@ import { GradientFadedBackground } from "@components/ui/GradientFadedBackground"
 import { Lightbox } from "@components/ui/Lightbox";
 import { Mark } from "@components/ui/Mark";
 import { MinimalList } from "@components/ui/MinimalList";
+import { notify } from "@components/Notification";
 import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
 import { cn } from "@utils/helpers";
+import { getScimBaseUrl, isNetBirdCloud } from "@utils/netbird";
 import { isEmpty } from "lodash";
 import {
   Box,
@@ -35,6 +37,14 @@ import oktaGroupsAssignments from "@/modules/integrations/idp-sync/okta-scim/ima
 import oktaSCIMToApp from "@/modules/integrations/idp-sync/okta-scim/images/okta-scim-to-app-sync-enabled.png";
 import oktaSSO from "@/modules/integrations/idp-sync/okta-scim/images/okta-sso-configuration.png";
 import oktaSyncGroups from "@/modules/integrations/idp-sync/okta-scim/images/okta-sync-groups.png";
+import {
+  getConnectorConflict,
+  getOktaIntegrationRequest,
+  getOktaSyncMode,
+  getOktaTokenRequest,
+  getSelectableConnectorId,
+  OktaSyncMode,
+} from "@/modules/integrations/idp-sync/okta-scim/oktaSyncMode";
 import { EmbeddedIdentityProviderSelect } from "@/modules/integrations/idp-sync/EmbeddedIdentityProviderSelect";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 import { useEnterpriseConnections } from "@/modules/integrations/sso/useEnterpriseConnections";
@@ -48,7 +58,13 @@ type Props = {
 export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
   const [authToken, setAuthToken] = useState("");
   const [connectorId, setConnectorId] = useState("");
-  const { oktaConnection } = useEnterpriseConnections();
+  // The connector of an Okta integration that already exists. It cannot
+  // change, so the setup resumes with it and the picker stays locked.
+  const [existingConnectorId, setExistingConnectorId] = useState<string>();
+  const { isEmbeddedIdPEnabled, providers } = useEmbeddedIdentityProviders();
+  const mode = getOktaSyncMode(isNetBirdCloud(), isEmbeddedIdPEnabled);
+  const selectedConnectorId = getSelectableConnectorId(connectorId, providers);
+  const { oktaConnection } = useEnterpriseConnections(mode === "sso");
 
   const integrationsRequest = useApiCall<OktaIntegration[]>(
     "/integrations/okta-scim-idp",
@@ -59,43 +75,87 @@ export default function OktaSetup({ open, onOpenChange, onSuccess }: Props) {
     true,
   ).post;
 
-  useEffect(() => {
-    if (!open) return;
-    if (!oktaConnection) return;
-    const getAuthToken = async () => {
-      const integration = await integrationsRequest.get();
-      if (!isEmpty(integration)) {
-        const integrationId = integration[0].id;
-        if (authToken != "") return authToken;
-        const okta = await authTokenRequest(
-          {
-            connection_name: oktaConnection.name,
-          },
-          `/${integrationId}/token`,
-        );
-        if (!okta) return "";
-        return okta.auth_token;
-      } else {
-        const okta = await authTokenRequest({
-          connection_name: oktaConnection.name,
-          ...(connectorId ? { connector_id: connectorId } : {}),
-        });
-        if (!okta) return "";
-        return okta.auth_token;
-      }
-    };
+  const getAuthToken = async () => {
+    const integration = await integrationsRequest.get();
+    if (!isEmpty(integration)) {
+      const conflict = getConnectorConflict(
+        mode,
+        integration[0].connector_id,
+        selectedConnectorId,
+      );
+      if (conflict) throw { code: 409, message: conflict };
+      const integrationId = integration[0].id;
+      if (authToken != "") return authToken;
+      const okta = await authTokenRequest(
+        getOktaTokenRequest(mode, oktaConnection?.name),
+        `/${integrationId}/token`,
+      );
+      if (!okta) return "";
+      return okta.auth_token;
+    }
+    const request = getOktaIntegrationRequest(
+      mode,
+      oktaConnection?.name,
+      selectedConnectorId,
+    );
+    if (!request) return "";
+    const okta = await authTokenRequest(request);
+    if (!okta) return "";
+    return okta.auth_token;
+  };
 
+  // NetBird Cloud: the Okta SSO connection is known when the dialog opens.
+  useEffect(() => {
+    if (!open || mode !== "sso" || !oktaConnection) return;
     getAuthToken().then((t) => setAuthToken(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Self-hosted: a setup that was left after the integration was created
+  // resumes with that integration's connector.
+  useEffect(() => {
+    if (!open || mode !== "connector") return;
+    integrationsRequest
+      .get()
+      .then((integrations) => {
+        const existing = integrations?.[0]?.connector_id;
+        setExistingConnectorId(existing);
+        if (existing) setConnectorId(existing);
+      })
+      .catch(() => setExistingConnectorId(undefined));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Self-hosted: the integration needs the Okta connector, so it is created
+  // when the admin confirms one, not when the dialog opens. The setup moves on
+  // only once there is a token: a failed request keeps the admin on this step
+  // and drops a token cached for an integration deleted since.
+  const onConnectorConfirm = async () => {
+    if (mode !== "connector") return true;
+    const request = getAuthToken();
+    notify({
+      title: "Okta Integration",
+      description: "The Okta integration could not be set up",
+      promise: request,
+      loadingMessage: "Setting up the integration...",
+      showOnlyError: true,
+      preventSuccessToast: true,
+    });
+    const token = await request.catch(() => "");
+    setAuthToken(token);
+    return token !== "";
+  };
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
       {open && (
         <SetupContent
           authToken={authToken}
-          connectorId={connectorId}
+          connectorId={selectedConnectorId}
           onConnectorIdChange={setConnectorId}
+          connectorLocked={!!existingConnectorId}
+          onConnectorConfirm={onConnectorConfirm}
+          mode={mode}
           onSuccess={() => {
             onOpenChange(false);
             onSuccess && onSuccess();
@@ -111,6 +171,9 @@ type ModalProps = {
   authToken: string;
   connectorId?: string;
   onConnectorIdChange?: (value: string) => void;
+  connectorLocked?: boolean;
+  onConnectorConfirm?: () => Promise<boolean>;
+  mode?: OktaSyncMode;
 };
 
 export function SetupContent({
@@ -118,9 +181,13 @@ export function SetupContent({
   authToken,
   connectorId = "",
   onConnectorIdChange,
+  connectorLocked = false,
+  onConnectorConfirm,
+  mode = "sso",
 }: ModalProps) {
   const { isEmbeddedIdPEnabled } = useEmbeddedIdentityProviders();
   const [step, setStep] = useState(isEmbeddedIdPEnabled ? -1 : 0);
+  const [isConfirming, setIsConfirming] = useState(false);
   const maxSteps = 5;
 
   return (
@@ -172,6 +239,7 @@ export function SetupContent({
           onChange={onConnectorIdChange}
           location="setup"
           filterByType={["okta"]}
+          locked={connectorLocked}
         />
       )}
 
@@ -282,12 +350,25 @@ export function SetupContent({
               </p>
             </Steps.Step>
             <Steps.Step step={3}>
-              <p className={"font-normal"}>
-                Opt to <Mark>Enable API integration</Mark> and insert this token
-                into the <Mark>API Token</Mark> field
-              </p>
+              {mode === "connector" ? (
+                <p className={"font-normal"}>
+                  Opt to <Mark>Enable API integration</Mark>, enter this{" "}
+                  <Mark>Base URL</Mark> as the SCIM base URL and insert this
+                  token into the <Mark>API Token</Mark> field
+                </p>
+              ) : (
+                <p className={"font-normal"}>
+                  Opt to <Mark>Enable API integration</Mark> and insert this
+                  token into the <Mark>API Token</Mark> field
+                </p>
+              )}
               <MinimalList
-                data={[{ label: "Authorization (Bearer)", value: authToken }]}
+                data={[
+                  ...(mode === "connector"
+                    ? [{ label: "Base URL", value: getScimBaseUrl() }]
+                    : []),
+                  { label: "Authorization (Bearer)", value: authToken },
+                ]}
               />
             </Steps.Step>
             <Steps.Step step={4} line={false}>
@@ -386,8 +467,13 @@ export function SetupContent({
           <Button
             variant={"primary"}
             className={"w-full"}
-            onClick={() => setStep(step + 1)}
-            disabled={!connectorId || connectorId === ""}
+            onClick={async () => {
+              setIsConfirming(true);
+              const confirmed = (await onConnectorConfirm?.()) ?? true;
+              setIsConfirming(false);
+              if (confirmed) setStep(step + 1);
+            }}
+            disabled={!connectorId || connectorId === "" || isConfirming}
           >
             Continue
             <IconArrowRight size={16} />
