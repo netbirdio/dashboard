@@ -12,12 +12,12 @@ export interface DNSZone {
 export interface DNSRecord {
   id?: string;
   name: string;
-  type: "A" | "AAAA" | "CNAME";
+  type: DNSRecordType;
   content: string;
   ttl: number;
 }
 
-export type DNSRecordType = "A" | "AAAA" | "CNAME";
+export type DNSRecordType = "A" | "AAAA" | "CNAME" | "TXT";
 
 export const DNS_ZONE_DOCS_LINK =
   "https://docs.netbird.io/manage/dns/custom-zones";

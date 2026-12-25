@@ -205,7 +205,7 @@ export const DNSZonesProvider = ({ children }: Props) => {
     const choice = await confirm({
       title: `Add new record to '${zone.name}'?`,
       description:
-        "Add either an A, AAAA or a CNAME record to control domain name resolution for your network.",
+        "Add an A, AAAA, CNAME or TXT record to control domain name resolution for your network.",
       confirmText: "Add Record",
       cancelText: "Later",
       type: "default",
