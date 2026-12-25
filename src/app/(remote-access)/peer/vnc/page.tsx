@@ -594,6 +594,9 @@ function VNCSession({
               : vnc.setShowRemoteCursor
           }
           viewOnly={vnc.viewOnly}
+          displays={vnc.displays}
+          selectedDisplay={vnc.selectedDisplay}
+          onSelectDisplay={isExternal ? undefined : vnc.selectDisplay}
           onDisconnect={vnc.disconnect}
         />
       )}
