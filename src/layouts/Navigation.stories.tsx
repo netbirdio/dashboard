@@ -247,14 +247,31 @@ export const CollapsedSidebar: Story = {
 /* The mobile drawer. The menu button only shows on small screens, so it is
    clicked directly; the drawer then opens at any width. */
 export const MobileDrawer: Story = {
+  parameters: {
+    api: {
+      "GET /instance/version": {
+        management_current_version: "0.60.0",
+        management_available_version: "0.61.0",
+        dashboard_available_version: "2.20.0",
+        management_update_available: true,
+      },
+    },
+  },
   play: async () => {
     await peersLoaded();
     document
       .querySelector<HTMLElement>("button.md\\:hidden, .md\\:hidden button")
       ?.click();
     await until(() => {
-      if (document.querySelectorAll("[data-navigation]").length < 2)
-        throw new Error("drawer not open");
+      const drawer = document.querySelector<HTMLElement>(
+        "[data-navigation]:not(.md\\:block)",
+      );
+      const viewport = drawer?.querySelector<HTMLElement>(
+        "[data-radix-scroll-area-viewport]",
+      );
+      if (!viewport) throw new Error("drawer not open");
+      if (viewport.getBoundingClientRect().bottom > window.innerHeight + 1)
+        throw new Error("bottom of the drawer is out of reach");
     });
   },
 };

@@ -140,7 +140,7 @@ function DashboardPageContent({
           {mobileNavOpen && (
             <motion.div
               className={
-                "h-screen bg-nb-gray dark:bg-nb-gray-950 w-11/12 max-w-[22rem]"
+                "flex h-dvh flex-col bg-nb-gray dark:bg-nb-gray-950 w-11/12 max-w-[22rem]"
               }
               layout={true}
               transition={{
