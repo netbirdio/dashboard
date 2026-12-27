@@ -1,12 +1,18 @@
 import { notify } from "@components/Notification";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function useCopyToClipboard(
   textToCopy?: string,
   options?: { silent?: boolean },
 ) {
   const wrapper = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  // A second copy should restart the feedback even while the checkmark is visible.
+  const [copyCount, setCopyCount] = useState(0);
+  useEffect(() => {
+    if (!copyCount) return;
+    const timeout = setTimeout(() => setCopyCount(0), 400);
+    return () => clearTimeout(timeout);
+  }, [copyCount]);
   const copyToClipboard = async (
     description = "Text has been copied to your clipboard.",
   ) => {
@@ -14,7 +20,7 @@ export default function useCopyToClipboard(
     if (!copy) return;
     try {
       await navigator.clipboard.writeText(copy);
-      setCopied(true);
+      setCopyCount((count) => count + 1);
 
       if (!options?.silent) {
         notify({
@@ -22,15 +28,10 @@ export default function useCopyToClipboard(
           description: description,
         });
       }
-
-      const timeout = setTimeout(() => {
-        setCopied(false);
-        clearTimeout(timeout);
-      }, 400);
     } catch (err) {
       return;
     }
   };
 
-  return [wrapper, copyToClipboard, copied] as const;
+  return [wrapper, copyToClipboard, copyCount > 0] as const;
 }
