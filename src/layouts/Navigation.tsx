@@ -71,6 +71,7 @@ export default function Navigation({
   const { only: agentNetworkOnly, enabled: agentNetworkEnabled } =
     useAgentNetworkMode();
   const { inset } = useAssistantSidebar();
+  const desktopHeight = `calc(100vh - ${headerHeight + bannerHeight + inset * 2}px)`;
   // Caller-scoped: true whenever the caller's own policies grant access to
   // at least one provider, independent of any agent_network permission —
   // this is what lets plain users (limited view included) reach Connect Agent
@@ -106,25 +107,19 @@ export default function Navigation({
         "whitespace-nowrap md:border-r dark:border-zinc-700/40 bg-nb-gray relative group/navigation transition-all",
         hideOnMobile ? "hidden md:block" : "",
         fullWidth
-          ? "w-auto max-w-[22rem]"
+          ? "min-h-0 flex-1 w-auto max-w-[22rem]"
           : "w-[14rem] max-w-[14rem] min-w-[14rem] overflow-hidden",
         // Absolute, not fixed: a fixed rail escapes the card's `overflow-hidden`
         // and paints over its rounded edge.
         isNavigationCollapsed &&
           "md:w-[60px] md:min-w-[60px] md:absolute md:left-0 md:top-0 md:overflow-hidden md:hover:w-[14rem] md:hover:max-w-[14rem] md:hover:min-w-[14rem] md:z-50",
       )}
-      style={{
-        height: `calc(100vh - ${headerHeight + bannerHeight + inset * 2}px)`,
-      }}
+      style={{ height: fullWidth ? undefined : desktopHeight }}
     >
-      <div className={cn(fullWidth ? "w-10/12" : "relative z-0")}>
+      <div className={cn(fullWidth ? "h-full w-10/12" : "relative z-0")}>
         <ScrollArea
           scrollbars={"vertical"}
-          style={{
-            height: !fullWidth
-              ? `calc(100vh - ${headerHeight + bannerHeight + inset * 2}px)`
-              : "100%",
-          }}
+          style={{ height: fullWidth ? "100%" : desktopHeight }}
         >
           <div
             className={cn(
@@ -134,11 +129,7 @@ export default function Navigation({
               isNavigationCollapsed &&
                 "md:w-[60px] md:min-w-[60px] md:group-hover/navigation:w-[14rem] md:group-hover/navigation:max-w-[14rem] md:group-hover/navigation:min-w-[14rem]",
             )}
-            style={{
-              minHeight: !fullWidth
-                ? `calc(100vh - ${headerHeight + bannerHeight + inset * 2}px)`
-                : "100%",
-            }}
+            style={{ minHeight: fullWidth ? "100%" : desktopHeight }}
           >
             {/* What both products work with: Control Center maps the
                 connections between devices, networks and AI providers;
