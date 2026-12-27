@@ -37,6 +37,30 @@ describe("useCopyToClipboard", () => {
     expect(result.current[2]).toBe(false);
   });
 
+  it.each(["reset first", "write first"])(
+    "restarts feedback when the next write and reset are batched (%s)",
+    async (order) => {
+      const { result } = renderHook(() => useCopyToClipboard("example"));
+      await act(() => result.current[1]());
+
+      const write = Promise.withResolvers<void>();
+      writeText.mockReturnValueOnce(write.promise);
+      const pending = result.current[1]();
+      await act(async () => {
+        if (order === "reset first") vi.advanceTimersByTime(400);
+        write.resolve();
+        await pending;
+        if (order === "write first") vi.advanceTimersByTime(400);
+      });
+
+      expect(result.current[2]).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(result.current[2]).toBe(false);
+    },
+  );
+
   it("cancels the reset when the component unmounts", async () => {
     const { result, unmount } = renderHook(() => useCopyToClipboard("example"));
 

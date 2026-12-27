@@ -6,11 +6,12 @@ export default function useCopyToClipboard(
   options?: { silent?: boolean },
 ) {
   const wrapper = useRef<HTMLDivElement>(null);
-  // A second copy should restart the feedback even while the checkmark is visible.
+  // A reset can be batched with the next write. Only expire the copy it belongs to.
   const [copyCount, setCopyCount] = useState(0);
+  const [expiredCopy, setExpiredCopy] = useState(0);
   useEffect(() => {
     if (!copyCount) return;
-    const timeout = setTimeout(() => setCopyCount(0), 400);
+    const timeout = setTimeout(() => setExpiredCopy(copyCount), 400);
     return () => clearTimeout(timeout);
   }, [copyCount]);
   const copyToClipboard = async (
@@ -33,5 +34,5 @@ export default function useCopyToClipboard(
     }
   };
 
-  return [wrapper, copyToClipboard, copyCount > 0] as const;
+  return [wrapper, copyToClipboard, copyCount !== expiredCopy] as const;
 }
