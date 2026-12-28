@@ -1,0 +1,139 @@
+import Button from "@components/Button";
+import HelpText from "@components/HelpText";
+import { Input } from "@components/Input";
+import { Label } from "@components/Label";
+import { notify } from "@components/Notification";
+import Paragraph from "@components/Paragraph";
+import { VerticalTabs } from "@components/VerticalTabs";
+import * as Tabs from "@radix-ui/react-tabs";
+import { useApiCall } from "@utils/api";
+import { validator } from "@utils/helpers";
+import { GlobeIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import { useMemo, useState } from "react";
+import { useSWRConfig } from "swr";
+import MSPIcon from "@/assets/icons/MSPIcon";
+import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
+import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
+import { useLoggedInUser } from "@/contexts/UsersProvider";
+
+const useCanActivateMSP = () => {
+  const { mspInfo, isActive } = useMSP();
+  const { isOwner } = useLoggedInUser();
+  return isOwner && !isActive && mspInfo?.can_activate === true;
+};
+
+export const MSPActivationTabTrigger = () => {
+  const canActivate = useCanActivateMSP();
+  if (!canActivate) return null;
+
+  return (
+    <VerticalTabs.Trigger value={"msp"} data-testid={"settings-tab-msp"}>
+      <MSPIcon size={14} />
+      MSP
+    </VerticalTabs.Trigger>
+  );
+};
+
+export const MSPActivationTab = () => {
+  const canActivate = useCanActivateMSP();
+  if (!canActivate) return null;
+  return <MSPActivationTabContent />;
+};
+
+const MSPActivationTabContent = () => {
+  const { mutate } = useSWRConfig();
+  const router = useRouter();
+  const mspRequest = useApiCall<unknown>("/integrations/msp", true);
+
+  const [name, setName] = useState("");
+  const [domain, setDomain] = useState("");
+  const [isActivating, setIsActivating] = useState(false);
+
+  const domainError = useMemo(() => {
+    if (domain === "") return "";
+    const isValid = validator.isValidDomain(domain, {
+      allowWildcard: false,
+      allowOnlyTld: false,
+      preventLeadingAndTrailingDots: true,
+    });
+    return isValid ? "" : "Please enter a valid domain, e.g. netbird.io";
+  }, [domain]);
+
+  const canSubmit =
+    name.trim() !== "" && domain !== "" && domainError === "" && !isActivating;
+
+  const activate = () => {
+    setIsActivating(true);
+    const promise = mspRequest
+      .post({ name: name.trim(), domain })
+      .then(async () => {
+        // The tenants page redirects away until the account is a known MSP.
+        await mutate("/integrations/msp");
+        mutate("/integrations/msp/switcher");
+        router.push("/tenants");
+      })
+      .finally(() => setIsActivating(false));
+
+    notify({
+      title: "Managed Service Provider",
+      description: "MSP has been activated for this account.",
+      loadingMessage: "Activating MSP...",
+      promise,
+    });
+  };
+
+  return (
+    <Tabs.Content value={"msp"}>
+      <div className={"p-default py-6 max-w-2xl"}>
+        <h1 className={"mt-0"}>Managed Service Provider</h1>
+        <Paragraph className={"block"}>
+          Manage multiple customers and their networks from this account. Each
+          customer becomes a tenant with its own users, peers and settings.
+        </Paragraph>
+        <Paragraph>
+          <MSPTenantDocsLink />
+        </Paragraph>
+
+        <div className={"flex flex-col gap-6 mt-6"}>
+          <div>
+            <Label>Name</Label>
+            <HelpText>The name of your organization.</HelpText>
+            <Input
+              value={name}
+              data-testid={"msp-name"}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={"Acme Inc."}
+            />
+          </div>
+          <div>
+            <Label>Login Domain</Label>
+            <HelpText>
+              The email domain your own users sign in with. It can&apos;t be
+              used for a tenant.
+            </HelpText>
+            <Input
+              customPrefix={<GlobeIcon size={16} />}
+              value={domain}
+              error={domainError}
+              data-testid={"msp-domain"}
+              onChange={(e) => setDomain(e.target.value.trim())}
+              placeholder={"acme.com"}
+            />
+          </div>
+          <div>
+            <Button
+              variant={"primary"}
+              disabled={!canSubmit}
+              data-testid={"msp-activate"}
+              onClick={activate}
+            >
+              Activate MSP
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Tabs.Content>
+  );
+};

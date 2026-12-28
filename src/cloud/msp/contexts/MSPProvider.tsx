@@ -1,11 +1,10 @@
 import FullScreenLoading from "@components/ui/FullScreenLoading";
 import useFetchApi from "@utils/api";
-import { isNetBirdCloud } from "@utils/netbird";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { MSP } from "@/cloud/msp/interfaces/MSP";
 import { TenantListItem, TenantStatus } from "@/cloud/msp/interfaces/Tenant";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
-import { useLoggedInUser } from "@/contexts/UsersProvider";
+import { useIsLicensed } from "@/hooks/useIsLicensed";
 
 type Props = {
   children: React.ReactNode;
@@ -36,23 +35,25 @@ const MSPContext = React.createContext(
 );
 
 export default function MSPProvider({ children }: Readonly<Props>) {
-  // MSP is a NetBird Cloud-only feature. Skip the calls on self-hosted
-  // deployments where the endpoints are not served.
-  const isCloud = isNetBirdCloud();
+  // Open-source management servers don't serve the MSP endpoints, so the calls
+  // wait until the server is known to be licensed. Cloud always is.
+  const { isLicensed, isLoading: isLicenseLoading } = useIsLicensed();
   const {
     data: mspInfo,
-    isLoading: isMspInfoLoading,
+    isLoading: isMspInfoFetching,
     error,
-  } = useFetchApi<MSP>("/integrations/msp", true, true, isCloud);
-  const { isOwner } = useLoggedInUser();
+  } = useFetchApi<MSP>("/integrations/msp", true, true, isLicensed);
+  const isMspInfoLoading = isLicenseLoading || isMspInfoFetching;
 
-  const { data: tenantListItems, isLoading: isTenantListItemsLoading } =
+  const { data: tenantListItems, isLoading: isTenantListItemsFetching } =
     useFetchApi<TenantListItem[]>(
       "/integrations/msp/switcher",
       true,
       true,
-      isCloud,
+      isLicensed,
     );
+  const isTenantListItemsLoading =
+    isLicenseLoading || isTenantListItemsFetching;
 
   const { globalApiParams, setGlobalApiParams } = useApplicationContext();
   const currentAccountId = globalApiParams?.account;

@@ -1,4 +1,5 @@
 import useFetchApi from "@utils/api";
+import { isBillingEnabled } from "@utils/netbird";
 import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import { useTenants } from "@/cloud/msp/contexts/TenantsProvider";
@@ -31,7 +32,7 @@ export const useTenantPlan = ({ tenant, withUsage = true }: Props) => {
       `/integrations/billing/usage?account=${tenant.id}`,
       true,
       false,
-      withUsage,
+      withUsage && isBillingEnabled(),
     );
 
   // Subscription status

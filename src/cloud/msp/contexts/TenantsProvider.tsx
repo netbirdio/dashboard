@@ -1,5 +1,6 @@
 import { notify } from "@components/Notification";
 import useFetchApi, { useApiCall } from "@utils/api";
+import { isBillingEnabled } from "@utils/netbird";
 import * as React from "react";
 import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
@@ -146,6 +147,14 @@ export const TenantsProvider = ({ children }: Props) => {
     return promise;
   };
 
+  const closeTenantModals = () => {
+    setDomainVerificationModal(false);
+    setCurrentDNSChallenge("");
+    setAccountModal(false);
+    setInitialTab(undefined);
+    setCurrentTenant(undefined);
+  };
+
   const verifyDomain = async (tenant?: Tenant, openModal?: boolean) => {
     let t = tenant || currentTenant;
     if (!t) return;
@@ -154,12 +163,21 @@ export const TenantsProvider = ({ children }: Props) => {
     const dnsPromise = tenantRequest
       .post({}, `/${t.id}/dns`)
       .then(() => {
-        setCurrentTenant(t);
-        setSubscriptionModal(true);
+        mutate("/integrations/msp/tenants");
+        mutate("/integrations/msp/switcher");
+        if (isBillingEnabled()) {
+          setCurrentTenant(t);
+          setSubscriptionModal(true);
+        } else {
+          closeTenantModals();
+        }
       })
-      .catch((res) => {
+      .catch((err) => {
+        // The challenge only comes back when the record is missing. Any other
+        // failure keeps its own message.
+        if (!err?.dns_challenge) throw err;
         setCurrentTenant(t);
-        setCurrentDNSChallenge(res.dns_challenge as string);
+        setCurrentDNSChallenge(err.dns_challenge as string);
         openModal && setDomainVerificationModal(true);
         throw { code: 501 };
       });
@@ -304,16 +322,11 @@ export const TenantsProvider = ({ children }: Props) => {
             setDomainVerificationModal(false);
             setCurrentDNSChallenge("");
             setInitialTab(undefined);
-            setSubscriptionModal(true);
+            if (isBillingEnabled()) setSubscriptionModal(true);
           }}
           onCancel={() => {
             mutate("/integrations/msp/tenants");
-            setDomainVerificationModal(false);
-            setCurrentDNSChallenge("");
-
-            setAccountModal(false);
-            setInitialTab(undefined);
-            setCurrentTenant(undefined);
+            closeTenantModals();
           }}
         />
       )}

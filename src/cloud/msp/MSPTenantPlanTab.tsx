@@ -1,4 +1,5 @@
 import { TabsContent, TabsTrigger } from "@components/Tabs";
+import { isBillingEnabled } from "@utils/netbird";
 import { CreditCardIcon } from "lucide-react";
 import * as React from "react";
 import { useTenantPlan } from "@/cloud/msp/hooks/useTenantPlan";
@@ -21,7 +22,7 @@ export const MSPTenantPlanTab = ({ tenant }: Props) => {
   } = useTenantPlan({ tenant });
 
   const isActive = tenant.status === TenantStatus.Active;
-  if (!isActive) return null;
+  if (!isActive || !isBillingEnabled()) return null;
 
   return (
     <TabsContent value={"plan"} className={"px-8 pb-6"}>
@@ -55,7 +56,7 @@ export const MSPTenantPlanTabTrigger = ({ tenant }: Props) => {
   if (!tenant) return null;
 
   const isActive = tenant.status === TenantStatus.Active;
-  if (!isActive) return null;
+  if (!isActive || !isBillingEnabled()) return null;
 
   return (
     <TabsTrigger value={"plan"}>

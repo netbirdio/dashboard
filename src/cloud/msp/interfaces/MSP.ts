@@ -15,5 +15,9 @@ export interface MSP {
 
   status: TenantStatus;
 
+  // Set for accounts that are not an MSP yet, when the server lets the caller
+  // activate MSP without an invitation.
+  can_activate?: boolean;
+
   reseller_status?: "active" | "invited";
 }

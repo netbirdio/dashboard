@@ -1,5 +1,4 @@
 import SidebarItem from "@components/SidebarItem";
-import { isNetBirdCloud } from "@utils/netbird";
 import * as React from "react";
 import { useMemo } from "react";
 import MSPIcon from "@/assets/icons/MSPIcon";
@@ -20,15 +19,13 @@ export const MSPNavigationItem = () => {
   if (!showNavigationItem) return;
 
   return (
-    isNetBirdCloud() && (
-      <SidebarItem
-        icon={<MSPIcon size={16} />}
-        visible={permission?.tenants?.read}
-        label={<div className={"flex items-center gap-2"}>Tenants</div>}
-        href={"/tenants"}
-        exactPathMatch={true}
-        labelClassName={"-left-[1.5px] relative"}
-      />
-    )
+    <SidebarItem
+      icon={<MSPIcon size={16} />}
+      visible={permission?.tenants?.read}
+      label={<div className={"flex items-center gap-2"}>Tenants</div>}
+      href={"/tenants"}
+      exactPathMatch={true}
+      labelClassName={"-left-[1.5px] relative"}
+    />
   );
 };

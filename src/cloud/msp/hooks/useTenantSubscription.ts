@@ -1,4 +1,5 @@
 import useFetchApi from "@utils/api";
+import { isBillingEnabled } from "@utils/netbird";
 import { useMemo } from "react";
 import { PlanTier, Subscription } from "@/interfaces/Subscription";
 
@@ -15,7 +16,7 @@ export const useTenantSubscription = ({
       `/integrations/billing/subscription?account=${tenantId}`,
       true,
       false,
-      allowFetch,
+      allowFetch && isBillingEnabled(),
       {
         ignoreGlobalParams: true,
       },
