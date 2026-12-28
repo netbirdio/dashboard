@@ -9,11 +9,11 @@
  * Only point the suite at a disposable instance: the reset deletes every
  * policy, route, network, setup key, peer, nameserver group and group.
  */
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { getApiContext } from "../helpers/api";
-import { loginToApp } from "../helpers/auth";
+import { credentialsFor, loginToApp } from "../helpers/auth";
 
 const AUTH_DIR = path.resolve(__dirname, "../fixtures/auth");
 
@@ -124,6 +124,24 @@ async function restoreDefaultPolicy(page: Page, api: Api) {
   }
 }
 
+// A server without an account sends every visitor to its setup page.
+async function setUpNewServer(page: Page) {
+  const resp = await page.request.get("/api/instance");
+  if (!resp.ok()) return;
+  const { setup_required } = (await resp.json()) as { setup_required: boolean };
+  if (!setup_required) return;
+
+  const { username, password } = credentialsFor("owner");
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/setup$/);
+  await page.getByPlaceholder("Your name").fill("Owner");
+  await page.getByPlaceholder("admin@example.com").fill(username);
+  await page.getByPlaceholder("Enter a strong password").fill(password);
+  await page.getByPlaceholder("Re-enter your password").fill(password);
+  await page.getByRole("button", { name: "Create Admin Account" }).click();
+  await expect(page).not.toHaveURL(/\/setup$/);
+}
+
 // App-vs-spec version skew is the most common cause of failures against a
 // deployed target, so put the deployed versions next to the results.
 async function logDeployedVersions(page: Page) {
@@ -147,6 +165,7 @@ async function logDeployedVersions(page: Page) {
 
 test.describe("Deployed Setup", () => {
   test("reset account and save auth state", async ({ page }) => {
+    await setUpNewServer(page);
     await loginToApp(page, "owner");
     const api = await getApiContext(page);
     await logDeployedVersions(page);

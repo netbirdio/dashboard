@@ -102,6 +102,7 @@ const TenantDropdown = ({ tenants, currentAccount, mspAccount }: Props) => {
         <PopoverTrigger asChild>
           <Button
             className={"h-12 pr-3 pl-2 relative -top-[0.22rem]"}
+            data-testid={"msp-tenants-switcher"}
             variant={"default-outline"}
           >
             <TenantItem
