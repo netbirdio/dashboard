@@ -1,6 +1,6 @@
 import { notify } from "@components/Notification";
 import useFetchApi, { useApiCall } from "@utils/api";
-import { isBillingEnabled } from "@utils/netbird";
+import { isBillingEnabled, isNetBirdCloud } from "@utils/netbird";
 import * as React from "react";
 import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
@@ -184,7 +184,10 @@ export const TenantsProvider = ({ children }: Props) => {
 
     notify({
       title: `Verification of ${domain}`,
-      description: "The domain ownership has been verified successfully.",
+      // Self-hosted servers can activate a tenant without a domain check.
+      description: isNetBirdCloud()
+        ? "The domain ownership has been verified successfully."
+        : "The tenant is active now.",
       loadingTitle: `Verifying ownership of ${domain}`,
       loadingMessage: "Please wait while we verify the domain ownership...",
       promise: dnsPromise,
