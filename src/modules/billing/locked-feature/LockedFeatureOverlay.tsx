@@ -30,8 +30,6 @@ export const LockedFeatureOverlay = ({
         opacity: opacity / 100,
       }}
       tabIndex={-1}
-      // Keeps locked content out of the tab order and away from assistive clicks.
-      inert
       // Capture phase, so a child's own key handler never runs.
       onKeyUpCapture={preventKeyboardEvents}
       onKeyDownCapture={preventKeyboardEvents}
