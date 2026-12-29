@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import IntegrationsPage from "@/app/(dashboard)/(cloud)/integrations/page";
 import DashboardLayout from "@/layouts/DashboardLayout";
-import { eventStreamSinks, freeSubscription } from "@/storybook/fixtures";
+import {
+  account,
+  eventStreamSinks,
+  freeSubscription,
+} from "@/storybook/fixtures";
 import { memoryApi, modalTab, walk } from "@/storybook/integrations";
 import {
   click,
@@ -96,6 +100,35 @@ export const ProvidersNoneConfigured: Story = {
 export const ProvidersDisabled: Story = {
   parameters: api(eventStreamSinks.map((s) => ({ ...s, enabled: false }))),
   play: listed,
+};
+export const UserEmailsEnabled: Story = {
+  parameters: {
+    api: {
+      ...api().api,
+      "GET /accounts": [
+        {
+          ...account,
+          settings: {
+            ...account.settings,
+            extra: {
+              ...account.settings.extra,
+              user_email_mapping_enabled: true,
+            },
+          },
+        },
+      ],
+    },
+  },
+  play: listed,
+};
+export const EnableUserEmailsConfirm: Story = {
+  parameters: api(),
+  play: async () => {
+    await listed();
+    await clickText("Include user emails");
+    await findText("Include user emails in streamed events?");
+    await settle(300);
+  },
 };
 export const Locked: Story = {
   parameters: {

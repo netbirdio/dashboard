@@ -30,8 +30,9 @@ export const LockedFeatureOverlay = ({
         opacity: opacity / 100,
       }}
       tabIndex={-1}
-      onKeyUp={preventKeyboardEvents}
-      onKeyDown={preventKeyboardEvents}
+      // Capture phase, so a child's own key handler never runs.
+      onKeyUpCapture={preventKeyboardEvents}
+      onKeyDownCapture={preventKeyboardEvents}
     >
       {children}
     </div>
