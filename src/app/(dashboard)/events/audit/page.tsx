@@ -39,7 +39,7 @@ export default function Activity() {
         </Paragraph>
       </div>
       <RestrictedAccess page={"Activity"} hasAccess={permission.events.read}>
-        <EventStreamingCard />
+        <EventStreamingCard eventType={"activity"} />
         <ActivityTable
           events={events}
           isLoading={isLoading}

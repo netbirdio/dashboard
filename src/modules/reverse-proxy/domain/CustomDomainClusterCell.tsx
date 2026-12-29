@@ -1,6 +1,7 @@
 "use client";
 
 import Badge from "@components/Badge";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { Globe, Server } from "lucide-react";
 import React from "react";
 import { ReverseProxyDomain } from "@/interfaces/ReverseProxy";
@@ -24,10 +25,10 @@ export default function CustomDomainClusterCell({ domain }: Readonly<Props>) {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Badge variant={"gray"} className={"font-normal"}>
-        <Server size={11} className={"text-nb-gray-400"} />
-        {domain.target_cluster}
+    <div className="flex items-center gap-2 min-w-0">
+      <Badge variant={"gray"} className={"font-normal min-w-0 max-w-full"}>
+        <Server size={11} className={"text-nb-gray-400 shrink-0"} />
+        <TextWithTooltip text={domain.target_cluster} fluid={true} />
       </Badge>
     </div>
   );

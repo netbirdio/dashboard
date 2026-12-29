@@ -3,7 +3,6 @@ import Card from "@components/Card";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import DataTableRefreshButton from "@components/table/DataTableRefreshButton";
-import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
 import NoResults from "@components/ui/NoResults";
 import {
   ColumnDef,
@@ -43,7 +42,8 @@ const MinimalPeersTableColumns: ColumnDef<Peer>[] = [
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
     sortingFn: "text",
-    cell: ({ row }) => <PeerNameCell peer={row.original} />,
+    meta: { minWidth: 280, className: "group/name-cell" },
+    cell: ({ row }) => <PeerNameCell peer={row.original} fluid={true} />,
   },
   {
     id: "connected",
@@ -67,7 +67,8 @@ const MinimalPeersTableColumns: ColumnDef<Peer>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Address</DataTableHeader>;
     },
-    cell: ({ row }) => <PeerAddressCell peer={row.original} />,
+    meta: { minWidth: 300 },
+    cell: ({ row }) => <PeerAddressCell peer={row.original} fluid={true} />,
   },
   {
     accessorKey: "last_seen",
@@ -119,6 +120,8 @@ export default function MinimalPeersTable({
 
   return (
     <DataTable
+      id="user-peers"
+      showColumnSettings
       wrapperComponent={Card}
       wrapperProps={{ className: "mt-6 w-full" }}
       headingTarget={headingTarget}
@@ -223,8 +226,6 @@ export default function MinimalPeersTable({
               Offline
             </ButtonGroup.Button>
           </ButtonGroup>
-
-          <DataTableRowsPerPage table={table} disabled={peers?.length == 0} />
 
           <DataTableRefreshButton
             isDisabled={peers?.length == 0}

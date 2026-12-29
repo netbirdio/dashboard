@@ -5,7 +5,6 @@ import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import { DataTableMultiSelectPopup } from "@components/table/DataTableMultiSelectPopup";
 import DataTableRefreshButton from "@components/table/DataTableRefreshButton";
-import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
 import {
   CheckboxListPicker,
   formatCheckboxChip,
@@ -27,9 +26,10 @@ import NoResults from "@components/ui/NoResults";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { Trash2 } from "lucide-react";
+import { MoreVertical, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { userEvent } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { TABLE_SETTINGS_KEY } from "@/hooks/useTableSettings";
 import {
   clickOpen,
   Controlled,
@@ -182,6 +182,27 @@ const columns: ColumnDef<PeerRow>[] = [
   },
 ];
 
+// Like the real tables: a row menu in a `pr-4` cell, under the settings button.
+const columnsWithActions: ColumnDef<PeerRow>[] = [
+  ...columns,
+  {
+    id: "actions",
+    header: "",
+    meta: { fit: true },
+    cell: () => (
+      <div className={"flex justify-end pr-4"}>
+        <Button
+          variant={"secondary"}
+          className={"!px-3 dark:border"}
+          border={0}
+        >
+          <MoreVertical size={16} className={"shrink-0"} />
+        </Button>
+      </div>
+    ),
+  },
+];
+
 const filterDefs = [
   {
     id: "connected",
@@ -220,12 +241,14 @@ function PeersTable({
   selected = { 1: true },
   isLoading = false,
   withFilters = false,
+  showColumnSettings,
 }: {
   data?: PeerRow[];
   pageSize?: number;
   selected?: Record<string, boolean>;
   isLoading?: boolean;
   withFilters?: boolean;
+  showColumnSettings?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "name", desc: false },
@@ -234,7 +257,7 @@ function PeersTable({
   return (
     <DataTable
       text={"Peers"}
-      columns={columns}
+      columns={showColumnSettings ? columnsWithActions : columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}
@@ -245,6 +268,8 @@ function PeersTable({
       isLoading={isLoading}
       searchPlaceholder={"Search by name or IP..."}
       showResetFilterButton={false}
+      id={showColumnSettings ? "story-peers" : undefined}
+      showColumnSettings={showColumnSettings}
       initialFilters={
         withFilters ? [{ id: "connected", value: true }] : undefined
       }
@@ -265,7 +290,6 @@ function PeersTable({
           {withFilters && (
             <TableFiltersButton table={table} filters={filterDefs} />
           )}
-          <DataTableRowsPerPage table={table} disabled={data.length === 0} />
           <DataTableRefreshButton onClick={() => {}} isDisabled={false} />
         </>
       )}
@@ -276,6 +300,8 @@ function PeersTable({
 const meta: Meta = {
   title: "Components/DataTable",
   parameters: { nextjs: { navigation: { pathname: "/peers" } } },
+  // Every story starts from the default columns and rows per page.
+  beforeEach: () => localStorage.removeItem(TABLE_SETTINGS_KEY),
   play: async () => {
     await waitForMotion();
   },
@@ -326,11 +352,60 @@ export const FilterPopoverOpen: StoryObj = {
   },
 };
 
-export const RowsPerPageOpen: StoryObj = {
-  render: () => <PeersTable />,
+export const ColumnSettingsPopover: StoryObj = {
+  render: () => <PeersTable showColumnSettings />,
   play: async (ctx) => {
     await waitForMotion();
-    await clickOpen("[data-testid=rows-per-page]")(ctx);
+    await clickOpen("[data-testid=table-settings]")(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await body.findByRole("switch", { name: /show address/i });
+    await waitForMotion();
+  },
+};
+
+// A minimal table that shows all its rows, like the DNS records of a zone:
+// its settings have no rows per page.
+const manyRows: PeerRow[] = Array.from({ length: 500 }, (_, i) => ({
+  ...rows[i % rows.length],
+  id: String(i + 1),
+  name: `${rows[i % rows.length].name}-${i + 1}`,
+}));
+
+// A full page of 500 rows, to see that toggling columns stays responsive.
+export const ColumnSettingsLargePage: StoryObj = {
+  render: () => (
+    <PeersTable data={manyRows} pageSize={500} showColumnSettings />
+  ),
+  play: async (ctx) => {
+    await waitForMotion();
+    await clickOpen("[data-testid=table-settings]")(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await body.findByRole("switch", { name: /show address/i });
+    await waitForMotion();
+  },
+};
+
+export const ColumnSettingsMinimal: StoryObj = {
+  render: () => (
+    <DataTable
+      text={"Peers"}
+      columns={columnsWithActions}
+      data={rows}
+      minimal
+      manualPagination
+      initialPageSize={rows.length}
+      showSearchAndFilters={false}
+      keepStateInLocalStorage={false}
+      id={"story-minimal-peers"}
+      showColumnSettings
+    />
+  ),
+  play: async (ctx) => {
+    await waitForMotion();
+    await clickOpen("[data-testid=table-settings]")(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await body.findByRole("switch", { name: /show address/i });
+    await waitForMotion();
   },
 };
 

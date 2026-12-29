@@ -90,6 +90,7 @@ await Promise.all(
       try {
         await shoot(page, story);
       } catch {
+        removeShots(story);
         retry.push(story);
       }
     }
@@ -106,6 +107,7 @@ if (retry.length) {
     } catch (error) {
       failed++;
       console.error(`✗ ${story.id}: ${error.message}`);
+      removeShots(story);
     }
   }
 }
@@ -176,6 +178,14 @@ async function openPage() {
     if (match) unmocked.add(match[1]);
   });
   return page;
+}
+
+// run.sh reads a missing screenshot as a failed story, so a failed attempt
+// must not leave shots behind: neither partial ones from this attempt (the
+// base shot written before hover failed) nor ones from an earlier run.
+function removeShots(story) {
+  for (const suffix of ["", "--hover", "--focus"])
+    fs.rmSync(path.join(out, `${story.id}${suffix}.png`), { force: true });
 }
 
 async function shoot(page, story) {

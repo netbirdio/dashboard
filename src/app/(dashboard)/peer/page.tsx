@@ -16,6 +16,7 @@ import { PageNotFound } from "@components/ui/PageNotFound";
 import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import useRedirect from "@hooks/useRedirect";
+import { IconDirectionSign } from "@tabler/icons-react";
 import useFetchApi from "@utils/api";
 import { singularize } from "@utils/helpers";
 import dayjs from "dayjs";
@@ -62,6 +63,8 @@ import PageContainer from "@/layouts/PageContainer";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 import { AccessiblePeersSection } from "@/modules/peer/AccessiblePeersSection";
 import { PeerNetworkRoutesSection } from "@/modules/peer/PeerNetworkRoutesSection";
+import { PeerExitNodeSection } from "@/modules/exit-nodes/PeerExitNodeSection";
+import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 import { PeerRemoteJobsSection } from "@/modules/peer/PeerRemoteJobsSection";
 import ReverseProxiesProvider, {
   flattenReverseProxies,
@@ -70,8 +73,10 @@ import ReverseProxiesProvider, {
 import { ReverseProxyFlatTargetsTabContent } from "@/modules/reverse-proxy/targets/flat/ReverseProxyFlatTargetsTabContent";
 import { PeerEditIPModal } from "@/modules/peer/PeerEditIPModal";
 import { PeerSSHToggle } from "@/modules/peer/PeerSSHToggle";
+import { isSSHSupportedOnOS } from "@/modules/remote-access/osSupport";
 import { RDPButton } from "@/modules/remote-access/rdp/RDPButton";
 import { SSHButton } from "@/modules/remote-access/ssh/SSHButton";
+import { VNCButton } from "@/modules/remote-access/vnc/VNCButton";
 import { PeerExpirationSettings } from "@/modules/peer/PeerExpirationSettings";
 
 export default function PeerPage() {
@@ -350,6 +355,7 @@ const PeerOverviewTabs = () => {
   const { permission } = usePermissions();
   const { reverseProxies, isLoading: isServicesLoading } = useReverseProxies();
   const { tab, setTab } = usePeerSettings();
+  const exitNodePermission = useExitNodePermissions();
 
   const flatTargets = useMemo(
     () => flattenReverseProxies({ reverseProxies, peer }),
@@ -369,10 +375,10 @@ const PeerOverviewTabs = () => {
           Overview
         </TabsTrigger>
 
-        {permission.routes.read && (
-          <TabsTrigger value={"network-routes"}>
-            <NetworkIcon size={16} />
-            Network Routes
+        {peer?.id && exitNodePermission?.read && (
+          <TabsTrigger value={"exit-node"}>
+            <IconDirectionSign size={16} />
+            Exit Node
           </TabsTrigger>
         )}
 
@@ -401,15 +407,22 @@ const PeerOverviewTabs = () => {
         )}
 
         {permission.events.read && <TrafficEventsPeerTabTrigger />}
+
+        {permission.routes.read && (
+          <TabsTrigger value={"network-routes"}>
+            <NetworkIcon size={16} />
+            Network Routes
+          </TabsTrigger>
+        )}
       </TabsList>
 
       <TabsContent value={"overview"} className={"pb-8"}>
         <PeerOverviewTabContent />
       </TabsContent>
 
-      {permission.routes.read && (
-        <TabsContent value={"network-routes"} className={"pb-8"}>
-          <PeerNetworkRoutesSection peer={peer} />
+      {peer?.id && exitNodePermission?.read && (
+        <TabsContent value={"exit-node"} className={"pb-8"}>
+          <PeerExitNodeSection peer={peer} />
         </TabsContent>
       )}
 
@@ -444,6 +457,12 @@ const PeerOverviewTabs = () => {
           <TrafficEventsPeerTabContent />
         </TabsContent>
       )}
+
+      {permission.routes.read && (
+        <TabsContent value={"network-routes"} className={"pb-8"}>
+          <PeerNetworkRoutesSection peer={peer} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 };
@@ -452,6 +471,13 @@ const PeerOverviewTabContent = () => {
   const { peer } = usePeer();
   const { permission } = usePermissions();
   const { selectedGroups, setSelectedGroups } = usePeerSettings();
+  const isSSHSupported = isSSHSupportedOnOS(peer?.os);
+  // Named in the order the buttons appear below, and only the ones that do.
+  // RDP and VNC are unconditional: those servers need not be ours, so any
+  // system may be running one.
+  const remoteAccessMethods = [isSSHSupported && "SSH", "RDP", "VNC"]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className={"px-8"}>
@@ -480,14 +506,17 @@ const PeerOverviewTabContent = () => {
             </div>
           )}
 
-          <PeerSSHToggle />
+          {isSSHSupported && <PeerSSHToggle />}
 
           <div>
             <Label>Remote Access</Label>
-            <HelpText>Connect directly to this peer via SSH or RDP.</HelpText>
+            <HelpText>
+              Connect directly to this peer via {remoteAccessMethods}.
+            </HelpText>
             <div className="flex gap-3">
               <SSHButton peer={peer} />
               <RDPButton peer={peer} />
+              <VNCButton peer={peer} />
             </div>
           </div>
         </div>

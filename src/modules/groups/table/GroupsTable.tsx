@@ -47,6 +47,7 @@ import useGroupsUsage, {
 export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   {
     id: "select",
+    meta: { fit: true },
     header: ({ table }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
@@ -92,6 +93,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column}>Name</DataTableHeader>;
     },
+    meta: { minWidth: 240 },
     cell: ({ row }) => {
       const in_use = !!row.getValue("in_use");
       return (
@@ -109,6 +111,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "users_count",
+    meta: { label: "Users" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -132,6 +135,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "peers_count",
+    meta: { label: "Peers" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -155,6 +159,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "policies_count",
+    meta: { label: "Policies" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -177,6 +182,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "resources_count",
+    meta: { label: "Network Resources" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -201,6 +207,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "routes_count",
+    meta: { label: "Network Routes" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -223,6 +230,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "nameservers_count",
+    meta: { label: "Nameservers" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -245,6 +253,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "zones_count",
+    meta: { label: "Zones" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -267,6 +276,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   },
   {
     accessorKey: "setup_keys_count",
+    meta: { label: "Setup Keys" },
     header: ({ column }) => {
       return (
         <DataTableHeader
@@ -300,6 +310,7 @@ export const GroupsTableColumns: ColumnDef<GroupUsage>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => (
       <GroupProvider group={row.original} isDetailPage={false}>
         <GroupsActionCell group={row.original} inUse={row.getValue("in_use")} />
@@ -399,6 +410,8 @@ export default function GroupsTable({ headingTarget }: Readonly<Props>) {
         onCanceled={() => setSelectedRows({})}
       />
       <DataTable
+        id="groups"
+        showColumnSettings
         headingTarget={headingTarget}
         rowSelection={selectedRows}
         setRowSelection={setSelectedRows}

@@ -17,30 +17,32 @@ export default function NameserverNameserversCell({ ns }: Props) {
 
   if (nameservers.length > 3) {
     return (
-      <TooltipProvider>
-        <Tooltip delayDuration={1}>
-          <TooltipTrigger asChild={true}>
-            <Badge variant={"gray"} className={"font-mono cursor-help"}>
-              <Server size={10} className={"mr-1"} />
-              {nameservers.length} Servers
-            </Badge>
-          </TooltipTrigger>
-          <TooltipContent className={"p-3"}>
-            <div className={"flex flex-col gap-1.5 items-start max-w-sm"}>
-              {nameservers.map((server) => (
-                <Badge
-                  key={server.ip}
-                  variant={"gray"}
-                  className={"font-mono"}
-                >
-                  <Server size={10} className={"mr-1"} />
-                  {server.ip}
-                </Badge>
-              ))}
-            </div>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <div className={"flex"}>
+        <TooltipProvider>
+          <Tooltip delayDuration={1}>
+            <TooltipTrigger asChild={true}>
+              <Badge variant={"gray"} className={"font-mono cursor-help"}>
+                <Server size={10} className={"mr-1"} />
+                {nameservers.length} Servers
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent className={"p-3"}>
+              <div className={"flex flex-col gap-1.5 items-start max-w-sm"}>
+                {nameservers.map((server) => (
+                  <Badge
+                    key={server.ip}
+                    variant={"gray"}
+                    className={"font-mono"}
+                  >
+                    <Server size={10} className={"mr-1"} />
+                    {server.ip}
+                  </Badge>
+                ))}
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
     );
   }
 

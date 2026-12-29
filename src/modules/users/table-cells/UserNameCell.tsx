@@ -12,13 +12,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@components/Tooltip";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { idpIcon } from "@/assets/icons/IdentityProviderIcons";
 
 type Props = {
   user: User;
+  fluid?: boolean;
 };
 
-export default function UserNameCell({ user }: Readonly<Props>) {
+export default function UserNameCell({ user, fluid = false }: Readonly<Props>) {
   const account = useAccount();
   const embeddedIdpEnabled = account?.settings.embedded_idp_enabled;
 
@@ -59,13 +61,14 @@ export default function UserNameCell({ user }: Readonly<Props>) {
 
   return (
     <div
-      className={cn("flex gap-4 px-2 py-1 items-center")}
+      className={cn("flex gap-4 px-2 py-1 items-center", fluid && "min-w-0")}
       data-testid={"user-name-cell"}
     >
       <div
-        className={
-          "initials-avatar w-10 h-10 rounded-full relative flex items-center justify-center text-neutral-700 dark:text-white uppercase text-md font-medium bg-nb-gray-900"
-        }
+        className={cn(
+          "initials-avatar w-10 h-10 rounded-full relative flex items-center justify-center text-neutral-700 dark:text-white uppercase text-md font-medium bg-nb-gray-900",
+          fluid && "shrink-0",
+        )}
         style={getAvatarStyle(generateColorFromUser(user))}
       >
         {!user?.name && !user?.id && <Cog size={12} />}
@@ -95,20 +98,38 @@ export default function UserNameCell({ user }: Readonly<Props>) {
           </TooltipProvider>
         )}
       </div>
-      <div className={"flex flex-col justify-center"}>
-        <span className={cn("text-base font-medium flex items-center gap-3")}>
-          {user.name || user.id}
+      <div className={cn("flex flex-col justify-center", fluid && "min-w-0")}>
+        <span
+          className={cn(
+            "text-base font-medium flex items-center gap-3",
+            fluid && "min-w-0",
+          )}
+        >
+          {fluid ? (
+            <TextWithTooltip text={user.name || user.id} fluid={true} />
+          ) : (
+            user.name || user.id
+          )}
           {isCurrent && (
             <span
-              className={
-                "bg-sky-100 border border-sky-700 text-sky-800 dark:bg-sky-900 dark:text-sky-200 rounded-full text-[9px] uppercase tracking-wider px-2 py-2 leading-[0]"
-              }
+              className={cn(
+                "bg-sky-100 border border-sky-700 text-sky-800 dark:bg-sky-900 dark:text-sky-200 rounded-full text-[9px] uppercase tracking-wider px-2 py-2 leading-[0]",
+                fluid && "shrink-0",
+              )}
             >
               You
             </span>
           )}
         </span>
-        <span className={cn("text-sm text-nb-gray-400")}>{user.email}</span>
+        {fluid ? (
+          <TextWithTooltip
+            text={user.email}
+            className={"text-sm text-nb-gray-400"}
+            fluid={true}
+          />
+        ) : (
+          <span className={cn("text-sm text-nb-gray-400")}>{user.email}</span>
+        )}
       </div>
     </div>
   );

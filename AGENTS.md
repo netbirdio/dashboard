@@ -30,8 +30,19 @@ UI code:
    component creates a one-off that the next design change misses. If a
    component needs a different look, give it a variant.
 6. **Keep logic out of components.** Data shaping, validation and
-   permission rules go in plain functions or hooks next to the module, where
-   unit tests can reach them.
+   permission rules go in plain functions or hooks outside the component
+   body, where unit tests can reach them. They can stay in the same file
+   until something else needs them (see below).
+
+## Files and names
+
+Follow the surrounding code; it is the convention.
+
+- **Extract only when needed:** once another file uses it, or the file
+  gets hard to follow, usually past about 300 lines.
+- **Name related files after their parent** so they sort together.
+- **Keep tests and stories next to their file.**
+- **Name things like their neighbours.**
 
 ## Keep the tests in step
 

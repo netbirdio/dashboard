@@ -35,6 +35,16 @@ import {
 } from "@/modules/agent-network/data/mockData";
 import { useCanvasState } from "@/modules/control-center/contexts/ControlCenterContext";
 import { useDraftChangeset } from "@/modules/control-center/draft/DraftChangesetContext";
+import {
+  buildExitNodeNodeData,
+  exitNodeNodeId,
+} from "@/modules/control-center/hooks/views/types";
+import {
+  DraftExitNodeModal,
+  EditExitNodeModal,
+} from "@/modules/exit-nodes/PeerExitNodeModal";
+import { ExitNodeRequest } from "@/interfaces/ExitNode";
+import { applyExitNodeChanges } from "@/modules/control-center/utils/exit-node-draft";
 import { useDraftMode } from "@/modules/control-center/draft/DraftModeContext";
 import { useControlCenterData } from "@/modules/control-center/hooks/useControlCenterData";
 import { useDraftNodeCreation } from "@/modules/control-center/hooks/useDraftNodeCreation";
@@ -66,6 +76,10 @@ interface PolicyContextType {
   setPolicyDestinationScope: (scope?: PolicyDestinationScope) => void;
   openAgentPolicy: (id: string) => void;
   openProvider: (id: string) => void;
+  // Opens the exit node's edit modal; in draft the edit goes to the changeset.
+  openExitNode: (id: string) => void;
+  // Draft only: a new exit node, placed at `position` once saved.
+  openExitNodeWizard: (position?: XYPosition) => void;
   updateDraftAgentPolicy: (policy: AgentPolicy) => void;
   setAgentSourceGroup: (policy: AgentPolicy, groupRef: string) => void;
   drawAgentPolicyOnCanvas: (
@@ -99,7 +113,7 @@ export function ControlCenterPolicyProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { policies, peers, networkResources, networks, groups } =
+  const { policies, peers, networkResources, networks, groups, exitNodes } =
     useControlCenterData();
   const { nodes, refreshLiveViewRef } = useCanvasState();
   const { isDraft } = useDraftMode();
@@ -112,12 +126,15 @@ export function ControlCenterPolicyProvider({
     patchPendingPolicyUpdate,
     trackCreateProvider,
     trackUpdateProvider,
+    trackCreateExitNode,
+    trackUpdateExitNode,
     trackCreateAgentPolicy,
     trackUpdateAgentPolicy,
     trackDeleteAgentPolicy,
     patchPendingAgentPolicyUpdate,
   } = useDraftChangeset();
-  const { placeProviderNode, placeAgentPolicyNode } = useDraftNodeCreation();
+  const { placeProviderNode, placeAgentPolicyNode, placeExitNodeNode } =
+    useDraftNodeCreation();
   const { setDropdownOptions } = useGroups();
   const reactFlow = useReactFlow();
   const { confirm } = useDialog();
@@ -246,6 +263,34 @@ export function ControlCenterPolicyProvider({
     const provider =
       agentProviders?.find((p) => p.id === id) ?? draftProvider(id);
     if (provider) openProviderEdit(provider);
+  };
+
+  const [editingExitNodeId, setEditingExitNodeId] = useState<string>();
+  // Draft: the exit node being edited (its id) or created (no id).
+  const [exitNodeEditor, setExitNodeEditor] = useState<{
+    exitNodeId?: string;
+    position?: XYPosition;
+  } | null>(null);
+  const draftExitNodes = useMemo(
+    () => applyExitNodeChanges(exitNodes, changes),
+    [exitNodes, changes],
+  );
+  const openExitNode = (id: string) =>
+    isDraft ? setExitNodeEditor({ exitNodeId: id }) : setEditingExitNodeId(id);
+  const openExitNodeWizard = (position?: XYPosition) =>
+    setExitNodeEditor({ position });
+
+  const submitDraftExitNode = (request: ExitNodeRequest) => {
+    const editingId = exitNodeEditor?.exitNodeId;
+    const id = editingId ?? `new-${draftUid()}`;
+    const data = buildExitNodeNodeData(id, [{ id, ...request }], peers);
+    if (editingId) {
+      trackUpdateExitNode({ exitNodeId: id, request });
+      patchAgentNode(exitNodeNodeId(id), data);
+    } else {
+      trackCreateExitNode({ clientId: id, request });
+      placeExitNodeNode(data, exitNodeEditor?.position);
+    }
   };
 
   const [providerWizard, setProviderWizard] = useState<{
@@ -616,7 +661,26 @@ export function ControlCenterPolicyProvider({
 
     const destResource = rule.destinationResource;
     if (destResource?.id) {
-      if (destResource.type === "peer") {
+      if (destResource.type === "exit_node") {
+        // The card stays even for an unknown exit node, so the edge always
+        // has a target (as in the live views).
+        const nodeId = exitNodeNodeId(destResource.id);
+        if (
+          ensureNode(
+            nodeId,
+            "exitNodeNode",
+            buildExitNodeNodeData(
+              destResource.id,
+              isDraft ? draftExitNodes : exitNodes,
+              peers,
+            ),
+            nextDestPosition(),
+          )
+        ) {
+          newDestCount++;
+        }
+        destNodeIds.push(nodeId);
+      } else if (destResource.type === "peer") {
         const peer = peers?.find((p) => p.id === destResource.id);
         if (peer) {
           const nodeId = `peer-${peer.id}`;
@@ -1058,13 +1122,16 @@ export function ControlCenterPolicyProvider({
     drawPolicyOnCanvas(policy);
   };
 
-  // A policy on a draft resource is trackable only while that resource is.
+  // A policy on a draft resource or exit node is trackable only while that
+  // resource or exit node is.
   const trackedResourceClientIds = useMemo(
     () =>
       new Set(
-        changes
-          .filter((c) => c.type === "create-resource")
-          .map((c) => (c.type === "create-resource" ? c.clientId : "")),
+        changes.flatMap((c) =>
+          c.type === "create-resource" || c.type === "create-exit-node"
+            ? [c.clientId]
+            : [],
+        ),
       ),
     [changes],
   );
@@ -1139,6 +1206,8 @@ export function ControlCenterPolicyProvider({
       drawAgentPolicyOnCanvas,
       openAgentPolicyWizard,
       openProvider,
+      openExitNode,
+      openExitNodeWizard,
       openProviderWizard,
       requestProvider,
     }),
@@ -1282,6 +1351,20 @@ export function ControlCenterPolicyProvider({
           }}
         />
       )}
+      <EditExitNodeModal
+        exitNodeId={editingExitNodeId}
+        open={!!editingExitNodeId}
+        onClose={() => setEditingExitNodeId(undefined)}
+      />
+      <DraftExitNodeModal
+        exitNode={draftExitNodes.find(
+          (n) => n.id === exitNodeEditor?.exitNodeId,
+        )}
+        otherExitNodes={draftExitNodes}
+        open={!!exitNodeEditor}
+        onClose={() => setExitNodeEditor(null)}
+        onSubmit={submitDraftExitNode}
+      />
       {children}
     </PolicyContext.Provider>
   );

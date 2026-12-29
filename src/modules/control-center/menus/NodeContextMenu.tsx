@@ -39,6 +39,9 @@ import {
 } from "@/modules/control-center/contexts/ControlCenterContext";
 import { useControlCenterPolicy } from "@/modules/control-center/contexts/ControlCenterPolicyModals";
 import { useDraftChangeset } from "@/modules/control-center/draft/DraftChangesetContext";
+import { applyExitNodeChanges } from "@/modules/control-center/utils/exit-node-draft";
+import { toExitNodeRequest } from "@/modules/exit-nodes/exitNodeHelpers";
+import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 import { useDraftMode } from "@/modules/control-center/draft/DraftModeContext";
 import { GroupRenameModal } from "@/modules/control-center/draft/modals/GroupRenameModal";
 import { useCanDeleteGroup } from "@/modules/control-center/hooks/useCanDeleteGroup";
@@ -126,14 +129,16 @@ export const NodeContextMenu = ({
     setPolicyModalOpen,
     openProvider,
     openAgentPolicy,
+    openExitNode,
   } = useControlCenterPolicy();
+  const exitNodePermission = useExitNodePermissions();
   const {
     toggleProvider,
     deleteProvider: deleteAgentProvider,
     togglePolicy: toggleAgentPolicy,
     deletePolicy: deleteAgentPolicy,
   } = useAIProviders();
-  const { groups, policies } = useControlCenterData();
+  const { groups, policies, exitNodes: liveExitNodes } = useControlCenterData();
   const { canDeleteGroup } = useCanDeleteGroup();
   const {
     changes,
@@ -143,6 +148,8 @@ export const NodeContextMenu = ({
     trackDeleteProvider,
     trackUpdateAgentPolicy,
     trackDeleteAgentPolicy,
+    trackUpdateExitNode,
+    trackDeleteExitNode,
   } = useDraftChangeset();
   const { confirm } = useDialog();
   const {
@@ -807,6 +814,21 @@ export const NodeContextMenu = ({
     // Live actions hit the real account immediately, behind confirmations;
     // they never go through the changeset.
     if (!isDraft) {
+      // Exit nodes are edited on their own modal; toggles and delete stay on
+      // the Exit Nodes page for now.
+      if (node.type === "exitNodeNode") {
+        const data = node.data as { id?: string; missing?: boolean };
+        const items: MenuItem[] = [...focusItems(node)];
+        if (data?.id && !data.missing && exitNodePermission?.update) {
+          const id = data.id;
+          items.push({
+            label: "Edit Exit Node",
+            icon: <SquarePenIcon size={14} />,
+            onClick: () => openExitNode(id),
+          });
+        }
+        return items;
+      }
       if (node.type === "policyNode") {
         if (!nodePolicy?.id) return [];
         const enabled = livePolicy?.enabled ?? true;
@@ -977,6 +999,85 @@ export const NodeContextMenu = ({
 
     if (isAgentNode(node)) {
       return [...focusItems(node), ...agentItems(node)];
+    }
+
+    // Draft exit node: edits and the deletion go to the changeset.
+    if (node.type === "exitNodeNode") {
+      const data = node.data as {
+        id?: string;
+        name?: string;
+        missing?: boolean;
+      };
+      const id = data?.id;
+      const items: MenuItem[] = [...focusItems(node)];
+      if (!id || data.missing) return items;
+      const isNew = id.startsWith("new-");
+      const exitNode = applyExitNodeChanges(liveExitNodes, changes).find(
+        (n) => n.id === id,
+      );
+      const name = exitNode?.name ?? data.name ?? "Exit node";
+      const mayWrite = isNew
+        ? !!exitNodePermission?.create
+        : !!exitNodePermission?.update;
+      if (mayWrite && exitNode) {
+        items.push({
+          label: "Edit",
+          icon: <SquarePenIcon size={14} />,
+          onClick: () => openExitNode(id),
+        });
+        items.push({
+          label: exitNode.enabled ? "Disable" : "Enable",
+          icon: exitNode.enabled ? (
+            <PowerOffIcon size={14} />
+          ) : (
+            <PowerIcon size={14} />
+          ),
+          onClick: () => {
+            const enabled = !exitNode.enabled;
+            trackUpdateExitNode({
+              exitNodeId: id,
+              request: { ...toExitNodeRequest(exitNode), enabled },
+              origin: "toggle",
+            });
+            setNodes((prev) =>
+              prev.map((n) =>
+                n.id === node.id ? { ...n, data: { ...n.data, enabled } } : n,
+              ),
+            );
+          },
+        });
+      }
+      // Remove takes the card (and the policies to it) off the canvas; only
+      // Delete deletes an existing exit node.
+      items.push({
+        label: "Remove",
+        icon: <CircleMinusIcon size={14} />,
+        onClick: () => {
+          if (isNew) trackDeleteExitNode({ exitNodeId: id, name });
+          removeNodeWithEdges(node.id);
+        },
+      });
+      if (!isNew && exitNodePermission?.delete) {
+        items.push({
+          label: "Delete",
+          icon: <TrashIcon size={14} />,
+          danger: true,
+          onClick: async () => {
+            const choice = await confirm({
+              title: `Delete '${name}'?`,
+              description:
+                "Deploying deletes this exit node and its access control policies.",
+              confirmText: "Delete",
+              cancelText: "Cancel",
+              type: "danger",
+            });
+            if (!choice) return;
+            trackDeleteExitNode({ exitNodeId: id, name });
+            removeNodeWithEdges(node.id);
+          },
+        });
+      }
+      return items;
     }
 
     if (node.type === "policyNode") {
@@ -1218,6 +1319,15 @@ export const NodeContextMenu = ({
       },
     ];
   }, [
+    openExitNode,
+    exitNodePermission,
+    liveExitNodes,
+    changes,
+    trackUpdateExitNode,
+    trackDeleteExitNode,
+    removeNodeWithEdges,
+    confirm,
+    setNodes,
     position,
     isDraft,
     node,

@@ -1,11 +1,12 @@
 "use client";
 
-import { ScrollArea, ScrollBar } from "@components/ScrollArea";
+import { ScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@utils/helpers";
 import { motion } from "framer-motion";
 import * as React from "react";
 import { useState } from "react";
+import { ScrollEdges, useScrollEdges } from "@/hooks/useScrollEdges";
 
 export const TabContext = React.createContext("");
 
@@ -47,6 +48,9 @@ const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & TabListProps
 >(({ className, justify = "center", hidden = false, ...props }, ref) => {
+  const viewport = React.useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(viewport);
+
   return (
     !hidden && (
       <TabsPrimitive.List
@@ -66,17 +70,46 @@ const TabsList = React.forwardRef<
             "absolute left-0 dark:bg-nb-gray-900 bg-neutral-200 w-full h-[1px] bottom-0 z-0"
           }
         />
-        <ScrollArea>
-          <div className={"relative z-[1] flex flex-nowrap w-full "}>
-            {props.children}
-          </div>
-          <ScrollBar orientation="horizontal" />
+        {/*
+          Radix wraps the content in a `display: table` div,
+          and WebKit rounds table sizes to whole pixels,
+          so at fractional zoom (e.g. 115% in Safari) the content overflows by 1px
+          and both scrollbars appear.
+          The tab bar only scrolls sideways, and the wrapper is forced to block.
+        */}
+        <ScrollArea scrollbars={"horizontal"} withoutViewport>
+          {/* A mask rather than a coloured overlay, because tab bars sit on
+              many different backgrounds. */}
+          <ScrollAreaViewport
+            ref={viewport}
+            className={"[&>div]:!block"}
+            style={scrollFadeMask(edges)}
+          >
+            {/* No z-index here: the scrollbar has to stay above the triggers,
+                or dragging it clicks the tab underneath instead. */}
+            <div className={"relative flex flex-nowrap min-w-full w-max"}>
+              {props.children}
+            </div>
+          </ScrollAreaViewport>
         </ScrollArea>
       </TabsPrimitive.List>
     )
   );
 });
 TabsList.displayName = TabsPrimitive.List.displayName;
+
+const FADE = "4rem";
+
+export const scrollFadeMask = ({
+  start,
+  end,
+}: ScrollEdges): React.CSSProperties | undefined => {
+  if (!start && !end) return undefined;
+  const from = start ? `transparent, #000 ${FADE}` : "#000";
+  const to = end ? `#000 calc(100% - ${FADE}), transparent` : "#000";
+  const mask = `linear-gradient(to right, ${from}, ${to})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+};
 
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,

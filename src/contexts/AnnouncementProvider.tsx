@@ -10,30 +10,14 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { trialExpiresInfo, usageLimitInfo } from "@/contexts/BillingProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 
 const config = loadConfig();
 
-const ANNOUNCEMENTS_URL =
-  "https://raw.githubusercontent.com/netbirdio/dashboard/main/announcements.json";
+const ANNOUNCEMENTS_URL = "https://pkgs.netbird.io/announcements.json";
 const STORAGE_KEY = "netbird-announcements";
 const CACHE_DURATION_MS = 30 * 60 * 1000;
-
-// MSP only
-const initialMSPAnnouncements: Announcement[] = [
-  {
-    tag: "New",
-    text: "Huntress now integrates with NetBird",
-    link: "https://docs.netbird.io/manage/access-control/endpoint-detection-and-response/huntress-edr",
-    linkText: "Learn more",
-    variant: "default",
-    isExternal: true,
-    closeable: true,
-    isCloudOnly: true,
-  },
-];
 
 interface AnnouncementStore {
   timestamp: number;
@@ -141,22 +125,16 @@ export default function AnnouncementProvider({ children }: Readonly<Props>) {
   const [announcements, setAnnouncements] = useState<AnnouncementInfo[]>();
   const [measuredHeight, setMeasuredHeight] = useState(0);
   const { isRestricted } = usePermissions();
-  const { isMSPInTenantContext, isMSPInMSPContext, isMspInfoLoading } =
-    useMSP();
   const fetchingRef = useRef(false);
 
   useEffect(() => {
     if (announcements !== undefined || isRestricted || fetchingRef.current)
       return;
-    if (isMspInfoLoading) return;
 
     fetchingRef.current = true;
 
     getRemoteAnnouncements()
       .then(({ announcements: remoteAnnouncements, closedAnnouncements }) => {
-        const isCloud = isNetBirdCloud();
-
-        // Start with remote announcements
         let allAnnouncements: AnnouncementInfo[] = remoteAnnouncements.map(
           (a) => {
             const hash = md5(a.text).toString();
@@ -168,23 +146,8 @@ export default function AnnouncementProvider({ children }: Readonly<Props>) {
           },
         );
 
-        // Add MSP announcements if in MSP context
-        if (isMSPInTenantContext || isMSPInMSPContext) {
-          const mspAnnouncements = initialMSPAnnouncements
-            .filter((a) => !a.isCloudOnly || isCloud)
-            .map((a) => {
-              const hash = md5(a.text).toString();
-              return {
-                ...a,
-                hash,
-                isOpen: !closedAnnouncements.includes(hash),
-              };
-            });
-          allAnnouncements.unshift(...mspAnnouncements);
-        }
-
         // The operator's own announcement for this deployment
-        // (NETBIRD_ANNOUNCEMENT) stays up ahead of the remote and MSP ones;
+        // (NETBIRD_ANNOUNCEMENT) stays up ahead of the remote ones;
         // only the billing warnings below, when they open, come before it.
         const deployment = deploymentAnnouncement(config.announcement);
         if (deployment) {
@@ -211,13 +174,7 @@ export default function AnnouncementProvider({ children }: Readonly<Props>) {
         setAnnouncements(allAnnouncements);
       })
       .finally(() => (fetchingRef.current = false));
-  }, [
-    announcements,
-    isRestricted,
-    isMspInfoLoading,
-    isMSPInTenantContext,
-    isMSPInMSPContext,
-  ]);
+  }, [announcements, isRestricted]);
 
   const closeAnnouncement = (hash: string) => {
     if (!announcements) return;

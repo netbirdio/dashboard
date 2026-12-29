@@ -11,12 +11,15 @@ type Props = {
   value: WebhookConfig;
   urlHelpText?: string;
   mask?: boolean;
+  // Extra fields shown below the authentication settings.
+  children?: React.ReactNode;
 };
 
 export function WebhookGeneralTabContent({
   value,
   urlHelpText = "Full HTTP(S) URL where events will be sent via a POST request.",
   mask,
+  children,
 }: Readonly<Props>) {
   return (
     <TabsContent value={"general"} className={"px-8 text-sm"}>
@@ -41,6 +44,7 @@ export function WebhookGeneralTabContent({
         Select your preferred authentication method for the endpoint.
       </HelpText>
       <AuthenticationSettings value={value} mask={mask} />
+      {children}
     </TabsContent>
   );
 }

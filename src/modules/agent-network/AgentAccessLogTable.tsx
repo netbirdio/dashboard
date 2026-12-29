@@ -239,6 +239,7 @@ export default function AgentAccessLogTable({
             User / Agent
           </DataTableHeader>
         ),
+        meta: { minWidth: 200 },
         cell: ({ row }) => <UserCell entry={row.original} />,
       },
       {
@@ -267,6 +268,7 @@ export default function AgentAccessLogTable({
             Provider
           </DataTableHeader>
         ),
+        meta: { minWidth: 160 },
         cell: ({ row }) => (
           <ProviderCell
             entry={row.original}
@@ -330,6 +332,7 @@ export default function AgentAccessLogTable({
             Reason
           </DataTableHeader>
         ),
+        meta: { minWidth: 180 },
         cell: ({ row }) => (
           <ReasonCell entry={row.original} selfScoped={selfScoped} />
         ),
@@ -378,6 +381,7 @@ export default function AgentAccessLogTable({
             User / Agent
           </DataTableHeader>
         ),
+        meta: { minWidth: 200 },
         cell: ({ row }) => (
           <UserCell
             entry={
@@ -413,6 +417,7 @@ export default function AgentAccessLogTable({
             Provider
           </DataTableHeader>
         ),
+        meta: { minWidth: 160 },
         cell: ({ row }) => (
           <SessionProviderCell
             session={row.original}
@@ -480,6 +485,7 @@ export default function AgentAccessLogTable({
             Reason
           </DataTableHeader>
         ),
+        meta: { minWidth: 180 },
         // Same Reason cell as the flat view, for the entry sessionReasonEntry
         // picks to stand for the session.
         cell: ({ row }) => {
@@ -748,19 +754,21 @@ export default function AgentAccessLogTable({
       aboveTable={(table) => (
         <TableFilterChips table={table} filters={filterDefs} />
       )}
-      renderExpandedRow={(row) =>
-        grouped ? (
-          <SessionEntriesRow
-            session={row as AIAccessLogSession}
-            selfScoped={selfScoped}
-          />
-        ) : (
-          <AgentAccessLogExpandedRow
-            entry={row as AIAccessLogEntry}
-            selfScoped={selfScoped}
-          />
-        )
-      }
+      renderExpandedRow={(row) => (
+        <div className={"w-0 min-w-full"}>
+          {grouped ? (
+            <SessionEntriesRow
+              session={row as AIAccessLogSession}
+              selfScoped={selfScoped}
+            />
+          ) : (
+            <AgentAccessLogExpandedRow
+              entry={row as AIAccessLogEntry}
+              selfScoped={selfScoped}
+            />
+          )}
+        </div>
+      )}
       searchPlaceholder={"Search by user, agent, model, prompt…"}
       text={grouped ? "Sessions" : "Requests"}
       uniqueKey={
@@ -869,11 +877,11 @@ function ReasonCell({
   if (errorReason) {
     const blocked = resolveBlockedBy(entry, policies, budgetRules);
     return (
-      <div className={"px-3 py-2 flex flex-col gap-1 text-[0.82rem]"}>
+      <div className={"px-3 py-2 flex flex-col gap-1 text-[0.82rem] min-w-0"}>
         <TextWithTooltip
           text={errorReason}
-          maxChars={36}
           className={"text-nb-gray-300"}
+          fluid={true}
         />
         {blocked && <BlockedByLink target={blocked} plain={selfScoped} />}
       </div>
@@ -882,9 +890,12 @@ function ReasonCell({
 
   if (entry.decision === "deny") {
     return (
-      <span className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 text-left"}>
-        {formatDenyReason(entry.denyReason) || "-"}
-      </span>
+      <div className={"text-nb-gray-300 text-[0.82rem] px-3 py-2 min-w-0"}>
+        <TextWithTooltip
+          text={formatDenyReason(entry.denyReason) || "-"}
+          fluid={true}
+        />
+      </div>
     );
   }
 
@@ -901,15 +912,25 @@ function ReasonCell({
   }
 
   return (
-    <div className={"px-3 py-2"}>
-      <FullTooltip content={"This policy allowed the request"}>
+    <div className={"px-3 py-2 min-w-0"}>
+      <FullTooltip
+        content={
+          <div className={"flex flex-col gap-0.5"}>
+            <span className={"font-medium text-nb-gray-100"}>
+              {policy.name}
+            </span>
+            <span>This policy allowed the request</span>
+          </div>
+        }
+        className={"max-w-full"}
+      >
         <Link
           href={`/agent-network/policies?search=${encodeURIComponent(
             policy.name,
           )}`}
           onClick={(e) => e.stopPropagation()}
           className={
-            "group/policy inline-flex items-center gap-1.5 text-[0.82rem] text-nb-gray-300 hover:text-nb-gray-100 transition-colors whitespace-nowrap"
+            "group/policy inline-flex items-center gap-1.5 text-[0.82rem] text-nb-gray-300 hover:text-nb-gray-100 transition-colors whitespace-nowrap min-w-0"
           }
         >
           <ShieldCheckIcon
@@ -918,7 +939,9 @@ function ReasonCell({
               "shrink-0 text-nb-gray-500 group-hover/policy:text-nb-gray-300"
             }
           />
-          <span className={"group-hover/policy:underline"}>{policy.name}</span>
+          <span className={"group-hover/policy:underline truncate"}>
+            {policy.name}
+          </span>
         </Link>
       </FullTooltip>
     </div>
@@ -950,7 +973,6 @@ function GroupCell({ groupNames }: { groupNames: string[] }) {
         groups={groups}
         label={"User Groups"}
         description={"Groups the user belonged to at the time of the request."}
-        countOnly
       />
     </div>
   );
@@ -1014,7 +1036,7 @@ function UserCell({ entry }: { entry: AIAccessLogEntry }) {
   }
 
   return (
-    <div className={"flex items-center gap-2 py-2 px-3"}>
+    <div className={"flex items-center gap-2 py-2 px-3 min-w-0"}>
       <div
         className={
           "initials-avatar w-8 h-8 rounded-full flex items-center justify-center text-white uppercase text-xs font-medium bg-nb-gray-900 shrink-0"
@@ -1026,11 +1048,11 @@ function UserCell({ entry }: { entry: AIAccessLogEntry }) {
 
       <div className="flex flex-col gap-0 min-w-0">
         <span className={"text-sm text-nb-gray-200 truncate"}>
-          <TextWithTooltip text={displayName} maxChars={20} />
+          <TextWithTooltip text={displayName} fluid={true} />
         </span>
         {displaySub && (
           <span className={"text-xs text-nb-gray-400 font-light truncate"}>
-            <TextWithTooltip text={displaySub} maxChars={25} />
+            <TextWithTooltip text={displaySub} fluid={true} />
           </span>
         )}
       </div>
@@ -1103,10 +1125,41 @@ function resolveProviderDisplay(
     logoId: entry.providerId,
     name: unmappedVendor
       ? entry.providerVendor
-      : (catalogNameById.get(entry.providerId) ?? entry.providerVendor),
+      : catalogNameById.get(entry.providerId) ?? entry.providerVendor,
     resolved: false,
     hint: "Not attributed to a configured provider. This is the API shape the client called. Requests denied before routing never reach a provider.",
   };
+}
+
+function ProviderName({
+  text,
+  resolved,
+  hint,
+}: {
+  text: string;
+  resolved: boolean;
+  hint?: string;
+}) {
+  const className = cn(
+    "text-sm",
+    resolved ? "text-nb-gray-200" : "text-nb-gray-400",
+  );
+  if (!hint) {
+    return <TextWithTooltip text={text} className={className} fluid={true} />;
+  }
+  return (
+    <FullTooltip
+      content={
+        <div className={"flex flex-col gap-0.5"}>
+          <span className={"font-medium text-nb-gray-100"}>{text}</span>
+          <span>{hint}</span>
+        </div>
+      }
+      className={"max-w-full"}
+    >
+      <span className={cn(className, "truncate")}>{text}</span>
+    </FullTooltip>
+  );
 }
 
 function ProviderCell({
@@ -1116,28 +1169,22 @@ function ProviderCell({
   entry: AIAccessLogEntry;
   display: ProviderDisplay;
 }) {
-  const name = (
-    <span
-      className={cn(
-        "text-sm truncate",
-        display.resolved ? "text-nb-gray-200" : "text-nb-gray-400",
-      )}
-    >
-      {display.name}
-    </span>
-  );
   return (
-    <div className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap"}>
+    <div
+      className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
+    >
       <AIProviderLogo providerId={display.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        {display.hint ? (
-          <FullTooltip content={display.hint}>{name}</FullTooltip>
-        ) : (
-          name
-        )}
-        <code className={"text-[11px] text-nb-gray-400 font-mono truncate"}>
-          {entry.model || "—"}
-        </code>
+        <ProviderName
+          text={display.name}
+          resolved={display.resolved}
+          hint={display.hint}
+        />
+        <TextWithTooltip
+          text={entry.model || "—"}
+          className={"text-[11px] text-nb-gray-400 font-mono"}
+          fluid={true}
+        />
       </div>
     </div>
   );
@@ -1404,26 +1451,17 @@ function SessionProviderCell({
   if (items.length === 0) return <EmptyRow />;
   const [primary] = items;
   const extra = items.length - 1;
-  const name = (
-    <span
-      className={cn(
-        "text-sm truncate",
-        primary.resolved ? "text-nb-gray-200" : "text-nb-gray-400",
-      )}
-    >
-      {primary.name}
-      {extra > 0 ? ` +${extra}` : ""}
-    </span>
-  );
   return (
-    <div className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap"}>
+    <div
+      className={"flex items-center gap-2 py-2 px-3 whitespace-nowrap min-w-0"}
+    >
       <AIProviderLogo providerId={primary.logoId} size={20} />
       <div className={"flex flex-col min-w-0"}>
-        {primary.hint ? (
-          <FullTooltip content={primary.hint}>{name}</FullTooltip>
-        ) : (
-          name
-        )}
+        <ProviderName
+          text={`${primary.name}${extra > 0 ? ` +${extra}` : ""}`}
+          resolved={primary.resolved}
+          hint={primary.hint}
+        />
         {session.models.length > 1 ? (
           <FullTooltip
             content={
@@ -1445,9 +1483,11 @@ function SessionProviderCell({
             </code>
           </FullTooltip>
         ) : (
-          <code className={"text-[11px] text-nb-gray-400 font-mono truncate"}>
-            {session.models[0] ?? "—"}
-          </code>
+          <TextWithTooltip
+            text={session.models[0] ?? "—"}
+            className={"text-[11px] text-nb-gray-400 font-mono"}
+            fluid={true}
+          />
         )}
       </div>
     </div>
@@ -1603,13 +1643,13 @@ function SessionEntriesRow({
                   </span>
                 )}
                 <div className={"flex-1"} />
-                <code
-                  className={
-                    "text-[11px] text-nb-gray-300 font-mono whitespace-nowrap"
-                  }
-                >
-                  {entry.model || "—"}
-                </code>
+                <div className={"min-w-0"}>
+                  <TextWithTooltip
+                    text={entry.model || "—"}
+                    className={"text-[11px] text-nb-gray-300 font-mono"}
+                    fluid={true}
+                  />
+                </div>
                 <FullTooltip
                   disabled={total === 0}
                   content={<TokenBreakdown entry={entry} />}

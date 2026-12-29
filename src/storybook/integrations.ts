@@ -115,3 +115,47 @@ export async function modalTab(index: number) {
   await click(tabs[index]);
   await settle(400);
 }
+
+type Row = { id: number; config?: object; event_types?: string[] };
+
+/* A working, in-memory list API for demos: add, toggle, edit and delete
+   change the list until the page reloads. */
+export const memoryApi = <T extends Row>(base: string, initial: T[]) => {
+  let rows = initial.map((r) => ({ ...r }));
+  let nextId = 100;
+  const id = (path: string) => Number(path.split("/").pop());
+  return {
+    [`GET ${base}`]: () => rows,
+    [`POST ${base}`]: ({ body }: { body: T }) => {
+      const row = {
+        ...body,
+        id: nextId++,
+        account_id: "acc-storybook",
+        enabled: true,
+        event_types: body.event_types ?? [],
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      rows = [...rows, row];
+      return row;
+    },
+    [`PUT ${base}/:id`]: ({
+      path,
+      body,
+    }: {
+      path: string;
+      body: Partial<T>;
+    }) => {
+      rows = rows.map((r) =>
+        r.id === id(path)
+          ? { ...r, ...body, config: { ...r.config, ...body.config } }
+          : r,
+      );
+      return rows.find((r) => r.id === id(path));
+    },
+    [`DELETE ${base}/:id`]: ({ path }: { path: string }) => {
+      rows = rows.filter((r) => r.id !== id(path));
+      return {};
+    },
+  };
+};

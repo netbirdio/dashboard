@@ -22,6 +22,7 @@ import {
   ClockFadingIcon,
   ExternalLinkIcon,
   RefreshCcw,
+  ShieldCheck,
   TagIcon,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -30,7 +31,7 @@ import AgentNetworkIcon from "@/assets/icons/AgentNetworkIcon";
 import ReverseProxyIcon from "@/assets/icons/ReverseProxyIcon";
 import { useGroups } from "@/contexts/GroupsProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
-import { Account } from "@/interfaces/Account";
+import { Account, PostQuantumMode } from "@/interfaces/Account";
 import { useAgentNetworkMode } from "@/modules/agent-network/useAgentNetworkMode";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 
@@ -50,6 +51,21 @@ const latestOrCustomVersion = [
   {
     label: "Custom Version",
     value: "custom",
+  },
+] as SelectOption[];
+
+const postQuantumModes = [
+  {
+    label: "Off",
+    value: "off",
+  },
+  {
+    label: "Permissive",
+    value: "permissive",
+  },
+  {
+    label: "Strict",
+    value: "strict",
   },
 ] as SelectOption[];
 
@@ -98,6 +114,10 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     account.settings?.auto_update_always ?? false,
   );
 
+  const [postQuantumMode, setPostQuantumMode] = useState<PostQuantumMode>(
+    account.settings?.pq_mlkem_mode ?? "off",
+  );
+
   const [peerExposeEnabled, setPeerExposeEnabled] = useState<boolean>(
     account?.settings?.peer_expose_enabled ?? false,
   );
@@ -114,6 +134,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     autoUpdateMethod,
     autoUpdateCustomVersion,
     autoUpdateAlways,
+    postQuantumMode,
     peerExposeEnabled,
     peerExposeGroupNames,
   ]);
@@ -171,6 +192,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             ...account.settings,
             auto_update_version: autoUpdateCustomVersion || autoUpdateMethod,
             auto_update_always: autoUpdateAlways,
+            pq_mlkem_mode: postQuantumMode,
             peer_expose_enabled: peerExposeEnabled,
             peer_expose_groups: peerExposeGroupIds,
             lazy_connection_enabled: lazyConnection,
@@ -184,6 +206,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             autoUpdateMethod,
             autoUpdateCustomVersion,
             autoUpdateAlways,
+            postQuantumMode,
             peerExposeEnabled,
             peerExposeGroupNames,
           ]);
@@ -350,6 +373,61 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
                 Enabling automatic updates will restart the NetBird client
                 during updates, which can temporarily disrupt active
                 connections. Use with caution in production environments.
+              </Callout>
+            )}
+          </div>
+
+          <div className={"flex flex-col relative"}>
+            <Label>
+              <ShieldCheck size={15} />
+              Post-Quantum Key Exchange
+              <SmallBadge
+                text={"Beta"}
+                variant={"sky"}
+                className={"text-[9px] leading-none py-[3px] px-[5px]"}
+                textClassName={"top-0"}
+              />
+            </Label>
+            <HelpText>
+              Set the minimum ML-KEM mode for peer connections. Clients run the
+              stricter of this and their local setting. Permissive uses ML-KEM
+              where both peers support it; Strict requires it for every
+              connection, so peers without ML-KEM can&apos;t connect. Requires
+              NetBird{" "}
+              <span className={"text-nb-gray-100 dark:text-white font-medium"}>v0.85.0</span> or later.{" "}
+              <InlineLink
+                href={
+                  "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                }
+                target={"_blank"}
+              >
+                Learn more
+                <ExternalLinkIcon size={12} />
+              </InlineLink>
+            </HelpText>
+            <div className={"grid grid-cols-2"}>
+              <SelectDropdown
+                value={postQuantumMode}
+                onChange={(v) => setPostQuantumMode(v as PostQuantumMode)}
+                options={postQuantumModes}
+                disabled={!permission.settings.update}
+                data-testid="pq-mlkem-mode"
+              />
+            </div>
+            {postQuantumMode === "strict" && (
+              <Callout
+                className={"mt-3"}
+                variant={"warning"}
+                icon={
+                  <AlertTriangle
+                    size={14}
+                    className={"shrink-0 relative top-[3px]"}
+                  />
+                }
+              >
+                In strict mode, peers cannot reach peers that do not run ML-KEM,
+                including clients that do not support it yet. Make sure all
+                clients support ML-KEM before enabling strict mode.
               </Callout>
             )}
           </div>

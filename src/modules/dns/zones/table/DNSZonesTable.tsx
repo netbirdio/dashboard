@@ -48,7 +48,8 @@ export const DNSZonesColumns: ColumnDef<DNSZone>[] = [
       <DataTableHeader column={column}>Zone</DataTableHeader>
     ),
     sortingFn: "text",
-    cell: ({ row }) => <DNSZonesNameCell zone={row.original} />,
+    meta: { minWidth: 240 },
+    cell: ({ row }) => <DNSZonesNameCell zone={row.original} fluid={true} />,
   },
   {
     accessorKey: "enabled",
@@ -79,11 +80,13 @@ export const DNSZonesColumns: ColumnDef<DNSZone>[] = [
     header: ({ column }) => (
       <DataTableHeader column={column}>Search Domain</DataTableHeader>
     ),
+    meta: { fit: true },
     cell: ({ row }) => <DNSZonesSearchDomainCell zone={row.original} />,
   },
   {
     accessorKey: "id",
     header: () => "",
+    meta: { fit: true },
     cell: ({ row }) => <DNSZonesActionCell zone={row.original} />,
   },
   {
@@ -205,6 +208,8 @@ export default function DNSZonesTable({
 
   return (
     <DataTable
+      id={isGroupPage ? "group-dns-zones" : "dns-zones"}
+      showColumnSettings
       headingTarget={headingTarget}
       isLoading={isLoading}
       text={"DNS Zones"}
@@ -235,10 +240,10 @@ export default function DNSZonesTable({
         const hasRecords = (zone?.records?.length ?? 0) > 0;
         if (!hasRecords) return;
         return (
-          <>
+          <div className={"w-0 min-w-full"}>
             <DNSRecordsTable zone={zone} />
             <div className={"h-2 w-full bg-nb-gray-960"}></div>
-          </>
+          </div>
         );
       }}
       getStartedCard={

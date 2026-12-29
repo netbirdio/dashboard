@@ -59,6 +59,41 @@ test.describe.serial("Settings - Authentication @settings", () => {
   test("Should toggle peer inactivity expiration", async ({ dashboardAsOwner: page }) => {
     await toggleAndSave(page, "peer-inactivity-expiration");
   });
+
+  test("Should toggle the account picker on peer login and keep it after reload", async ({
+    dashboardAsOwner: page,
+  }) => {
+    await navigateTo(page, "/settings");
+    const toggle = page.getByTestId("peer-login-select-account");
+    const initialState = await toggle.getAttribute("data-state");
+
+    let failed = false;
+    try {
+      await toggleAndSave(page, "peer-login-select-account");
+      await page.reload();
+      await expect(toggle).not.toHaveAttribute("data-state", initialState ?? "");
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      // Restore the original state even when an assertion failed, so the
+      // account is left as the tests that run after this one expect it. A
+      // restore error after a failure is recorded as an annotation so it does
+      // not replace that failure.
+      try {
+        await page.reload();
+        if ((await toggle.getAttribute("data-state")) !== initialState) {
+          await toggleAndSave(page, "peer-login-select-account");
+        }
+      } catch (restoreError) {
+        if (!failed) throw restoreError;
+        test.info().annotations.push({
+          type: "cleanup-failure",
+          description: `account picker not restored: ${String(restoreError)}`,
+        });
+      }
+    }
+  });
 });
 
 async function save(page: import("@playwright/test").Page) {

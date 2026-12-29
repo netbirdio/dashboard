@@ -12,7 +12,6 @@ import React from "react";
 import { DistributorTransferAccountModal } from "@/cloud/distributor/DistributorTransferAccountModal";
 import { MSPTenantsSwitcher } from "@/cloud/msp/MSPTenantsSwitcher";
 import { MSPTransferAccountModal } from "@/cloud/msp/MSPTransferAccountModal";
-import { useAnnouncement } from "@/contexts/AnnouncementProvider";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { PANEL_ON_LEFT } from "@/interfaces/Assistant";
@@ -23,14 +22,15 @@ export const headerHeight = 61;
 export default function NavbarWithDropdown() {
   const router = useGuardedRouter();
   const { toggleMobileNav } = useApplicationContext();
-  const { bannerHeight } = useAnnouncement();
   const { isRestricted } = usePermissions();
 
   return (
     <div
       data-header
+      // Sized by its content rather than headerHeight + bannerHeight:
+      // a stale measurement then pushes the page down a few pixels
+      // instead of letting the bar overlap it.
       className={"relative z-50 shrink-0"}
-      style={{ height: headerHeight + bannerHeight }}
     >
       <AnnouncementBanner />
       <div

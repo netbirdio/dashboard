@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import NameserversPage from "@/app/(dashboard)/dns/nameservers/page";
 import DNSSettingsPage from "@/app/(dashboard)/dns/settings/page";
 import DNSZonesPage from "@/app/(dashboard)/dns/zones/page";
+import type { NameserverGroup } from "@/interfaces/Nameserver";
 import DashboardLayout from "@/layouts/DashboardLayout";
+import { GROUP } from "@/storybook/fixtures";
 import {
   clickSelector,
   clickText,
@@ -148,6 +150,51 @@ export const NameserverNameTab: Story = {
   play: async () => {
     await openNameserver("Internal Resolver");
     await clickSelector("[data-testid='nameserver-tab-general']");
+  },
+};
+
+/* More than three nameservers collapse into one badge in the table, and the
+   tooltip lists them all. */
+const regionalResolvers: NameserverGroup = {
+  id: "ns-regional",
+  name: "Regional resolvers",
+  description: "One resolver per region",
+  primary: true,
+  domains: [],
+  nameservers: [
+    { ip: "10.0.0.53", ns_type: "udp", port: 53 },
+    { ip: "10.1.0.53", ns_type: "udp", port: 53 },
+    { ip: "10.2.0.53", ns_type: "udp", port: 53 },
+    { ip: "10.3.0.53", ns_type: "udp", port: 53 },
+    { ip: "10.4.0.53", ns_type: "udp", port: 53 },
+  ],
+  groups: [GROUP.all],
+  enabled: true,
+  search_domains_enabled: false,
+};
+
+const manyNameservers: Story = {
+  ...nameservers,
+  parameters: {
+    ...nameservers.parameters,
+    api: { "GET /dns/nameservers": [regionalResolvers] },
+  },
+};
+
+export const NameserverManyServers: Story = {
+  ...manyNameservers,
+  play: async () => {
+    await user.hover(await findText("5 Servers"));
+    await waitForPopup("tooltip");
+  },
+};
+
+export const NameserverManyServersTab: Story = {
+  ...manyNameservers,
+  play: async () => {
+    await openNameserver("Regional resolvers");
+    await clickSelector("[data-testid='nameserver-tab-nameserver']");
+    await findSelector("[data-testid='add-nameserver-row']");
   },
 };
 

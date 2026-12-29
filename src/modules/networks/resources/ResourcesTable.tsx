@@ -280,6 +280,8 @@ export default function ResourcesTable({
 
   return (
     <DataTable
+      id="network-resources"
+      showColumnSettings
       wrapperComponent={Card}
       wrapperProps={{ className: "mt-6 pb-2 w-full" }}
       headingTarget={headingTarget}

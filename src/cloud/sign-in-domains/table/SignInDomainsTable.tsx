@@ -81,6 +81,8 @@ export default function SignInDomainsTable({
 
   return (
     <DataTable
+      id="sign-in-domains"
+      showColumnSettings
       wrapperComponent={Card}
       wrapperProps={{ className: "w-full pb-1" }}
       useRowId={true}
