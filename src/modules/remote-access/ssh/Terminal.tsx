@@ -2,8 +2,9 @@
 
 import "@xterm/xterm/css/xterm.css";
 import { cn } from "@utils/helpers";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { attachCopyOnSelection } from "./copyOnSelection";
 
 const DARK_TERMINAL_THEME = {
   background: "#181a1d",
@@ -36,6 +37,8 @@ interface TerminalWithCore {
   writeln(data: string): void;
   onData(callback: (data: string) => void): void;
   onResize(callback: (event: { cols: number; rows: number }) => void): void;
+  getSelection(): string;
+  onSelectionChange(callback: () => void): { dispose(): void };
   focus(): void;
   cols: number;
   rows: number;
@@ -45,6 +48,7 @@ interface SSHTerminalWrapperProps {
   session: any;
   onResize?: (cols: number, rows: number) => void;
   onClose?: () => void;
+  copyOnSelection?: boolean;
   className?: string;
 }
 
@@ -52,6 +56,7 @@ export const Terminal = ({
   session,
   onResize,
   onClose,
+  copyOnSelection = true,
   className = "",
 }: SSHTerminalWrapperProps) => {
   const { resolvedTheme } = useTheme();
@@ -64,6 +69,8 @@ export const Terminal = ({
   // Guards the async setup so a re-run (e.g. from a prop change) can't start
   // a second terminal while the first is still awaiting its imports.
   const initializingRef = useRef(false);
+  const copyOnSelectionRef = useRef(copyOnSelection);
+  const detachCopyOnSelectionRef = useRef<(() => void) | null>(null);
 
   const terminalTheme = useMemo(
     () =>
@@ -113,6 +120,14 @@ export const Terminal = ({
       terminal: terminal as TerminalWithCore,
       fitAddon,
     };
+
+    if (copyOnSelectionRef.current) {
+      detachCopyOnSelectionRef.current?.();
+      detachCopyOnSelectionRef.current = attachCopyOnSelection({
+        terminal: terminal as TerminalWithCore,
+        element: terminalElement,
+      });
+    }
 
     // Initial fit with delay to ensure proper sizing
     setTimeout(fitTerminal, 100);
@@ -193,9 +208,28 @@ export const Terminal = ({
     }
   }, [terminalTheme]);
 
+  useEffect(() => {
+    copyOnSelectionRef.current = copyOnSelection;
+    detachCopyOnSelectionRef.current?.();
+    detachCopyOnSelectionRef.current = null;
+
+    const terminal = terminalInstanceRef.current?.terminal;
+    if (copyOnSelection && terminal && !terminal._core?._isDisposed) {
+      const terminalElement =
+        (terminalRef.current?.querySelector(".xterm") as HTMLElement | null) ??
+        null;
+      detachCopyOnSelectionRef.current = attachCopyOnSelection({
+        terminal,
+        element: terminalElement,
+      });
+    }
+  }, [copyOnSelection]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      detachCopyOnSelectionRef.current?.();
+      detachCopyOnSelectionRef.current = null;
       if (terminalInstanceRef.current?.terminal) {
         const terminal = terminalInstanceRef.current.terminal;
         if (!terminal._core?._isDisposed) {
