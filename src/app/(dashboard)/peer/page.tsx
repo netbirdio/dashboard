@@ -212,7 +212,7 @@ const PeerSettingsProvider = ({ children }: { children: React.ReactNode }) => {
     selectedGroups,
   ]);
 
-  const updatePeer = async (newName?: string) => {
+  const updatePeer = (newName?: string) => {
     let batchCall: Promise<any>[] = [];
     const groupCalls = getAllGroupCalls();
 
@@ -225,16 +225,20 @@ const PeerSettingsProvider = ({ children }: { children: React.ReactNode }) => {
       batchCall = [...groupCalls];
     }
 
+    const promise = Promise.all(batchCall).then(() => {
+      mutate("/peers/" + peer.id);
+      mutate("/groups");
+      updateHasChangedRef([selectedGroups]);
+    });
+
     notify({
       title: name,
       description: "Peer was successfully saved",
-      promise: Promise.all(batchCall).then(() => {
-        mutate("/peers/" + peer.id);
-        mutate("/groups");
-        updateHasChangedRef([selectedGroups]);
-      }),
+      promise,
       loadingMessage: "Saving the peer...",
     });
+
+    return promise;
   };
 
   return (
@@ -291,12 +295,16 @@ const PeerHeader = () => {
                     </div>
                   </ModalTrigger>
                   <EditPeerNameModal
-                    onSuccess={(newName) => {
-                      updatePeer(newName).then(() => {
-                        setName(newName);
-                        setShowEditNameModal(false);
-                      });
-                    }}
+                    onSuccess={(newName) =>
+                      updatePeer(newName)
+                        .then(() => {
+                          setName(newName);
+                          setShowEditNameModal(false);
+                        })
+                        .catch(() => {
+                          // Error toast is handled by notify in updatePeer.
+                        })
+                    }
                     peer={peer}
                     initialName={name}
                     key={showEditNameModal ? 1 : 0}
@@ -334,7 +342,11 @@ const PeerHeader = () => {
             <Button
               variant={"primary"}
               className={"w-full"}
-              onClick={() => updatePeer()}
+              onClick={() => {
+                updatePeer().catch(() => {
+                  // Error toast is handled by notify in updatePeer.
+                });
+              }}
               disabled={
                 !hasChanges ||
                 !permission.peers.update ||
