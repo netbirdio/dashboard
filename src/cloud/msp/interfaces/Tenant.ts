@@ -10,6 +10,7 @@ export interface Tenant {
   created_at: string;
   updated_at: string;
   status: TenantStatus;
+  login_domains?: string[]; // missing on servers that don't support them
 }
 
 export interface TenantListItem {

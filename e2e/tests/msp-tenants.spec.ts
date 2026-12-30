@@ -268,6 +268,37 @@ test.describe.serial("MSP tenants @msp", () => {
     await expect(tenantRow(renamed)).toContainText(tenant.domain);
   });
 
+  test("Should add a login domain, but not one that is in use", async () => {
+    const loginDomain = `group-${suffix}.test`;
+    const edit = () =>
+      tenantRow(renamed).getByRole("button", { name: "Edit" }).click();
+    const modal = page.getByRole("dialog").filter({ hasText: "Update Tenant" });
+    const save = modal.getByRole("button", { name: "Save Changes" });
+    const inputs = modal.getByTestId("domain-input");
+
+    await edit();
+    await modal.getByTestId("add-login-domain").click();
+    await inputs.fill("msp.test");
+    await save.click();
+    await expect(page.getByText(/same as MSP account domain/i)).toBeVisible();
+    await expect(modal).toBeVisible();
+    await inputs.fill(loginDomain);
+    await save.click();
+    await expect(modal).not.toBeVisible();
+
+    await page.reload();
+    await edit();
+    await expect(inputs).toHaveValue(loginDomain);
+    await modal.getByTestId("domain-input-remove").click();
+    await save.click();
+    await expect(modal).not.toBeVisible();
+    await page.reload();
+    await edit();
+    await expect(modal.getByTestId("add-login-domain")).toBeVisible();
+    await expect(inputs).toHaveCount(0);
+    await modal.getByTestId("modal-close").click();
+  });
+
   test("Should delete the tenant", async () => {
     await tenantRow(renamed).getByRole("button").last().click();
     await page.getByRole("menuitem", { name: "Delete" }).click();

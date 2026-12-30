@@ -73,6 +73,25 @@ export const TenantMenu: Story = {
   },
 };
 
+/* Only self-hosted servers return the login domains of a tenant. */
+export const LoginDomains: Story = {
+  parameters: {
+    api: {
+      "GET /integrations/msp/tenants": () =>
+        tenants.map((tenant) => ({
+          ...tenant,
+          login_domains:
+            tenant.id === "tenant-acme" ? ["acme.co.uk", "acme-labs.com"] : [],
+        })),
+    },
+  },
+  play: async () => {
+    await EditTenant.play?.({} as never);
+    await clickRole("button", "Add Domain");
+    await settle();
+  },
+};
+
 const addedTenant = {
   id: "tenant-aperture",
   name: "Aperture",
