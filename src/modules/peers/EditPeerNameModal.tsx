@@ -11,12 +11,12 @@ import {
 import ModalHeader from "@components/modal/ModalHeader";
 import { trim } from "lodash";
 import { Globe } from "lucide-react";
-import { useMemo, useState } from "react";
 import { toASCII } from "punycode";
+import { type FormEvent, useMemo, useState } from "react";
 import { Peer } from "@/interfaces/Peer";
 
 interface Props {
-  onSuccess: (name: string) => void;
+  onSuccess: (name: string) => void | Promise<unknown>;
   peer: Peer;
   initialName: string;
 }
@@ -27,12 +27,14 @@ export function EditPeerNameModal({
   initialName,
 }: Readonly<Props>) {
   const [name, setName] = useState(initialName);
+  const [isSaving, setIsSaving] = useState(false);
 
   const isDisabled = useMemo(() => {
-    if (name === peer.name) return true;
+    if (isSaving) return true;
+    if (name === initialName) return true;
     const trimmedName = trim(name);
     return trimmedName.length === 0;
-  }, [name, peer]);
+  }, [isSaving, name, initialName]);
 
   const domainNamePreview = useMemo(() => {
     let punyName = toASCII(name.toLowerCase());
@@ -48,9 +50,22 @@ export function EditPeerNameModal({
     return punyName + domain;
   }, [name, peer]);
 
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isDisabled) return;
+    const result = onSuccess(name);
+    if (result && typeof result.then === "function") {
+      setIsSaving(true);
+      void result.then(
+        () => setIsSaving(false),
+        () => setIsSaving(false),
+      );
+    }
+  };
+
   return (
     <ModalContent maxWidthClass={"max-w-md"}>
-      <form>
+      <form onSubmit={handleSubmit}>
         <ModalHeader
           title={"Edit Peer Name"}
           description={"Set an easily identifiable name for your peer."}
@@ -91,7 +106,6 @@ export function EditPeerNameModal({
             <Button
               variant={"primary"}
               className={"w-full"}
-              onClick={() => onSuccess(name)}
               disabled={isDisabled}
               type={"submit"}
             >
