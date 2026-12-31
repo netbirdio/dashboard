@@ -74,6 +74,25 @@ const addedTenant = {
 };
 let isAdded = false;
 
+const addTenant = async () => {
+  await loaded();
+  await clickRole("button", /Add Tenant/);
+  const modal = await dialog();
+  const [name, domain] = Array.from(modal.querySelectorAll("input"));
+  await type(name, addedTenant.name);
+  await type(domain, addedTenant.domain);
+  await clickRole("button", "Continue");
+  await clickRole("button", /Add Account/);
+  await findText("Is this domain correct?");
+};
+
+export const ConfirmDomain: Story = {
+  play: async () => {
+    await addTenant();
+    await settle();
+  },
+};
+
 /* The new tenant is active in the response, so the flow ends in the list
    without asking for a DNS record or a plan. */
 export const TenantAdded: Story = {
@@ -91,14 +110,10 @@ export const TenantAdded: Story = {
     isAdded = false;
   },
   play: async () => {
-    await loaded();
-    await clickRole("button", /Add Tenant/);
-    const modal = await dialog();
-    const [name, domain] = Array.from(modal.querySelectorAll("input"));
-    await type(name, addedTenant.name);
-    await type(domain, addedTenant.domain);
-    await clickRole("button", "Continue");
-    await clickRole("button", /Add Account/);
+    await addTenant();
+    await click(
+      await waitForSelector("[data-testid='confirmation.confirm']"),
+    );
     await row(addedTenant.id);
     await settle(600);
   },

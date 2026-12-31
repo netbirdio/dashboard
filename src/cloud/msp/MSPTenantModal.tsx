@@ -43,6 +43,7 @@ import {
   MSPTenantPlanTab,
   MSPTenantPlanTabTrigger,
 } from "@/cloud/msp/MSPTenantPlanTab";
+import { useDialog } from "@/contexts/DialogProvider";
 import { Role } from "@/interfaces/User";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 
@@ -79,6 +80,7 @@ const ModalWidth = {
 
 const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   const { mutate } = useSWRConfig();
+  const { confirm } = useDialog();
   const { openDomainVerificationModal, verifyDomain, openAccountExistsModal } =
     useTenants();
   const tenantRequest = useApiCall<TenantDNSResponse>(
@@ -101,14 +103,39 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   );
 
   const domainInputError = useMemo(() => {
-    if (domain === "") return "";
-    if (!validator.isValidDomain(domain)) {
-      return "Please enter a valid domain, e.g. netbird.io";
-    }
-    return "";
-  }, [domain]);
+    // The domain of an existing tenant can't be changed.
+    if (tenant || domain === "") return "";
+    const isValid = validator.isValidDomain(domain, {
+      allowWildcard: false,
+      allowOnlyTld: false,
+      preventLeadingAndTrailingDots: true,
+    });
+    return isValid ? "" : "Please enter a valid domain, e.g. netbird.io";
+  }, [domain, tenant]);
+
+  // Without a domain check nothing else catches a mistyped domain.
+  const confirmDomain = async () => {
+    if (isNetBirdCloud()) return true;
+    return confirm({
+      title: "Is this domain correct?",
+      description: (
+        <span>
+          The tenant will be created with the domain{" "}
+          <span className={"font-medium text-nb-gray-100 break-words"}>
+            {domain}
+          </span>
+          . You can&apos;t change it later without deleting the tenant.
+        </span>
+      ),
+      confirmText: "Add Account",
+      cancelText: "Go Back",
+      type: "warning",
+      maxWidthClass: "max-w-[480px]",
+    });
+  };
 
   const createTenant = async () => {
+    if (!(await confirmDomain())) return;
     const savedGroups = await saveGroups();
     const newTenantGroups = savedGroups.map((group) => {
       return {
