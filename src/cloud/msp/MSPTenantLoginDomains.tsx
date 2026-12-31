@@ -16,8 +16,8 @@ export const MSPTenantLoginDomains = ({ domains, onChange }: Props) => (
   <div data-testid={"tenant-login-domains"}>
     <Label>Additional Login Domains</Label>
     <HelpText>
-      Users with an email address in one of these domains can sign in with
-      the identity provider of this tenant.
+      Users with an email address in one of these domains can sign in with the
+      identity provider of this tenant.
     </HelpText>
     <div className={"flex flex-col gap-2 w-full"}>
       {domains.map((domain) => (
