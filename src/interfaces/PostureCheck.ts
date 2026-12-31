@@ -12,6 +12,7 @@ export interface PostureCheck {
     peer_network_range_check?: PeerNetworkRangeCheck;
     process_check?: ProcessCheck;
     certificate_check?: CertificateCheck;
+    security_key_check?: SecurityKeyCheck;
   };
   policies?: Policy[];
   active?: boolean;
@@ -69,6 +70,8 @@ export interface Process {
 export interface CertificateCheck {
   ca_certificates: string[];
 }
+
+export type SecurityKeyCheck = Record<string, never>;
 
 export const windowsKernelVersions: SelectOption[] = [
   { value: "10.0", label: "Windows 10" },

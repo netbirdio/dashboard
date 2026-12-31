@@ -10,6 +10,7 @@ type Props = {
 const PermissionsContext = React.createContext(
   {} as {
     isRestricted: boolean;
+    securityKeysSelfManaged: boolean;
     permission: Permissions["modules"];
   },
 );
@@ -26,6 +27,7 @@ const MODULE_KEYS: Array<keyof Permissions["modules"]> = [
   "dns",
   "users",
   "pats",
+  "security_keys",
   "events",
   "settings",
   "accounts",
@@ -82,6 +84,7 @@ export default function PermissionsProvider({
   const data = useMemo(() => {
     return {
       isRestricted: permissions.is_restricted,
+      securityKeysSelfManaged: !!permissions.security_keys_self_managed,
       permission: withDefaultModules(permissions.modules),
     };
   }, [permissions]);

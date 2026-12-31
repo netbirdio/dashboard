@@ -6,6 +6,7 @@ import {
   FlagIcon,
   NetworkIcon,
   ServerCogIcon,
+  UsbIcon,
 } from "lucide-react";
 import * as React from "react";
 import NetBirdIcon from "@/assets/icons/NetBirdIcon";
@@ -16,6 +17,7 @@ import { NetBirdVersionTooltip } from "@/modules/posture-checks/checks/tooltips/
 import { OperatingSystemTooltip } from "@/modules/posture-checks/checks/tooltips/OperatingSystemTooltip";
 import { PeerNetworkRangeTooltip } from "@/modules/posture-checks/checks/tooltips/PeerNetworkRangeTooltip";
 import { ProcessTooltip } from "@/modules/posture-checks/checks/tooltips/ProcessTooltip";
+import { SecurityKeyTooltip } from "@/modules/posture-checks/checks/tooltips/SecurityKeyTooltip";
 
 type Props = {
   check: PostureCheck;
@@ -112,6 +114,18 @@ export const PostureCheckChecksCell = ({
                 <FileKey2Icon size={14} />
               </div>
             </CertificateTooltip>
+          )}
+
+          {check.checks.security_key_check && (
+            <SecurityKeyTooltip check={check.checks.security_key_check}>
+              <div
+                className={cn(
+                  "bg-gradient-to-tr from-emerald-500 to-emerald-400 h-8 w-8 rounded-full flex items-center justify-center relative z-[8] hover:scale-[1.1] transition-all",
+                )}
+              >
+                <UsbIcon size={14} />
+              </div>
+            </SecurityKeyTooltip>
           )}
         </>
       }

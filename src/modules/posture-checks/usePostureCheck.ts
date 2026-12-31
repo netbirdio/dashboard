@@ -23,7 +23,8 @@ interface PostureCheckAction {
     | "os"
     | "network_range"
     | "process_check"
-    | "certificate_check";
+    | "certificate_check"
+    | "security_key_check";
   payload: any;
 }
 
@@ -86,6 +87,15 @@ const postureCheckReducer = (
         checks: {
           ...state.checks,
           certificate_check: action.payload,
+        },
+      };
+
+    case "security_key_check":
+      return {
+        ...state,
+        checks: {
+          ...state.checks,
+          security_key_check: action.payload,
         },
       };
 

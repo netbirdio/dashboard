@@ -25,6 +25,7 @@ import {
   KeyRoundIcon,
   Mail,
   MonitorSmartphoneIcon,
+  UsbIcon,
   User2,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -41,6 +42,8 @@ import AccessTokensTable from "@/modules/access-tokens/AccessTokensTable";
 import CreateAccessTokenModal from "@/modules/access-tokens/CreateAccessTokenModal";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 import { useGroupIdsToGroups } from "@/modules/groups/useGroupIdsToGroups";
+import SecurityKeysSection from "@/modules/security-keys/SecurityKeysSection";
+import { useSecurityKeyPermissions } from "@/modules/security-keys/useSecurityKeyPermissions";
 import UserBlockCell from "@/modules/users/table-cells/UserBlockCell";
 import UserStatusCell from "@/modules/users/table-cells/UserStatusCell";
 import { UserPeersSection } from "@/modules/users/UserPeersSection";
@@ -138,16 +141,22 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
     });
   };
 
-  const isProfilePage = !!user?.is_current && !isServiceUser;
   const canViewTokens = permission?.pats?.read;
   const canViewPeers = permission?.peers?.read;
+  const { canRead: canViewSecurityKeys } = useSecurityKeyPermissions(user);
 
   const showAccessTokens = (user?.is_current || isServiceUser) && canViewTokens;
   const showPeers = !isServiceUser && canViewPeers;
-  const showTabs = isProfilePage && showPeers && showAccessTokens;
+  const showSecurityKeys = !isServiceUser && canViewSecurityKeys;
+  const showTabs =
+    [showPeers, showAccessTokens, showSecurityKeys].filter(Boolean).length > 1;
   const showSeparator = !showTabs;
 
-  const [tab, setTab] = useState(isServiceUser ? "access-tokens" : "peers");
+  const [tab, setTab] = useState(() => {
+    if (isServiceUser) return "access-tokens";
+    if (showPeers) return "peers";
+    return showAccessTokens ? "access-tokens" : "security-keys";
+  });
 
   return (
     <PageContainer>
@@ -289,6 +298,15 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
               Access Tokens
             </TabsTrigger>
           )}
+          {showSecurityKeys && (
+            <TabsTrigger
+              value={"security-keys"}
+              data-testid={"user-tab-security-keys"}
+            >
+              <UsbIcon size={16} />
+              Security Keys
+            </TabsTrigger>
+          )}
         </TabsList>
         {showPeers && (
           <TabsContent value={"peers"} className={"pb-8"}>
@@ -324,6 +342,11 @@ function UserOverview({ user, initialGroups }: Readonly<Props>) {
                 <AccessTokensTable user={user} />
               </div>
             </div>
+          </TabsContent>
+        )}
+        {showSecurityKeys && (
+          <TabsContent value={"security-keys"} className={"pb-8"}>
+            <SecurityKeysSection user={user} />
           </TabsContent>
         )}
       </Tabs>

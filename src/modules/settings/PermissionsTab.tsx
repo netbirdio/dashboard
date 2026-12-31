@@ -3,7 +3,7 @@ import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import { notify } from "@components/Notification";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useApiCall } from "@utils/api";
-import { GaugeIcon } from "lucide-react";
+import { GaugeIcon, UsbIcon } from "lucide-react";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
 import { usePermissions } from "@/contexts/PermissionsProvider";
@@ -24,7 +24,15 @@ export default function PermissionsTab({ account }: Props) {
     account?.settings.regular_users_view_blocked ?? false,
   );
 
-  const { hasChanges, updateRef } = useHasChanges([userViewBlocked]);
+  const [securityKeySelfManagement, setSecurityKeySelfManagement] =
+    useState<boolean>(
+      account?.settings.security_key_self_management_enabled ?? false,
+    );
+
+  const { hasChanges, updateRef } = useHasChanges([
+    userViewBlocked,
+    securityKeySelfManagement,
+  ]);
 
   const saveChanges = async () => {
     notify({
@@ -36,11 +44,12 @@ export default function PermissionsTab({ account }: Props) {
           settings: {
             ...account.settings,
             regular_users_view_blocked: userViewBlocked,
+            security_key_self_management_enabled: securityKeySelfManagement,
           },
         })
         .then(() => {
           mutate("/accounts");
-          updateRef([userViewBlocked]);
+          updateRef([userViewBlocked, securityKeySelfManagement]);
         }),
       loadingMessage: "Updating permissions...",
     });
@@ -74,6 +83,21 @@ export default function PermissionsTab({ account }: Props) {
             }
             helpText={
               "Access to the dashboard will be limited and regular users will not be able to view any peers."
+            }
+            disabled={!permission.settings.update}
+          />
+          <FancyToggleSwitch
+            value={securityKeySelfManagement}
+            onChange={setSecurityKeySelfManagement}
+            data-testid="security-key-self-management"
+            label={
+              <>
+                <UsbIcon size={15} />
+                Allow users to manage their own security keys
+              </>
+            }
+            helpText={
+              "Keys users register for themselves are approved without an administrator and users can remove their own keys. When disabled, keys users register wait for approval."
             }
             disabled={!permission.settings.update}
           />

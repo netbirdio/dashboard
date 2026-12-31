@@ -1,5 +1,6 @@
 export interface Permissions {
   is_restricted: boolean;
+  security_keys_self_managed?: boolean;
   modules: {
     peers: Permission;
     groups: Permission;
@@ -16,6 +17,7 @@ export interface Permissions {
 
     users: Permission;
     pats: Permission;
+    security_keys: Permission;
 
     events: Permission;
 

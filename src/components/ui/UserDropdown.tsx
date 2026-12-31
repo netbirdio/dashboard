@@ -16,18 +16,26 @@ import { UserAvatar } from "@components/ui/UserAvatar";
 import { isMac } from "@hooks/useOperatingSystem";
 import { useGuardedRouter } from "@utils/navigation-guard";
 import { isNetBirdCloud } from "@utils/netbird";
-import { CreditCardIcon, KeyRound, LogOutIcon, User2 } from "lucide-react";
+import {
+  CreditCardIcon,
+  KeyRound,
+  LogOutIcon,
+  UsbIcon,
+  User2,
+} from "lucide-react";
 import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
+import { SecurityKeysModalContent } from "@/modules/security-keys/SecurityKeysModal";
 import { ChangePasswordModalContent } from "@/modules/users/ChangePasswordModal";
 
 export default function UserDropdown() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [changePasswordModal, setChangePasswordModal] = useState(false);
+  const [securityKeysModal, setSecurityKeysModal] = useState(false);
   const { user } = useApplicationContext();
   const { loggedInUser, logout } = useLoggedInUser();
   const { isRestricted, permission } = usePermissions();
@@ -47,6 +55,15 @@ export default function UserDropdown() {
           onSuccess={() => setChangePasswordModal(false)}
         />
       </Modal>
+      {loggedInUser && (
+        <Modal
+          open={securityKeysModal}
+          onOpenChange={setSecurityKeysModal}
+          key={securityKeysModal ? 2 : 3}
+        >
+          <SecurityKeysModalContent user={loggedInUser} />
+        </Modal>
+      )}
       <DropdownMenu
         modal={false}
         open={dropdownOpen}
@@ -97,6 +114,15 @@ export default function UserDropdown() {
                 if (loggedInUser) {
                   router.push(`/team/user?id=${loggedInUser.id}`);
                 }
+              }}
+            />
+          )}
+
+          {loggedInUser && !loggedInUser.is_service_user && (
+            <SecurityKeysDropdownItem
+              onClick={() => {
+                setDropdownOpen(false);
+                setSecurityKeysModal(true);
               }}
             />
           )}
@@ -152,6 +178,21 @@ const ProfileSettingsDropdownItem = ({ onClick }: { onClick: () => void }) => {
       <div className={"flex gap-3 items-center"}>
         <User2 size={14} />
         Profile Settings
+      </div>
+    </DropdownMenuItem>
+  );
+};
+
+const SecurityKeysDropdownItem = ({ onClick }: { onClick: () => void }) => {
+  const { isMSPInTenantContext } = useMSP();
+
+  if (isMSPInTenantContext) return;
+
+  return (
+    <DropdownMenuItem onClick={onClick}>
+      <div className={"flex gap-3 items-center"}>
+        <UsbIcon size={14} />
+        Security Keys
       </div>
     </DropdownMenuItem>
   );

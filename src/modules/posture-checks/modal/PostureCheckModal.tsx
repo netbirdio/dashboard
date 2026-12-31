@@ -20,6 +20,7 @@ import { PostureCheckNetBirdVersion } from "@/modules/posture-checks/checks/Post
 import { PostureCheckOperatingSystem } from "@/modules/posture-checks/checks/PostureCheckOperatingSystem";
 import { PostureCheckPeerNetworkRange } from "@/modules/posture-checks/checks/PostureCheckPeerNetworkRange";
 import { PostureCheckProcess } from "@/modules/posture-checks/checks/PostureCheckProcess";
+import { PostureCheckSecurityKey } from "@/modules/posture-checks/checks/PostureCheckSecurityKey";
 import { usePostureCheck } from "@/modules/posture-checks/usePostureCheck";
 
 type Props = {
@@ -58,7 +59,8 @@ export default function PostureCheckModal({
     !!check?.checks?.os_version_check ||
     !!check?.checks?.peer_network_range_check ||
     !!check?.checks.process_check ||
-    !!check?.checks?.certificate_check;
+    !!check?.checks?.certificate_check ||
+    !!check?.checks?.security_key_check;
   const canCreate =
     !isEmpty(check?.name) &&
     isAtLeastOneCheckEnabled &&
@@ -173,6 +175,18 @@ export default function PostureCheckModal({
                   onChange={(v) =>
                     setCheck({
                       type: "certificate_check",
+                      payload: v,
+                    })
+                  }
+                  disabled={
+                    !permission.policies.create || !permission.policies.update
+                  }
+                />
+                <PostureCheckSecurityKey
+                  value={check?.checks?.security_key_check}
+                  onChange={(v) =>
+                    setCheck({
+                      type: "security_key_check",
                       payload: v,
                     })
                   }
