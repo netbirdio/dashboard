@@ -62,6 +62,17 @@ export const EditTenant: Story = {
   },
 };
 
+/* No "Unlink" here, only "Delete". */
+export const TenantMenu: Story = {
+  play: async () => {
+    await loaded();
+    const buttons = (await row("tenant-acme")).querySelectorAll("button");
+    await click(buttons[buttons.length - 1]);
+    await popover();
+    await settle();
+  },
+};
+
 const addedTenant = {
   id: "tenant-aperture",
   name: "Aperture",

@@ -61,6 +61,16 @@ export const TenantSwitcher: Story = {
   },
 };
 
+export const TenantMenu: Story = {
+  play: async () => {
+    await loaded();
+    const buttons = (await row("tenant-acme")).querySelectorAll("button");
+    await click(buttons[buttons.length - 1]);
+    await popover();
+    await settle();
+  },
+};
+
 export const AddTenant: Story = {
   play: async () => {
     await loaded();

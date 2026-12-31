@@ -14,7 +14,6 @@ import Separator from "@components/Separator";
 import { UserSelector } from "@components/UserSelector";
 import useFetchApi from "@utils/api";
 import { cn } from "@utils/helpers";
-import { isBillingEnabled } from "@utils/netbird";
 import { ExternalLinkIcon, InfoIcon, UnlinkIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
@@ -73,9 +72,9 @@ export const MSPUnlinkModal = ({ open, setOpen, tenant }: Props) => {
             >
               <InfoIcon size={14} className={"shrink-0 relative top-[2.5px]"} />
               <div>
-                {isBillingEnabled()
-                  ? "After unlinking, the existing subscription for this tenant will be canceled, and the new owner will need to set up their own billing information."
-                  : "After unlinking, you will no longer be able to access or manage this tenant."}
+                After unlinking, the existing subscription for this tenant will
+                be canceled, and the new owner will need to set up their own
+                billing information.
               </div>
             </div>
           </div>
