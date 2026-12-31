@@ -103,6 +103,7 @@ test.describe.serial("MSP tenants @msp", () => {
     await search.press("Escape");
     await expect(modal.getByText(managers)).toBeVisible();
     await modal.getByRole("button", { name: "Add Account" }).click();
+    await page.getByTestId("confirmation.confirm").click();
 
     await expect(modal).not.toBeVisible();
     await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -123,6 +124,7 @@ test.describe.serial("MSP tenants @msp", () => {
         r.url().endsWith("/msp/tenants") && r.request().method() === "POST",
     );
     await modal.getByRole("button", { name: "Add Account" }).click();
+    await page.getByTestId("confirmation.confirm").click();
     expect((await response).status()).toBe(409);
     await expect(page.getByText(/Code 409/)).toBeVisible();
     await expect(modal).toBeVisible();
