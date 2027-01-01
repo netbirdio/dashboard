@@ -723,3 +723,20 @@ export async function updateUserAutoGroups(
     is_blocked: !!user.is_blocked,
   });
 }
+
+/** Create an MSP tenant that the members of a group can enter as admins. */
+export async function createTenant(
+  page: Page,
+  tenant: { name: string; domain: string },
+  groupId: string,
+): Promise<{ id: string }> {
+  return apiPost(page, "/integrations/msp/tenants", {
+    ...tenant,
+    groups: [{ id: groupId, role: "admin" }],
+  });
+}
+
+/** Delete an MSP tenant with its account. */
+export async function deleteTenant(page: Page, tenantId: string) {
+  await apiDelete(page, `/integrations/msp/tenants/${tenantId}`);
+}

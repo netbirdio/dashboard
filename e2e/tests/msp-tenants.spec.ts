@@ -7,7 +7,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   createGroup,
+  createTenant,
+  deleteTenant,
   getCurrentUser,
+  listGroups,
   updateUserAutoGroups,
 } from "../helpers/api";
 import { loginToApp, navigateTo } from "../helpers/auth";
@@ -17,6 +20,7 @@ import { generateRandomName } from "../helpers/utils";
 const suffix = generateRandomName();
 const managers = `msp-managers-${suffix}`;
 const tenant = { name: `Tenant ${suffix}`, domain: `tenant-${suffix}.test` };
+const other = { name: `Other ${suffix}`, domain: `other-${suffix}.test` };
 const renamed = `Renamed ${suffix}`;
 
 test.describe.serial("MSP tenants @msp", () => {
@@ -132,6 +136,49 @@ test.describe.serial("MSP tenants @msp", () => {
     await expect(modal).toBeVisible();
     await modal.getByTestId("modal-close").click();
     await expect(tenantRow(`Again ${suffix}`)).not.toBeVisible();
+  });
+
+  test("Should keep showing the password of the first user of a tenant", async () => {
+    const email = `first@${tenant.domain}`;
+    await switchAccount(tenant.name);
+    await visitByNavigation(page, "Users");
+    await page
+      .getByRole("button", { name: /Add User|Invite User/ })
+      .first()
+      .click();
+    const modal = page.getByRole("dialog");
+    await modal.getByRole("tab", { name: "Create User" }).click();
+    await modal.getByPlaceholder("John Doe").fill("First User");
+    await modal.getByPlaceholder("hello@netbird.io").fill(email);
+    await modal.getByRole("button", { name: "Create User" }).click();
+
+    // The list replaces the empty state, which holds the button, when it reloads.
+    const created = page.getByText("User created successfully!");
+    await expect(created).toBeVisible();
+    await expect(page.locator("tr").filter({ hasText: email })).toBeVisible();
+    await expect(created).toBeVisible();
+    await page.getByRole("button", { name: "Copy & Close" }).click();
+    await expect(created).not.toBeVisible();
+    await switchAccount("MSP");
+  });
+
+  test("Should open the tenant that matches the search on Enter", async () => {
+    const group = (await listGroups(page)).find((g) => g.name === managers);
+    const { id } = await createTenant(page, other, group!.id);
+    try {
+      await page.reload();
+      await switchAccount(tenant.name);
+      await switcher().click();
+      await page
+        .getByPlaceholder("Search by name or domain...")
+        .fill(other.name);
+      await page.keyboard.press("Enter");
+      await expect(switcher()).toContainText(other.name);
+      await switchAccount("MSP");
+    } finally {
+      await deleteTenant(page, id);
+    }
+    await page.reload();
   });
 
   test("Should invite a user into the tenant and switch back", async ({
