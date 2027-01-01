@@ -80,6 +80,7 @@ export const TenantsProvider = ({ children }: Props) => {
 
     const promise = mspTenantRequest.del({}, `/${tenant.id}`).then(() => {
       mutate("/integrations/msp/tenants");
+      mutate("/integrations/msp/switcher");
     });
 
     notify({
