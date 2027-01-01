@@ -57,7 +57,9 @@ import UserGroupCell from "@/modules/users/table-cells/UserGroupCell";
 import UserNameCell from "@/modules/users/table-cells/UserNameCell";
 import UserRoleCell from "@/modules/users/table-cells/UserRoleCell";
 import UserStatusCell from "@/modules/users/table-cells/UserStatusCell";
-import UserInviteModal from "@/modules/users/UserInviteModal";
+import UserInviteModal, {
+  UserInviteProvider,
+} from "@/modules/users/UserInviteModal";
 import UserInvitesTable from "@/modules/users/UserInvitesTable";
 
 export const UsersTableColumns: ColumnDef<User>[] = [
@@ -163,7 +165,15 @@ type Props = {
   keepStateInLocalStorage?: boolean;
 };
 
-export default function UsersTable({
+export default function UsersTable(props: Readonly<Props>) {
+  return (
+    <UserInviteProvider>
+      <UsersTableContent {...props} />
+    </UserInviteProvider>
+  );
+}
+
+function UsersTableContent({
   users,
   isLoading,
   headingTarget,

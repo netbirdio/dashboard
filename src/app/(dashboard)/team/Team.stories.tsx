@@ -17,6 +17,7 @@ import {
   text,
 } from "@/storybook/core";
 import { account } from "@/storybook/fixtures";
+import { type } from "@/storybook/platform";
 
 const meta: Meta = {
   title: "Pages/Core/Team",
@@ -78,6 +79,49 @@ export const AddUserModal: Story = {
     await usersLoaded();
     await clickRole("button", /Add User/);
     await dialog();
+  },
+};
+
+const firstUser = {
+  id: "user-first",
+  name: "Fiona First",
+  email: "fiona@tenant.example",
+  role: "user",
+  status: "active",
+  auto_groups: [],
+};
+let isFirstUserCreated = false;
+
+/* The empty state that held the button is gone once the list reloads, and the
+   password dialog must outlive it. */
+export const FirstUserPassword: Story = {
+  parameters: {
+    api: {
+      ...embeddedApi.api,
+      "GET /users": () => (isFirstUserCreated ? [firstUser] : []),
+      "POST /users": () => {
+        isFirstUserCreated = true;
+        return { ...firstUser, password: "synthetic-password" };
+      },
+    },
+  },
+  beforeEach: () => {
+    isFirstUserCreated = false;
+  },
+  play: async () => {
+    await text("Add New Users");
+    await clickRole("button", /Add User/);
+    await dialog();
+    await clickRole("tab", "Create User");
+    await type(await screen.findByPlaceholderText("John Doe"), firstUser.name);
+    await type(
+      await screen.findByPlaceholderText("hello@netbird.io"),
+      firstUser.email,
+    );
+    await clickRole("button", "Create User");
+    await text("User created successfully!");
+    await text(firstUser.name);
+    await text("synthetic-password");
   },
 };
 
