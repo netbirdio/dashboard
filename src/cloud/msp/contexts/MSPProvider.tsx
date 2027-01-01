@@ -37,7 +37,11 @@ const MSPContext = React.createContext(
 export default function MSPProvider({ children }: Readonly<Props>) {
   // Open-source management servers don't serve the MSP endpoints, so the calls
   // wait until the server is known to be licensed. Cloud always is.
-  const { isLicensed, isLoading: isLicenseLoading } = useIsLicensed();
+  const {
+    isLicensed,
+    isLoading: isLicenseLoading,
+    isUnknown: isLicenseUnknown,
+  } = useIsLicensed();
   const {
     data: mspInfo,
     isLoading: isMspInfoFetching,
@@ -76,6 +80,8 @@ export default function MSPProvider({ children }: Readonly<Props>) {
 
   useEffect(() => {
     if (isTenantListItemsLoading || isMspInfoLoading) return;
+    // Without an answer the tenant may still be accessible, so stay in it.
+    if (isLicenseUnknown) return;
     if (currentAccountId) {
       const tenant = tenantListItems?.find((t) => t.id === currentAccountId);
       if (!tenant) {
@@ -88,6 +94,7 @@ export default function MSPProvider({ children }: Readonly<Props>) {
     currentAccountId,
     isTenantListItemsLoading,
     isMspInfoLoading,
+    isLicenseUnknown,
     setGlobalApiParams,
     refreshPage,
   ]);
