@@ -71,10 +71,12 @@ test.describe.serial("MSP tenants @msp", () => {
     await page.getByTestId("msp-name").fill("Test MSP");
     await page.getByTestId("msp-domain").fill("gmail.com");
     await page.getByTestId("msp-activate").click();
+    await page.getByTestId("confirmation.confirm").click();
     await expect(page.getByText(/public email domain/)).toBeVisible();
 
     await page.getByTestId("msp-domain").fill("msp.test");
     await page.getByTestId("msp-activate").click();
+    await page.getByTestId("confirmation.confirm").click();
     await page.waitForURL("**/tenants");
     await expect(tenants).toBeVisible();
   });
