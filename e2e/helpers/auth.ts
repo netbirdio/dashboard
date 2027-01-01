@@ -61,6 +61,10 @@ export async function loginToApp(
   // local (email) connector first, and asks for email and password on one form.
   const dexConnector = page.locator("a.nb-btn-connector").first();
   const dexLoginInput = page.locator("input[id=login]");
+  // With MSP active, a page that asks for the email address can come first.
+  const dexPasswordLink = page.locator("a.nb-link", {
+    hasText: "Sign in with a password",
+  });
 
   // Wait for any of these outcomes
   const which = await Promise.race([
@@ -75,6 +79,9 @@ export async function loginToApp(
     passwordInput.waitFor({ timeout: 20_000 }).then(() => "password" as const),
     dexConnector.waitFor({ timeout: 20_000 }).then(() => "dex-picker" as const),
     dexLoginInput.waitFor({ timeout: 20_000 }).then(() => "dex" as const),
+    dexPasswordLink
+      .waitFor({ timeout: 20_000 })
+      .then(() => "dex-email" as const),
   ]);
 
   if (which === "app") {
@@ -98,6 +105,7 @@ export async function loginToApp(
   // race, possibly a moment before the login field is visible.
   const onDex =
     which === "dex-picker" ||
+    which === "dex-email" ||
     which === "dex" ||
     (which === "password" &&
       (await dexLoginInput
@@ -106,8 +114,8 @@ export async function loginToApp(
         .catch(() => false)));
 
   if (onDex) {
-    if (which === "dex-picker") {
-      await dexConnector.click();
+    if (which === "dex-picker" || which === "dex-email") {
+      await (which === "dex-email" ? dexPasswordLink : dexConnector).click();
       await dexLoginInput.waitFor({ state: "visible" });
     }
     await dexLoginInput.fill(username);

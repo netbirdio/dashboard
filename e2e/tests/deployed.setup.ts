@@ -9,11 +9,11 @@
  * Only point the suite at a disposable instance: the reset deletes every
  * policy, route, network, setup key, peer, nameserver group and group.
  */
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { getApiContext } from "../helpers/api";
-import { loginToApp } from "../helpers/auth";
+import { credentialsFor, loginToApp } from "../helpers/auth";
 
 const AUTH_DIR = path.resolve(__dirname, "../fixtures/auth");
 
@@ -124,6 +124,34 @@ async function restoreDefaultPolicy(page: Page, api: Api) {
   }
 }
 
+// A server without an account sends every visitor to its setup page.
+async function setUpNewServer(page: Page) {
+  // Read the dashboard's own request, because the API can have another address.
+  const [resp] = await Promise.all([
+    page
+      .waitForResponse(
+        (r) =>
+          r.request().method() === "GET" &&
+          new URL(r.url()).pathname.endsWith("/api/instance"),
+        { timeout: 15_000 },
+      )
+      .catch(() => null),
+    page.goto("/"),
+  ]);
+  if (!resp?.ok()) return;
+  const { setup_required } = (await resp.json()) as { setup_required: boolean };
+  if (!setup_required) return;
+
+  const { username, password } = credentialsFor("owner");
+  await expect(page).toHaveURL(/\/setup$/);
+  await page.getByPlaceholder("Your name").fill("Owner");
+  await page.getByPlaceholder("admin@example.com").fill(username);
+  await page.getByPlaceholder("Enter a strong password").fill(password);
+  await page.getByPlaceholder("Re-enter your password").fill(password);
+  await page.getByRole("button", { name: "Create Admin Account" }).click();
+  await expect(page).not.toHaveURL(/\/setup$/);
+}
+
 // App-vs-spec version skew is the most common cause of failures against a
 // deployed target, so put the deployed versions next to the results.
 async function logDeployedVersions(page: Page) {
@@ -147,6 +175,10 @@ async function logDeployedVersions(page: Page) {
 
 test.describe("Deployed Setup", () => {
   test("reset account and save auth state", async ({ page }) => {
+    // Its own page, so that its redirect to the login can't interrupt loginToApp.
+    const setupPage = await page.context().newPage();
+    await setUpNewServer(setupPage);
+    await setupPage.close();
     await loginToApp(page, "owner");
     const api = await getApiContext(page);
     await logDeployedVersions(page);

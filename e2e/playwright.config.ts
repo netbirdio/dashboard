@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import {
+  defaultGrepInvert,
   deployedBaseURL,
   deployedGrepInvert,
   isDeployedTarget,
@@ -21,7 +22,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 1,
   workers: process.env.CI ? 2 : 4,
-  grepInvert: isDeployedTarget ? deployedGrepInvert() : undefined,
+  grepInvert: isDeployedTarget ? deployedGrepInvert() : defaultGrepInvert,
   reporter: process.env.CI
     ? [
         ["github"],
