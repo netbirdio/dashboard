@@ -42,11 +42,14 @@ export default function MSPProvider({ children }: Readonly<Props>) {
     isLoading: isLicenseLoading,
     isUnknown: isLicenseUnknown,
   } = useIsLicensed();
+  // A failed license check says nothing, so ask for the MSP anyway. Otherwise
+  // nothing shows which tenant is selected.
+  const allowFetch = isLicensed || isLicenseUnknown;
   const {
     data: mspInfo,
     isLoading: isMspInfoFetching,
     error,
-  } = useFetchApi<MSP>("/integrations/msp", true, true, isLicensed);
+  } = useFetchApi<MSP>("/integrations/msp", true, true, allowFetch);
   const isMspInfoLoading = isLicenseLoading || isMspInfoFetching;
 
   const { data: tenantListItems, isLoading: isTenantListItemsFetching } =
@@ -54,7 +57,7 @@ export default function MSPProvider({ children }: Readonly<Props>) {
       "/integrations/msp/switcher",
       true,
       true,
-      isLicensed,
+      allowFetch,
     );
   const isTenantListItemsLoading =
     isLicenseLoading || isTenantListItemsFetching;
@@ -81,7 +84,7 @@ export default function MSPProvider({ children }: Readonly<Props>) {
   useEffect(() => {
     if (isTenantListItemsLoading || isMspInfoLoading) return;
     // Without an answer the tenant may still be accessible, so stay in it.
-    if (isLicenseUnknown) return;
+    if (isLicenseUnknown && !tenantListItems) return;
     if (currentAccountId) {
       const tenant = tenantListItems?.find((t) => t.id === currentAccountId);
       if (!tenant) {

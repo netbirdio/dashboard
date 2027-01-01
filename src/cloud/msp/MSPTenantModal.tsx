@@ -107,7 +107,8 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
     // The domain of an existing tenant can't be changed.
     if (tenant || domain === "") return "";
     return isValidMSPDomain(domain)
-      ? "" : "Please enter a valid domain, e.g. netbird.io";
+      ? ""
+      : "Please enter a valid domain, e.g. netbird.io";
   }, [domain, tenant]);
 
   // Without a domain check nothing else catches a mistyped domain.

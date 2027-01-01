@@ -59,7 +59,8 @@ const MSPActivationTabContent = () => {
   const domainError = useMemo(() => {
     if (domain === "") return "";
     return isValidMSPDomain(domain)
-      ? "" : "Please enter a valid domain, e.g. netbird.io";
+      ? ""
+      : "Please enter a valid domain, e.g. netbird.io";
   }, [domain]);
 
   const canSubmit =
