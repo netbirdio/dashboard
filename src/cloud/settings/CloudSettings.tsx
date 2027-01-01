@@ -1,13 +1,17 @@
 import * as React from "react";
-import {
-  PlansAndBillingTab,
-  PlansAndBillingTabTrigger,
-} from "@/modules/billing/PlansAndBillingTab";
 import { InvoicesTab, InvoicesTabTrigger } from "@/cloud/invoices/InvoicesTab";
+import {
+  MSPActivationTab,
+  MSPActivationTabTrigger,
+} from "@/cloud/msp/MSPActivationTab";
 import {
   NotificationsTabTrigger,
   NotificationTab,
 } from "@/cloud/notifications/NotificationTab";
+import {
+  PlansAndBillingTab,
+  PlansAndBillingTabTrigger,
+} from "@/modules/billing/PlansAndBillingTab";
 
 export const CloudSettingsTabContent = () => {
   return (
@@ -15,6 +19,7 @@ export const CloudSettingsTabContent = () => {
       <NotificationTab />
       <PlansAndBillingTab />
       <InvoicesTab />
+      <MSPActivationTab />
     </>
   );
 };
@@ -25,6 +30,7 @@ export const CloudSettingsTabTrigger = () => {
       <NotificationsTabTrigger />
       <PlansAndBillingTabTrigger />
       <InvoicesTabTrigger />
+      <MSPActivationTabTrigger />
     </>
   );
 };

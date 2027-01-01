@@ -16,7 +16,8 @@ import Paragraph from "@components/Paragraph";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/Tabs";
 import { useHasChanges } from "@hooks/useHasChanges";
 import { useApiCall } from "@utils/api";
-import { cn, validator } from "@utils/helpers";
+import { cn } from "@utils/helpers";
+import { isNetBirdCloud } from "@utils/netbird";
 import {
   ExternalLinkIcon,
   GlobeIcon,
@@ -30,12 +31,14 @@ import * as React from "react";
 import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import { useTenants } from "@/cloud/msp/contexts/TenantsProvider";
+import { createdTenantStep } from "@/cloud/msp/createdTenantStep";
+import { useConfirmDomain } from "@/cloud/msp/hooks/useConfirmDomain";
 import {
   Tenant,
   TenantDNSResponse,
   TenantGroup,
-  TenantStatus,
 } from "@/cloud/msp/interfaces/Tenant";
+import { isValidMSPDomain } from "@/cloud/msp/mspDomain";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
 import { MSPTenantPermissionsTab } from "@/cloud/msp/MSPTenantPermissionsTab";
 import {
@@ -78,6 +81,7 @@ const ModalWidth = {
 
 const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   const { mutate } = useSWRConfig();
+  const confirmNewDomain = useConfirmDomain();
   const { openDomainVerificationModal, verifyDomain, openAccountExistsModal } =
     useTenants();
   const tenantRequest = useApiCall<TenantDNSResponse>(
@@ -100,14 +104,26 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   );
 
   const domainInputError = useMemo(() => {
-    if (domain === "") return "";
-    if (!validator.isValidDomain(domain)) {
-      return "Please enter a valid domain, e.g. netbird.io";
-    }
-    return "";
-  }, [domain]);
+    // The domain of an existing tenant can't be changed.
+    if (tenant || domain === "") return "";
+    return isValidMSPDomain(domain)
+      ? ""
+      : "Please enter a valid domain, e.g. netbird.io";
+  }, [domain, tenant]);
+
+  // Without a domain check nothing else catches a mistyped domain.
+  const confirmDomain = async () => {
+    if (isNetBirdCloud()) return true;
+    return confirmNewDomain({
+      domain,
+      before: "The tenant will be created with the domain",
+      after: "You can't change it later without deleting the tenant.",
+      confirmText: "Add Account",
+    });
+  };
 
   const createTenant = async () => {
+    if (!(await confirmDomain())) return;
     const savedGroups = await saveGroups();
     const newTenantGroups = savedGroups.map((group) => {
       return {
@@ -126,15 +142,24 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
       promise: tenantRequest
         .post({ name, domain, groups: newTenantGroups })
         .then((res) => {
-          const t = res as Tenant;
-          if (t?.status === TenantStatus.Existing) {
-            openAccountExistsModal(t);
-          } else {
-            mutate("/integrations/msp/tenants");
-            mutate("/integrations/msp");
-            mutate("/integrations/msp/switcher");
-            openDomainVerificationModal(res as Tenant, res.dns_challenge);
+          const step = createdTenantStep(res);
+          if (step === "request-access") {
+            openAccountExistsModal(res as Tenant);
+            return;
           }
+          if (step === "verify-domain") {
+            refreshTenants();
+            openDomainVerificationModal(res as Tenant, res.dns_challenge);
+            return;
+          }
+          refreshAndClose();
+          notify({
+            title: `Add ${domain} account`,
+            description:
+              step === "done"
+                ? "The tenant account has been created successfully."
+                : "The tenant account was created but is not active yet. Check its status in the list of tenants.",
+          });
         }),
     });
   };
@@ -161,16 +186,22 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
     });
   };
 
-  const refreshAndClose = () => {
+  const refreshTenants = () => {
     mutate("/integrations/msp/tenants");
     mutate("/integrations/msp");
     mutate("/integrations/msp/switcher");
+  };
+
+  const refreshAndClose = () => {
+    refreshTenants();
     setOpen(false);
   };
 
   const canContinue = domainInputError === "" && name !== "" && domain !== "";
   const { hasChanges } = useHasChanges([name, groups, tenantGroups]);
   const isActive = tenant?.activated_at !== undefined;
+  // Self-hosted servers can activate a tenant without a domain check.
+  const activeLabel = isNetBirdCloud() ? "Ownership Verified" : "Active";
 
   return (
     <ModalContent maxWidthClass={cn(ModalWidth[tab])}>
@@ -253,7 +284,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                           isActive ? "bg-green-400" : "bg-yellow-400",
                         )}
                       ></span>
-                      {isActive ? "Ownership Verified" : "Pending Verification"}
+                      {isActive ? activeLabel : "Pending Verification"}
                     </span>
                   </div>
                   <div className={"flex gap-2 items-center"}>

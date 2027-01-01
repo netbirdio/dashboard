@@ -14,6 +14,7 @@ const LICENSE_PROBE_ENDPOINT = "/integrations/event-streaming";
  * authorized, which still proves a licensed management server.
  */
 const ENDPOINT_EXISTS_ERROR_CODES = [401, 403, 405];
+const ENDPOINT_MISSING_ERROR_CODE = 404;
 
 /**
  * Probe result is cached so open-source deployments do not re-request the
@@ -23,7 +24,8 @@ const ENDPOINT_EXISTS_ERROR_CODES = [401, 403, 405];
 const LICENSE_CACHE_PREFIX = "netbird-licensed:";
 const LICENSE_CACHE_TTL_MS = 60 * 10 * 1000;
 
-const licenseCacheKey = () => `${LICENSE_CACHE_PREFIX}${loadConfig().apiOrigin}`;
+const licenseCacheKey = () =>
+  `${LICENSE_CACHE_PREFIX}${loadConfig().apiOrigin}`;
 
 const readLicenseCache = (): boolean | undefined => {
   if (typeof window === "undefined") return undefined;
@@ -59,6 +61,8 @@ const writeLicenseCache = (value: boolean) => {
 export const useIsLicensed = (): {
   isLicensed: boolean;
   isLoading: boolean;
+  // The probe failed without an answer, e.g. because of a 502.
+  isUnknown: boolean;
 } => {
   const declared = hasLicensedFlag();
   const override = testEditionOverride();
@@ -78,6 +82,7 @@ export const useIsLicensed = (): {
 
   let isLicensed = false;
   let resolvedLoading = false;
+  let isUnknown = false;
   if (override) {
     isLicensed = override !== "oss";
   } else if (declared) {
@@ -88,14 +93,15 @@ export const useIsLicensed = (): {
     resolvedLoading = true;
   } else if (error) {
     isLicensed = ENDPOINT_EXISTS_ERROR_CODES.includes(error.code);
+    isUnknown = !isLicensed && error.code !== ENDPOINT_MISSING_ERROR_CODE;
   } else {
     isLicensed = data !== undefined;
   }
 
   useEffect(() => {
-    if (!shouldProbe || isLoading) return;
+    if (!shouldProbe || isLoading || isUnknown) return;
     writeLicenseCache(isLicensed);
-  }, [shouldProbe, isLoading, isLicensed]);
+  }, [shouldProbe, isLoading, isLicensed, isUnknown]);
 
-  return { isLicensed, isLoading: resolvedLoading };
+  return { isLicensed, isLoading: resolvedLoading, isUnknown };
 };

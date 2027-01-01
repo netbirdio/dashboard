@@ -79,6 +79,10 @@ export const isNetBirdCloud = () => {
   return false;
 };
 
+// isBillingEnabled returns true when the deployment has plans, subscriptions
+// and invoices. Self-hosted servers don't serve the billing API.
+export const isBillingEnabled = () => isNetBirdCloud();
+
 // hasLicensedFlag returns true when the deployment declares a self-hosted
 // license via NETBIRD_LICENSED. Cloud is always licensed. Deployments without
 // the flag are detected at runtime via useIsLicensed.

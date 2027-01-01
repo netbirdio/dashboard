@@ -7,6 +7,7 @@ import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import { usePortalElement } from "@hooks/usePortalElement";
 import useRedirect from "@hooks/useRedirect";
 import useFetchApi from "@utils/api";
+import { isBillingEnabled } from "@utils/netbird";
 import React, { Suspense, useMemo } from "react";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { TenantsProvider } from "@/cloud/msp/contexts/TenantsProvider";
@@ -52,8 +53,9 @@ const TenantsPageContent = () => {
       <div className={"p-default py-6"}>
         <h1 ref={headingRef}>Tenants</h1>
         <Paragraph>
-          A list of all tenants and their subscription details. Use this view to
-          manage accounts, plans and permissions.
+          {isBillingEnabled()
+            ? "A list of all tenants and their subscription details. Use this view to manage accounts, plans and permissions."
+            : "A list of all tenants. Use this view to manage accounts and permissions."}
         </Paragraph>
         <Paragraph>
           <MSPTenantDocsLink />

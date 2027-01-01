@@ -16,20 +16,20 @@ import { SegmentedTabs } from "@components/SegmentedTabs";
 import { IconLink, IconMailForward, IconUserPlus } from "@tabler/icons-react";
 import { useApiCall } from "@utils/api";
 import { cn, validator } from "@utils/helpers";
+import { isNetBirdCloud } from "@utils/netbird";
 import { AlarmClock, CopyIcon, MailIcon, User2 } from "lucide-react";
 import Image from "next/image";
 import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
-import useCopyToClipboard from "@/hooks/useCopyToClipboard";
 import Avatar1 from "@/assets/avatars/009.jpg";
 import Avatar2 from "@/assets/avatars/030.jpg";
 import Avatar3 from "@/assets/avatars/063.jpg";
 import Avatar4 from "@/assets/avatars/086.jpg";
+import useCopyToClipboard from "@/hooks/useCopyToClipboard";
 import { Group } from "@/interfaces/Group";
 import { Role, User, UserInvite } from "@/interfaces/User";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 import { UserRoleSelector } from "@/modules/users/UserRoleSelector";
-import { isNetBirdCloud } from "@utils/netbird";
 
 type UserCreationMode = "create" | "invite";
 
@@ -45,11 +45,19 @@ type SuccessData =
   | { type: "password"; user: User }
   | { type: "invite"; invite: UserInvite };
 
-export default function UserInviteModal({ children, groups }: Readonly<Props>) {
-  const [open, setOpen] = useState(false);
-  const [successModal, setSuccessModal] = useState(false);
+const UserInviteContext = React.createContext<
+  ((data: SuccessData) => void) | undefined
+>(undefined);
+
+/**
+ * Shows the password or invite link of a new user. It wraps the whole table,
+ * because the invite button can sit in the empty state, which goes away as
+ * soon as the list reloads with the new user.
+ */
+export function UserInviteProvider({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
-  const { mutate } = useSWRConfig();
 
   const isPasswordSuccess = successData?.type === "password";
   const isInviteSuccess = successData?.type === "invite";
@@ -67,27 +75,6 @@ export default function UserInviteModal({ children, groups }: Readonly<Props>) {
   };
   const [, copyToClipboard] = useCopyToClipboard(getCopyValue());
 
-  const handleUserCreated = (user: User) => {
-    if (user.password) {
-      setSuccessData({ type: "password", user });
-      setSuccessModal(true);
-    } else {
-      setOpen(false);
-    }
-    setTimeout(() => {
-      mutate("/users?service_user=false");
-    }, 1000);
-  };
-
-  const handleInviteCreated = (invite: UserInvite) => {
-    setSuccessData({ type: "invite", invite });
-    setSuccessModal(true);
-    setTimeout(() => {
-      mutate("/users?service_user=false");
-      mutate("/users/invites");
-    }, 1000);
-  };
-
   const handleCopyAndClose = () => {
     const message =
       successData?.type === "password"
@@ -95,30 +82,16 @@ export default function UserInviteModal({ children, groups }: Readonly<Props>) {
         : inviteLinkCopyMessage;
     copyToClipboard(message).then(() => {
       setSuccessData(null);
-      setSuccessModal(false);
-      setOpen(false);
     });
   };
 
   return (
-    <>
-      <Modal open={open} onOpenChange={setOpen} key={open ? 1 : 0}>
-        <ModalTrigger asChild={true}>{children}</ModalTrigger>
-        <UserInviteModalContent
-          onUserCreated={handleUserCreated}
-          onInviteCreated={handleInviteCreated}
-          groups={groups}
-        />
-      </Modal>
-
+    <UserInviteContext.Provider value={setSuccessData}>
+      {children}
       <Modal
-        open={successModal}
+        open={successData !== null}
         onOpenChange={(open) => {
-          if (!open) {
-            setSuccessData(null);
-          }
-          setSuccessModal(open);
-          setOpen(open);
+          if (!open) setSuccessData(null);
         }}
       >
         <ModalContent
@@ -183,7 +156,44 @@ export default function UserInviteModal({ children, groups }: Readonly<Props>) {
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </>
+    </UserInviteContext.Provider>
+  );
+}
+
+export default function UserInviteModal({ children, groups }: Readonly<Props>) {
+  const [open, setOpen] = useState(false);
+  const { mutate } = useSWRConfig();
+  const showSuccess = React.useContext(UserInviteContext);
+  if (!showSuccess) {
+    throw new Error("UserInviteModal must be used within a UserInviteProvider");
+  }
+
+  const handleUserCreated = (user: User) => {
+    if (user.password) showSuccess({ type: "password", user });
+    setOpen(false);
+    setTimeout(() => {
+      mutate("/users?service_user=false");
+    }, 1000);
+  };
+
+  const handleInviteCreated = (invite: UserInvite) => {
+    showSuccess({ type: "invite", invite });
+    setOpen(false);
+    setTimeout(() => {
+      mutate("/users?service_user=false");
+      mutate("/users/invites");
+    }, 1000);
+  };
+
+  return (
+    <Modal open={open} onOpenChange={setOpen} key={open ? 1 : 0}>
+      <ModalTrigger asChild={true}>{children}</ModalTrigger>
+      <UserInviteModalContent
+        onUserCreated={handleUserCreated}
+        onInviteCreated={handleInviteCreated}
+        groups={groups}
+      />
+    </Modal>
   );
 }
 

@@ -6,11 +6,13 @@ import DataTableHeader from "@components/table/DataTableHeader";
 import DataTableRefreshButton from "@components/table/DataTableRefreshButton";
 import GetStartedTest from "@components/ui/GetStartedTest";
 import { ColumnDef, SortingState, Table } from "@tanstack/react-table";
+import { isBillingEnabled } from "@utils/netbird";
 import { HelpCircle, PlusCircle, ReceiptTextIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import React, { Fragment } from "react";
+import React, { useMemo } from "react";
 import { useSWRConfig } from "swr";
 import MSPIcon from "@/assets/icons/MSPIcon";
+import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { useTenants } from "@/cloud/msp/contexts/TenantsProvider";
 import { Tenant } from "@/cloud/msp/interfaces/Tenant";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
@@ -25,7 +27,6 @@ import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { LockedFeatureInfoCard } from "@/modules/billing/locked-feature/LockedFeatureInfoCard";
 import { LockedFeatureOverlay } from "@/modules/billing/locked-feature/LockedFeatureOverlay";
-import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 
 const TenantsTableColumns: ColumnDef<Tenant>[] = [
   {
@@ -112,6 +113,9 @@ const TenantsTableColumns: ColumnDef<Tenant>[] = [
   },
 ];
 
+// These columns read the billing API, the users and peers counts included.
+const BILLING_COLUMNS = ["plan", "users", "peers", "cost"];
+
 type Props = {
   tenants?: Tenant[];
   isLoading: boolean;
@@ -128,6 +132,16 @@ export default function MSPTenantsTable({
   const { permission } = usePermissions();
   const path = usePathname();
   const router = useRouter();
+  const billingEnabled = isBillingEnabled();
+  const columns = useMemo(
+    () =>
+      billingEnabled
+        ? TenantsTableColumns
+        : TenantsTableColumns.filter(
+            (column) => !BILLING_COLUMNS.includes(column.id ?? ""),
+          ),
+    [billingEnabled],
+  );
 
   // Default sorting state of the table
   const [sorting, setSorting] = useLocalStorage<SortingState>(
@@ -183,7 +197,7 @@ export default function MSPTenantsTable({
           text={"Tenants"}
           sorting={sorting}
           setSorting={setSorting}
-          columns={TenantsTableColumns}
+          columns={columns}
           data={tenants}
           searchPlaceholder={"Search by name, email or group..."}
           columnVisibility={{
@@ -212,15 +226,17 @@ export default function MSPTenantsTable({
             <div className={"ml-auto flex gap-14"}>
               {tenants && tenants.length > 0 && (
                 <div className={"flex gap-4 items-center"}>
-                  {permission?.billing?.update && !hasReseller && (
-                    <Button
-                      variant={"secondary"}
-                      onClick={() => router.push("/settings?tab=invoices")}
-                    >
-                      <ReceiptTextIcon size={16} />
-                      Invoices
-                    </Button>
-                  )}
+                  {billingEnabled &&
+                    permission?.billing?.update &&
+                    !hasReseller && (
+                      <Button
+                        variant={"secondary"}
+                        onClick={() => router.push("/settings?tab=invoices")}
+                      >
+                        <ReceiptTextIcon size={16} />
+                        Invoices
+                      </Button>
+                    )}
 
                   <AddTenantButton />
                 </div>
@@ -260,4 +276,3 @@ const AddTenantButton = () => {
     </Button>
   );
 };
-
