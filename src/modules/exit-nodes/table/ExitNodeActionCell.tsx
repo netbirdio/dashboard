@@ -10,6 +10,7 @@ import { MoreVertical, PowerIcon, SquarePenIcon, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
 import { ExitNode } from "@/interfaces/ExitNode";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useExitNodes } from "@/modules/exit-nodes/ExitNodesProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function ExitNodeActionCell({ exitNode }: Readonly<Props>) {
+  const t = useTranslations();
   const permission = useExitNodePermissions();
   const { openExitNodeModal, updateExitNode, deleteExitNode } = useExitNodes();
   const [open, setOpen] = useState(false);
@@ -39,7 +41,7 @@ export default function ExitNodeActionCell({ exitNode }: Readonly<Props>) {
             variant={"secondary"}
             className={"!px-3"}
             disabled={!canUpdate && !canDelete}
-            aria-label={"Exit node actions"}
+            aria-label={t("exitNode.actionsAria")}
             data-testid={"exit-node-actions"}
           >
             <MoreVertical size={16} className={"shrink-0"} />
@@ -56,7 +58,7 @@ export default function ExitNodeActionCell({ exitNode }: Readonly<Props>) {
           >
             <div className={"flex gap-3 items-center"}>
               <SquarePenIcon size={14} className={"shrink-0"} />
-              Edit
+              {t("common.edit")}
             </div>
           </DropdownMenuItem>
           {/* The Active column hides on narrow screens; this keeps the toggle reachable. */}
@@ -67,15 +69,15 @@ export default function ExitNodeActionCell({ exitNode }: Readonly<Props>) {
                 exitNode,
                 { enabled: !exitNode.enabled },
                 exitNode.enabled
-                  ? "The exit node was successfully disabled"
-                  : "The exit node was successfully enabled",
+                  ? t("exitNode.disableSuccess")
+                  : t("exitNode.enableSuccess"),
               );
             }}
             disabled={!canUpdate}
           >
             <div className={"flex gap-3 items-center"}>
               <PowerIcon size={14} className={"shrink-0"} />
-              {exitNode.enabled ? "Disable" : "Enable"}
+              {exitNode.enabled ? t("common.disable") : t("common.enable")}
             </div>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -87,7 +89,7 @@ export default function ExitNodeActionCell({ exitNode }: Readonly<Props>) {
           >
             <div className={"flex gap-3 items-center"}>
               <Trash2 size={14} className={"shrink-0"} />
-              Delete
+              {t("common.delete")}
             </div>
           </DropdownMenuItem>
         </DropdownMenuContent>

@@ -1,6 +1,7 @@
 import CopyToClipboardText from "@components/CopyToClipboardText";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import CircleIcon from "@/assets/icons/CircleIcon";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { ReverseProxyCluster } from "@/interfaces/ReverseProxy";
 import { ClusterTypeIndicator } from "@/modules/reverse-proxy/clusters/ClusterTypeIndicator";
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function ClustersNameCell({ cluster }: Readonly<Props>) {
+  const t = useTranslations();
   return (
     <div className="flex items-center gap-2.5 ml-2 min-w-0">
       <CircleIcon
@@ -18,7 +20,9 @@ export default function ClustersNameCell({ cluster }: Readonly<Props>) {
         className={"shrink-0"}
       />
       <CopyToClipboardText
-        message={`${cluster.address} has been copied to clipboard`}
+        message={t("reverseProxy.clusterAddressCopied", {
+          address: cluster.address,
+        })}
         className={"min-w-0"}
       >
         <TextWithTooltip

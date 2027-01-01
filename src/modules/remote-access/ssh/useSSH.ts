@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from "react";
 import { useOidcAccessToken } from "@axa-fr/react-oidc";
+import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 interface SSHConfig {
   hostname: string;
@@ -35,6 +36,7 @@ const SSH_DETECTION_RETRY_DELAY_MS = 1000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const useSSH = (client: any) => {
+  const t = useTranslations();
   const [status, setStatus] = useState(SSHStatus.DISCONNECTED);
   const [config, setConfig] = useState<SSHConfig | null>(null);
   const session = useRef<SSHConnection | null>(null);
@@ -71,12 +73,14 @@ export const useSSH = (client: any) => {
           }
         }
         if (requiresJwt === undefined) {
-          throw new Error(`SSH server detection failed: ${lastErr}`);
+          throw new Error(
+            t("remoteAccess.sshDetectionFailed", { error: String(lastErr) }),
+          );
         }
 
         if (requiresJwt && !accessToken) {
           console.error("No access token available");
-          setError("No access token available");
+          setError(t("remoteAccess.noAccessToken"));
           setStatus(SSHStatus.DISCONNECTED);
           setConfig(null);
           return SSHStatus.DISCONNECTED;
@@ -104,12 +108,12 @@ export const useSSH = (client: any) => {
         console.error("Connection failed:", err);
         session.current = null;
         setStatus(SSHStatus.DISCONNECTED);
-        setError("SSH connection failed. Check the console for details.");
+        setError(t("remoteAccess.sshConnectionFailed"));
         setConfig(null);
         return SSHStatus.DISCONNECTED;
       }
     },
-    [client, status, accessToken],
+    [client, status, accessToken, t],
   );
 
   const disconnect = useCallback(() => {

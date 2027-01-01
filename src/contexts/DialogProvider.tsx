@@ -8,6 +8,7 @@ import {
 import ModalHeader from "@components/modal/ModalHeader";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import React, { useCallback, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   children: React.ReactNode;
@@ -34,6 +35,7 @@ type DialogOptions = {
 };
 
 export default function DialogProvider({ children }: Props) {
+  const t = useTranslations();
   const [state, setState] = useState({
     isOpen: false,
   });
@@ -81,13 +83,13 @@ export default function DialogProvider({ children }: Props) {
               center={dialogOptions.center ?? dialogOptions.type == "center"}
               title={
                 <span data-testid={"confirmation.title"}>
-                  {dialogOptions.title || "Confirmation"}
+                  {dialogOptions.title || t("components.confirmation")}
                 </span>
               }
               margin={"mt-1"}
               description={
                 dialogOptions.description ||
-                "Are you sure you want to continue? This action cannot be undone."
+                t("components.confirmationDescription")
               }
               icon={
                 dialogOptions.hideIcon
@@ -121,7 +123,7 @@ export default function DialogProvider({ children }: Props) {
                   data-testid={"confirmation.cancel"}
                   onClick={() => fn.current && fn.current(false)}
                 >
-                  {dialogOptions.cancelText || "Cancel"}
+                  {dialogOptions.cancelText || t("common.cancel")}
                 </Button>
               </ModalClose>
               <Button
@@ -137,7 +139,7 @@ export default function DialogProvider({ children }: Props) {
                 data-testid={"confirmation.confirm"}
                 onClick={() => fn.current && fn.current(true)}
               >
-                {dialogOptions.confirmText || "Confirm"}
+                {dialogOptions.confirmText || t("common.confirm")}
               </Button>
             </ModalFooter>
           </ModalContent>

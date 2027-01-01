@@ -4,6 +4,7 @@ import { CircleStackPill } from "@components/ui/CircleStackPill";
 import * as React from "react";
 import RoundedFlag from "@/assets/countries/RoundedFlag";
 import { useCountries } from "@/contexts/CountryProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { ExitNodeLocation } from "@/modules/exit-nodes/exitNodeHelpers";
 
 type Props = {
@@ -21,6 +22,7 @@ export default function ExitNodeLocations({
   countries,
   locations,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const { countries: countryList } = useCountries();
   if (countries.length === 0) return null;
 
@@ -38,11 +40,14 @@ export default function ExitNodeLocations({
           }
         >
           <div className={"px-4 pt-3"}>
-            <span className={"text-green-500 font-semibold"}>
-              Traffic exits
-            </span>{" "}
-            in the following <br />
-            countries & regions
+            {t.rich("exitNode.trafficExitsTooltip", {
+              primary: (chunks) => (
+                <span className={"text-green-500 font-semibold"}>
+                  {chunks}
+                </span>
+              ),
+              br: () => <br />,
+            })}
           </div>
           <ScrollArea
             className={"max-h-[285px] overflow-y-auto flex flex-col px-4"}
@@ -64,7 +69,9 @@ export default function ExitNodeLocations({
                     </span>
                     {location.city_name && `, ${location.city_name}`}
                     {location.primary && (
-                      <span className={"ml-2 text-nb-gray-400"}>Primary</span>
+                      <span className={"ml-2 text-nb-gray-400"}>
+                        {t("exitNode.primaryLocation")}
+                      </span>
                     )}
                   </div>
                 </div>

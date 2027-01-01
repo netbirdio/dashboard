@@ -1,12 +1,13 @@
 import Badge, { BadgeVariants } from "@components/Badge";
-import { cn, singularize } from "@utils/helpers";
+import ResourceCountBadge from "@components/ui/ResourceCountBadge";
+import { cn } from "@utils/helpers";
 import { MonitorSmartphoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useMemo } from "react";
 import { useGroups } from "@/contexts/GroupsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
-import ResourceCountBadge from "@components/ui/ResourceCountBadge";
 
 type Props = {
   group?: Group;
@@ -20,6 +21,7 @@ export default function PeerCountBadge({
   className,
   disableRedirect = false,
 }: Props) {
+  const t = useTranslations();
   const router = useRouter();
   const { dropdownOptions, groups } = useGroups();
 
@@ -61,7 +63,7 @@ export default function PeerCountBadge({
       useHover={canRedirect}
     >
       <MonitorSmartphoneIcon size={12} />
-      {singularize("Peers", peerCount, true)}
+      {t("groups.peersCount", { count: peerCount })}
     </Badge>
   );
 }

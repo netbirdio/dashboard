@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { useSWRConfig } from "swr";
+import type { MessageId } from "@/i18n/translate";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import IntegrationIcon from "@/assets/icons/IntegrationIcon";
 import SettingsIcon from "@/assets/icons/SettingsIcon";
 import type { PageContextEntry, PageContextType } from "@/interfaces/Assistant";
@@ -79,6 +81,7 @@ function Chip({
   onDismiss: () => void;
 }>) {
   const { label, Icon, os, user } = useContextChip(entry);
+  const t = useTranslations();
 
   return (
     <div className="flex w-full shrink-0 items-center gap-2 rounded-t-2xl border border-b-0 border-nb-gray-850 bg-nb-gray-920 pb-7 pl-3 pr-2.5 pt-2">
@@ -93,8 +96,8 @@ function Chip({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Remove context"
-        title="Don't send this"
+        aria-label={t("assistant.removeContext")}
+        title={t("assistant.dontSendThis")}
         className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-nb-gray-300 transition-colors hover:bg-nb-gray-850 hover:text-nb-gray-100"
       >
         <X size={14} />
@@ -144,13 +147,14 @@ const ICONS: Partial<Record<PageContextType, typeof NetworkIcon>> = {
   network: NetworkIcon,
 };
 
-const KINDS: Record<PageContextType, string> = {
-  peer: "Peer",
-  group: "Group",
-  network: "Network",
-  user: "User",
-  settings: "Settings",
-  integration: "Integration",
+// Display labels for the context kinds; the model is told the wire `kind`, not these.
+const KIND_LABELS: Record<PageContextType, MessageId> = {
+  peer: "common.peer",
+  group: "common.group",
+  network: "common.network",
+  user: "common.user",
+  settings: "common.settings",
+  integration: "assistant.integration",
 };
 
 interface CachedRow {
@@ -178,6 +182,7 @@ export interface ContextChipData {
 
 export function useContextChip(entry: PageContextEntry): ContextChipData {
   const { cache } = useSWRConfig();
+  const t = useTranslations();
 
   const row = entry.id
     ? (SOURCES[entry.type] ?? [])
@@ -188,9 +193,9 @@ export function useContextChip(entry: PageContextEntry): ContextChipData {
     : undefined;
 
   return {
-    label: row?.name || row?.email || entry.label || KINDS[entry.type],
+    label: row?.name || row?.email || entry.label || t(KIND_LABELS[entry.type]),
     name: row?.name || row?.email,
-    kind: KINDS[entry.type],
+    kind: KIND_LABELS[entry.type],
     Icon: ICONS[entry.type],
     os: row?.os,
     user:

@@ -9,6 +9,7 @@ import Separator from "@components/Separator";
 import { KeyRoundIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   open: boolean;
@@ -43,6 +44,7 @@ export const VNCPasswordModal = ({
   onSubmit,
   onCancel,
 }: Props) => {
+  const t = useTranslations();
   const [password, setPassword] = useState("");
   const [stale, setStale] = useState(false);
 
@@ -59,8 +61,11 @@ export const VNCPasswordModal = ({
       <ModalContent maxWidthClass={"max-w-lg"} showClose={false}>
         <ModalHeader
           icon={<KeyRoundIcon className={"text-netbird"} size={18} />}
-          title={"VNC Password"}
-          description={`${peerName} on port ${port}`}
+          title={t("remoteAccess.vncPasswordTitle")}
+          description={t("remoteAccess.vncPasswordPeerPort", {
+            peer: peerName,
+            port,
+          })}
           color={"netbird"}
         />
         <Separator />
@@ -74,25 +79,22 @@ export const VNCPasswordModal = ({
         >
           {rejected && !stale && (
             <Callout variant={"error"}>
-              The server rejected that password.
+              {t("remoteAccess.vncPasswordRejected")}
             </Callout>
           )}
 
           {stale && (
             <Callout variant={"warning"}>
-              The server stopped waiting. Reconnect to try again.
+              {t("remoteAccess.vncPasswordStale")}
             </Callout>
           )}
 
           <div>
-            <Label>Password</Label>
-            <HelpText>
-              The external VNC server is asking for a password. It is set on
-              the server, not your NetBird account.
-            </HelpText>
+            <Label>{t("common.password")}</Label>
+            <HelpText>{t("remoteAccess.vncPasswordHelp")}</HelpText>
             <Input
               value={password}
-              placeholder={"Enter password"}
+              placeholder={t("remoteAccess.passwordPlaceholder")}
               type={"password"}
               onChange={(e) => setPassword(e.target.value)}
               name="password"
@@ -108,14 +110,14 @@ export const VNCPasswordModal = ({
         <ModalFooter className={"items-center"}>
           <div className={"flex gap-3 w-full justify-end"}>
             <Button variant={"secondary"} onClick={onCancel}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant={"primary"}
               disabled={stale}
               onClick={submit}
             >
-              Connect
+              {t("remoteAccess.connect")}
             </Button>
           </div>
         </ModalFooter>

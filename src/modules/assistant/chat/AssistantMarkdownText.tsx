@@ -23,6 +23,7 @@ import { Check, Copy, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import remarkGfm from "remark-gfm";
 import useCopyToClipboard from "@/hooks/useCopyToClipboard";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 const LANGUAGES = {
   bash,
@@ -118,6 +119,7 @@ function CodeHeader({ language, code }: Readonly<CodeHeaderProps>) {
   const [, copyToClipboard, copied] = useCopyToClipboard(code, {
     silent: true,
   });
+  const t = useTranslations();
 
   return (
     <div className="assistant-code-header mt-3 flex items-center justify-between gap-2 rounded-t-lg border border-b-0 border-nb-gray-850 bg-nb-gray-920 py-1 pl-3 pr-1.5">
@@ -126,8 +128,8 @@ function CodeHeader({ language, code }: Readonly<CodeHeaderProps>) {
       </span>
       <button
         type="button"
-        aria-label="Copy code"
-        title="Copy"
+        aria-label={t("assistant.copyCode")}
+        title={t("assistant.copy")}
         onClick={() => copyToClipboard()}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-nb-gray-300 transition-colors hover:bg-nb-gray-850 hover:text-nb-gray-100"
       >

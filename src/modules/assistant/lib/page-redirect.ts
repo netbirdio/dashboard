@@ -1,12 +1,17 @@
 import type { ToolOutcome } from "@/modules/assistant/lib/contract";
 import type { BrowserToolExecutor } from "@/modules/assistant/lib/tools";
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import { getCanvasAgent } from "./canvas";
 import { CONTROL_CENTER_HREF } from "./control-center";
 import { ownEntry } from "./own";
 
 export type NavigateToPage = { href: string } | { error: string };
 
-export function navigateToPage(input: Record<string, unknown>): NavigateToPage {
+export function navigateToPage(
+  input: Record<string, unknown>,
+  t: Translate = englishTranslations,
+): NavigateToPage {
   const routes: Record<string, string> = {
     peers: "/peers",
     groups: "/groups",
@@ -86,31 +91,30 @@ export function navigateToPage(input: Record<string, unknown>): NavigateToPage {
   }
 
   return {
-    error:
-      "That isn't a page in this dashboard, or the detail page was missing its id. Didn't navigate.",
+    error: t("assistant.redirectUnknownPage"),
   };
 }
 
 export const pageRedirect: BrowserToolExecutor = async (
   input,
   ctx,
+  t = englishTranslations,
 ): Promise<ToolOutcome> => {
-  const target = navigateToPage((input ?? {}) as Record<string, unknown>);
+  const target = navigateToPage((input ?? {}) as Record<string, unknown>, t);
   if ("error" in target) return { ok: false, content: target.error };
   // Leaving the control center drops an open draft, so the user confirms in the canvas's discard dialog first.
   const pending = ctx.onControlCenterPage() && !target.href.startsWith(CONTROL_CENTER_HREF) ? unsavedDraftChanges() : 0;
   if (pending > 0) {
     const left = await getCanvasAgent()?.draftAction("exit");
     if (!left?.ok) {
-      const changes = `${pending} unsaved ${pending === 1 ? "change" : "changes"}`;
       return {
         ok: false,
-        content: `Didn't navigate: the user chose to keep the draft on the canvas (${changes}). Don't ask again; they can deploy or discard it themselves, and you can offer the page once they have.`,
+        content: t("assistant.redirectKeptDraft", { count: pending }),
       };
     }
   }
   ctx.navigate(target.href);
-  return { ok: true, content: `Navigated to ${target.href.split("?")[0]}.` };
+  return { ok: true, content: t("assistant.redirectNavigated", { href: target.href.split("?")[0] }) };
 };
 
 function unsavedDraftChanges(): number {

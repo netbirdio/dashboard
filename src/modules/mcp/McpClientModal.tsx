@@ -8,6 +8,7 @@ import { GradientFadedBackground } from "@components/ui/GradientFadedBackground"
 import { Mark } from "@components/ui/Mark";
 import { ExternalLinkIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 import {
   MCP_CLIENTS_DOCS_URL,
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export default function McpClientModal({ client, onClose }: Readonly<Props>) {
+  const t = useTranslations();
   return (
     <Modal open={!!client} onOpenChange={(open) => !open && onClose()}>
       {client && (
@@ -29,10 +31,8 @@ export default function McpClientModal({ client, onClose }: Readonly<Props>) {
           <GradientFadedBackground />
           <IntegrationModalHeader
             icon={<McpClientIcon client={client.id} size={24} colored={true} />}
-            title={`Connect NetBird with ${client.name}`}
-            description={
-              "The client signs in as you and can only do what your role allows. Follow the steps below to get started."
-            }
+            title={t("mcp.connectTitle", { name: client.name })}
+            description={t("mcp.connectDescription")}
           />
           <div className={"px-8 py-3 flex flex-col mt-4 z-0 min-w-0"}>
             <Steps>
@@ -78,19 +78,19 @@ export default function McpClientModal({ client, onClose }: Readonly<Props>) {
           <ModalFooter className={"items-center"}>
             <div className={"w-full"}>
               <Paragraph className={"text-sm mt-auto whitespace-nowrap"}>
-                Learn more about
+                {t("common.learnMoreAbout")}
                 <InlineLink
                   href={client.docsUrl ?? MCP_CLIENTS_DOCS_URL}
                   target={"_blank"}
                 >
-                  Connecting {client.name}
+                  {t("mcp.connectingClient", { name: client.name })}
                   <ExternalLinkIcon size={12} />
                 </InlineLink>
               </Paragraph>
             </div>
             <div className={"flex gap-3 w-full justify-end"}>
               <Button variant={"primary"} onClick={onClose}>
-                Done
+                {t("mcp.done")}
               </Button>
             </div>
           </ModalFooter>

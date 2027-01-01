@@ -2,6 +2,7 @@ import Paragraph from "@components/Paragraph";
 import SkeletonTable from "@components/skeletons/SkeletonTable";
 import * as React from "react";
 import { lazy, Suspense, useMemo } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import type { Peer } from "@/interfaces/Peer";
 import { isLegacyExitNodeRoute } from "@/modules/exit-nodes/exitNodeHelpers";
 import AddRouteDropdownButton from "@/modules/peer/AddRouteDropdownButton";
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export const PeerNetworkRoutesSection = ({ peer }: Props) => {
+  const t = useTranslations();
   const { peerRoutes: allRoutes, isLoading } = usePeerRoutes({ peer });
   // Exit node routes are listed in the Exit Node tab.
   const peerRoutes = useMemo(
@@ -29,15 +31,14 @@ export const PeerNetworkRoutesSection = ({ peer }: Props) => {
         <div className={"flex justify-between items-center mb-5"}>
           <div>
             <Paragraph>
-              Access other networks without installing NetBird on every
-              resource.{" "}
+              {t("peer.networkRoutesDesc")}{" "}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/routing-traffic-to-private-networks"
                 }
                 target={"_blank"}
               >
-                Learn more
+                {t("common.learnMore")}
                 <ExternalLinkIcon size={12} />
               </InlineLink>
             </Paragraph>

@@ -11,6 +11,10 @@ import {
 import { Group } from "@/interfaces/Group";
 import { Peer } from "@/interfaces/Peer";
 import { Policy, PolicyRule } from "@/interfaces/Policy";
+import { englishTranslations } from "@/i18n/translate";
+
+/** A translator like the one useTranslations() returns. */
+type Translate = typeof englishTranslations;
 
 export const EXIT_NODES_DOCS_URL =
   "https://docs.netbird.io/how-to/configuring-default-routes-for-internet-traffic";
@@ -131,21 +135,26 @@ export const isValidMetric = (metric: number | string) => {
   return n >= EXIT_NODE_MIN_METRIC && n <= EXIT_NODE_MAX_METRIC;
 };
 
-/** The name's error message, or "" when it is fine (or still empty). */
+/**
+ * The name's error message, or "" when it is fine (or still empty). Pass the
+ * translator from useTranslations() to localize it; the default keeps
+ * English so pure-logic callers and tests need no provider.
+ */
 export const getExitNodeNameError = (
   name: string,
   exitNodes: Pick<ExitNode, "id" | "name">[] = [],
   currentId?: string,
+  t: Translate = englishTranslations,
 ) => {
   const trimmed = name.trim();
   if (trimmed.length > EXIT_NODE_NAME_MAX_LENGTH)
-    return `Name must be at most ${EXIT_NODE_NAME_MAX_LENGTH} characters`;
+    return t("exitNode.nameTooLong", { max: EXIT_NODE_NAME_MAX_LENGTH });
   const lower = trimmed.toLowerCase();
   if (
     trimmed &&
     exitNodes.some((n) => n.id !== currentId && n.name.toLowerCase() === lower)
   )
-    return "An exit node with this name already exists";
+    return t("exitNode.nameAlreadyExists");
   return "";
 };
 

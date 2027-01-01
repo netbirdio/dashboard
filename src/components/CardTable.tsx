@@ -2,6 +2,7 @@ import useCopyToClipboard from "@hooks/useCopyToClipboard";
 import { cn } from "@utils/helpers";
 import { Copy } from "lucide-react";
 import React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type CardTableProps = {
   children: React.ReactNode;
@@ -24,12 +25,7 @@ function CardTable({ children, className }: CardTableProps) {
 function CardTableHeader({ children, className }: CardTableProps) {
   return (
     <thead>
-      <tr
-        className={cn(
-          "border-b border-nb-gray-900",
-          className,
-        )}
-      >
+      <tr className={cn("border-b border-nb-gray-900", className)}>
         {children}
       </tr>
     </thead>
@@ -49,10 +45,7 @@ function CardTableHeaderCell({
 }: CardTableHeaderCellProps) {
   return (
     <th
-      className={cn(
-        "px-4 py-2.5 text-left text-sm font-normal",
-        className,
-      )}
+      className={cn("px-4 py-2.5 text-left text-sm font-normal", className)}
       style={width ? { width } : undefined}
     >
       {children}
@@ -72,10 +65,7 @@ type CardTableRowProps = {
 function CardTableRow({ children, className }: CardTableRowProps) {
   return (
     <tr
-      className={cn(
-        "border-b border-nb-gray-900 last:border-b-0",
-        className,
-      )}
+      className={cn("border-b border-nb-gray-900 last:border-b-0", className)}
     >
       {children}
     </tr>
@@ -97,6 +87,7 @@ function CardTableCell({
   width,
   className,
 }: CardTableCellProps) {
+  const t = useTranslations();
   const [, copyToClipBoard] = useCopyToClipboard(copyText ?? "");
   return (
     <td
@@ -110,7 +101,7 @@ function CardTableCell({
         )}
         onClick={() =>
           copy &&
-          copyToClipBoard(`${copyText} has been copied to clipboard.`)
+          copyToClipBoard(t("common.namedCopied", { name: copyText ?? "" }))
         }
       >
         {children}

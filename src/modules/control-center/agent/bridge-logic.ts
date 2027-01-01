@@ -1,3 +1,5 @@
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import type { Group } from "@/interfaces/Group";
 import type { Policy, PolicyRule, PortRange } from "@/interfaces/Policy";
 import {
@@ -39,23 +41,27 @@ export function connectSide(
 export function describePolicySide(
   policy: Policy | undefined,
   side: Side,
+  t: Translate = englishTranslations,
 ): string {
   const rule = policy?.rules?.[0];
-  const word = side === "sources" ? "source" : "destination";
   const single =
     side === "sources" ? rule?.sourceResource : rule?.destinationResource;
   if (single) {
-    const what = single.type === "peer" ? "a single peer" : "a single resource";
-    return `its ${word} side already holds ${what}, and a side takes either groups or one peer/resource, never both`;
+    return t("assistant.canvasSideHeldSingle", {
+      side,
+      what: single.type === "peer" ? "peer" : "resource",
+    });
   }
   const groups = sideGroups(rule, side);
   if (groups.length > 0) {
     const names = groups.map((g) => `“${groupLabel(g)}”`).join(", ");
-    return `its ${word} side already holds ${
-      groups.length === 1 ? "the group" : "the groups"
-    } ${names}; a group that is already there is not added twice, and a single peer or resource only fits an empty side`;
+    return t("assistant.canvasSideHeldGroups", {
+      side,
+      names,
+      count: groups.length,
+    });
   }
-  return `its ${word} side is empty, but that node can't sit there (a resource or network is a destination only)`;
+  return t("assistant.canvasSideWrongEnd", { side });
 }
 
 export type PolicyConsequences = {
@@ -177,11 +183,10 @@ export function strippedCanvasPolicies(
 const nameList = (names: string[]) =>
   [...new Set(names)].map((n) => `“${n}”`).join(", ");
 
-const one = (names: string[]) => new Set(names).size === 1;
-
 export function consequencesText(
   consequences: PolicyConsequences,
   canvasOnly: readonly Omit<CanvasStrip, "id">[] = [],
+  t: Translate = englishTranslations,
 ): string {
   const settled = new Set(consequences.settled);
   const unrecorded = canvasOnly.filter((p) => !settled.has(p.entity));
@@ -191,73 +196,62 @@ export function consequencesText(
   const parts: string[] = [];
   if (consequences.updated.length > 0) {
     parts.push(
-      `${nameList(consequences.updated)} no longer ${
-        one(consequences.updated) ? "includes" : "include"
-      } it, which revokes that access on deploy`,
+      t("assistant.canvasStripUpdated", {
+        names: nameList(consequences.updated),
+        count: consequences.updated.length,
+      }),
     );
   }
   const { incomplete, incompleteDrafts } = consequences;
   if (incomplete.length > 0) {
     parts.push(
-      `${nameList(incomplete)} no longer ${
-        one(incomplete) ? "includes" : "include"
-      } it, which leaves ${
-        one(incomplete) ? "its pending change" : "their pending changes"
-      } incomplete: Review will block the deploy until ${
-        one(incomplete) ? "it is" : "they are"
-      } completed or discarded, and the live ${
-        one(incomplete) ? "policy is" : "policies are"
-      } unchanged until then, so that access is NOT revoked yet`,
+      t("assistant.canvasStripIncomplete", {
+        names: nameList(incomplete),
+        count: incomplete.length,
+      }),
     );
   }
   if (incompleteDrafts.length > 0) {
     parts.push(
-      `${nameList(incompleteDrafts)} (draft) no longer ${
-        one(incompleteDrafts) ? "includes" : "include"
-      } it and ${
-        one(incompleteDrafts) ? "is" : "are"
-      } now incomplete: Review will block the deploy until ${
-        one(incompleteDrafts) ? "it is" : "they are"
-      } given a source and a destination or discarded`,
+      t("assistant.canvasStripIncompleteDrafts", {
+        names: nameList(incompleteDrafts),
+        count: incompleteDrafts.length,
+      }),
     );
   }
   if (consequences.deleted.length > 0) {
     parts.push(
-      `${nameList(
-        consequences.deleted,
-      )} would authorize nothing without it and will be DELETED on deploy`,
+      t("assistant.canvasStripDeleted", {
+        names: nameList(consequences.deleted),
+        count: consequences.deleted.length,
+      }),
     );
   }
   if (consequences.dropped.length > 0) {
     parts.push(
-      `${nameList(
-        consequences.dropped,
-      )} lost a side and dropped out of the pending changes until completed again`,
+      t("assistant.canvasStripDropped", {
+        names: nameList(consequences.dropped),
+        count: consequences.dropped.length,
+      }),
     );
   }
   if (live.length > 0) {
     parts.push(
-      `${nameList(live)} ${
-        one(live) ? "is" : "are"
-      } now incomplete on the canvas ONLY — no change was recorded, nothing will deploy for ${
-        one(live) ? "it" : "them"
-      }, and the live ${
-        one(live) ? "policy is" : "policies are"
-      } unchanged, so that access is NOT revoked. To revoke it, give the policy another source or destination, or delete the policy`,
+      t("assistant.canvasStripLiveOnly", {
+        names: nameList(live),
+        count: live.length,
+      }),
     );
   }
   if (drafted.length > 0) {
     parts.push(
-      `${nameList(drafted)} (draft, not in the pending changes) no longer ${
-        one(drafted) ? "includes" : "include"
-      } it and still ${
-        one(drafted) ? "needs" : "need"
-      } a source and a destination before ${
-        one(drafted) ? "it" : "they"
-      } can deploy`,
+      t("assistant.canvasStripDraftedOnly", {
+        names: nameList(drafted),
+        count: drafted.length,
+      }),
     );
   }
-  return parts.length > 0 ? `Policies affected: ${parts.join("; ")}.` : "";
+  return parts.length > 0 ? t("assistant.canvasPoliciesAffected", { parts: parts.join("; ") }) : "";
 }
 
 type ArtifactHolder = {
@@ -324,6 +318,7 @@ export const connectBlockedByDialog = (before: ConnectEvidence): boolean =>
 export function portsLabel(
   ports: readonly string[] | undefined,
   ranges: readonly PortRange[] | undefined,
+  t: Translate = englishTranslations,
 ): string {
   const all = [
     ...(ports ?? []),
@@ -331,7 +326,7 @@ export function portsLabel(
       r.start === r.end ? `${r.start}` : `${r.start}-${r.end}`,
     ),
   ];
-  return all.length > 0 ? ` on ${all.join(", ")}` : ", all ports";
+  return all.length > 0 ? t("assistant.canvasPortsOn", { ports: all.join(", ") }) : t("assistant.canvasPortsAll");
 }
 
 export const samePortRanges = (

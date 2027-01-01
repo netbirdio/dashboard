@@ -1,6 +1,7 @@
 import { ToggleSwitch } from "@components/ToggleSwitch";
 import * as React from "react";
 import { ExitNode } from "@/interfaces/ExitNode";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useExitNodes } from "@/modules/exit-nodes/ExitNodesProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function ExitNodeAutoApplyCell({ exitNode }: Readonly<Props>) {
+  const t = useTranslations();
   const permission = useExitNodePermissions();
   const { updateExitNode } = useExitNodes();
 
@@ -17,8 +19,8 @@ export default function ExitNodeAutoApplyCell({ exitNode }: Readonly<Props>) {
       exitNode,
       { auto_apply },
       auto_apply
-        ? "Auto Apply was enabled for the exit node"
-        : "Auto Apply was disabled for the exit node",
+        ? t("exitNode.autoApplyEnabledToast")
+        : t("exitNode.autoApplyDisabledToast"),
     );
 
   return (
@@ -28,7 +30,7 @@ export default function ExitNodeAutoApplyCell({ exitNode }: Readonly<Props>) {
         size={"small"}
         onClick={() => toggle(!exitNode.auto_apply)}
         disabled={!permission?.update}
-        aria-label={`Auto Apply ${exitNode.name}`}
+        aria-label={t("exitNode.autoApplyNamedAria", { name: exitNode.name })}
       />
     </div>
   );

@@ -3,6 +3,7 @@ import { cn, generateColorFromUser } from "@utils/helpers";
 import useFetchApi from "@utils/api";
 import { Ban, Clock, Cog } from "lucide-react";
 import React, { useMemo } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { User } from "@/interfaces/User";
 import { SSOIdentityProvider } from "@/interfaces/IdentityProvider";
 import { useAccount } from "@/modules/account/useAccount";
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export default function UserNameCell({ user, fluid = false }: Readonly<Props>) {
+  const t = useTranslations();
   const account = useAccount();
   const embeddedIdpEnabled = account?.settings.embedded_idp_enabled;
 
@@ -117,7 +119,7 @@ export default function UserNameCell({ user, fluid = false }: Readonly<Props>) {
                 fluid && "shrink-0",
               )}
             >
-              You
+              {t("users.you")}
             </span>
           )}
         </span>

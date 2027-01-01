@@ -5,6 +5,7 @@ import { cn } from "@utils/helpers";
 import { GripVertical } from "lucide-react";
 import * as React from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 export type DraftColumn = { id: string; label: string; visible: boolean };
 
@@ -235,6 +236,7 @@ function ColumnListItem({
   onMove,
   onToggle,
 }: Readonly<ColumnListItemProps>) {
+  const t = useTranslations();
   return (
     <li
       style={style}
@@ -254,7 +256,7 @@ function ColumnListItem({
     >
       <button
         type={"button"}
-        aria-label={`Move ${column.label}`}
+        aria-label={t("tables.moveColumn", { column: column.label })}
         data-drag-handle
         className={cn(
           "shrink-0 rounded p-1 text-nb-gray-500 outline-none cursor-[inherit] touch-none",
@@ -298,7 +300,7 @@ function ColumnListItem({
           size={"small"}
           checked={column.visible}
           disabled={lastVisible}
-          aria-label={`Show ${column.label}`}
+          aria-label={t("tables.showColumn", { column: column.label })}
           onCheckedChange={onToggle}
           className={"shrink-0"}
         />

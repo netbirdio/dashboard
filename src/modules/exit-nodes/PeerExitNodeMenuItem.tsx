@@ -5,6 +5,7 @@ import { isRoutingPeerSupported } from "@utils/version";
 import { SquarePenIcon } from "lucide-react";
 import * as React from "react";
 import { Peer } from "@/interfaces/Peer";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { usePeerExitNode } from "@/modules/exit-nodes/usePeerExitNode";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** Peers table action: set up an exit node with this peer, or edit its one. */
 export const PeerExitNodeMenuItem = ({ peer, onSelect }: Readonly<Props>) => {
+  const t = useTranslations();
   const permission = useExitNodePermissions();
   const { exitNode } = usePeerExitNode(peer.id);
   const isSupported = isRoutingPeerSupported(peer.version, peer.os);
@@ -29,8 +31,7 @@ export const PeerExitNodeMenuItem = ({ peer, onSelect }: Readonly<Props>) => {
     <FullTooltip
       content={
         <div className={"text-xs max-w-xs"}>
-          Update NetBird on this peer to v0.36.6 or later to use it as an exit
-          node.
+          {t("exitNode.peerUnsupportedTooltip")}
         </div>
       }
       disabled={!!exitNode || isSupported}
@@ -45,7 +46,7 @@ export const PeerExitNodeMenuItem = ({ peer, onSelect }: Readonly<Props>) => {
           {exitNode ? (
             <>
               <SquarePenIcon size={14} className={"shrink-0"} />
-              Edit Exit Node
+              {t("exitNode.editExitNode")}
             </>
           ) : (
             <>
@@ -53,7 +54,7 @@ export const PeerExitNodeMenuItem = ({ peer, onSelect }: Readonly<Props>) => {
                 size={14}
                 className={"shrink-0 text-yellow-400"}
               />
-              Set Up Exit Node
+              {t("exitNode.setupExitNode")}
             </>
           )}
         </div>

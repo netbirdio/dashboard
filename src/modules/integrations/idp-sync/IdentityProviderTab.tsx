@@ -1,3 +1,4 @@
+import { Callout } from "@components/Callout";
 import InlineLink from "@components/InlineLink";
 import Paragraph from "@components/Paragraph";
 import { SkeletonIntegration } from "@components/skeletons/SkeletonIntegration";
@@ -5,6 +6,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { isNetBirdCloud } from "@utils/netbird";
 import { ExternalLinkIcon } from "lucide-react";
 import React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useAccount } from "@/modules/account/useAccount";
 import { LockedFeatureInfoCard } from "@/modules/billing/locked-feature/LockedFeatureInfoCard";
 import { LockedFeatureOverlay } from "@/modules/billing/locked-feature/LockedFeatureOverlay";
@@ -15,9 +17,9 @@ import { GoogleWorkspace } from "@/modules/integrations/idp-sync/google-workspac
 import { Jumpcloud } from "@/modules/integrations/idp-sync/jumpcloud/Jumpcloud";
 import { Okta } from "@/modules/integrations/idp-sync/okta-scim/Okta";
 import { useIntegrations } from "@/modules/integrations/idp-sync/useIntegrations";
-import { Callout } from "@components/Callout";
 
 export default function IdentityProviderTab() {
+  const t = useTranslations();
   const account = useAccount();
 
   useIntegrations();
@@ -25,23 +27,20 @@ export default function IdentityProviderTab() {
   return (
     <Tabs.Content value={"identity-provider"}>
       <div className={"p-default py-6"}>
-        <h1>Identity Provider Sync</h1>
-        <Paragraph>
-          Configure your preferred Identity Provider (IdP) to synchronize your
-          users and groups to NetBird.
-        </Paragraph>
+        <h1>{t("common.identityProviderSync")}</h1>
+        <Paragraph>{t("integrations.idpTabDescription")}</Paragraph>
         <Paragraph>
           <InlineLink
             href={"https://docs.netbird.io/how-to/idp-sync"}
             target={"_blank"}
           >
-            Learn more
+            {t("common.learnMore")}
             <ExternalLinkIcon size={12} />
           </InlineLink>
         </Paragraph>
 
         <LockedFeatureInfoCard
-          featureText={"Identity Provider (IdP) Sync"}
+          featureText={t("integrations.idpTabTitle")}
           feature={"IDP_SYNC"}
         />
 
@@ -69,17 +68,21 @@ export default function IdentityProviderTab() {
               </>
             )}
           </div>
-            { isNetBirdCloud() && <Callout variant={"info"} className={"max-w-lg mt-6"}>
-            Using Keycloak or another IdP? See our{" "}
-            <InlineLink
-              href={"https://docs.netbird.io/manage/team/idp-sync"}
-              target={"_blank"}
-              className={"inline !text-netbird-500 font-medium"}
-            >
-              documentation
-            </InlineLink>
-            .
-          </Callout>}
+          {isNetBirdCloud() && (
+            <Callout variant={"info"} className={"max-w-lg mt-6"}>
+              {t.rich("integrations.idpKeycloakCallout", {
+                docs: (chunks) => (
+                  <InlineLink
+                    href={"https://docs.netbird.io/manage/team/idp-sync"}
+                    target={"_blank"}
+                    className={"inline !text-netbird-500 font-medium"}
+                  >
+                    {chunks}
+                  </InlineLink>
+                ),
+              })}
+            </Callout>
+          )}
         </LockedFeatureOverlay>
       </div>
     </Tabs.Content>

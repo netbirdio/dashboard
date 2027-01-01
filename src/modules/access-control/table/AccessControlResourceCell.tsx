@@ -6,6 +6,7 @@ import { ExitNode } from "@/interfaces/ExitNode";
 import { NetworkResource } from "@/interfaces/Network";
 import { Peer } from "@/interfaces/Peer";
 import { PolicyRuleResource } from "@/interfaces/Policy";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
 type Props = {
@@ -42,6 +43,7 @@ const AccessControlNetworkResourceCell = ({ resource }: Props) => {
 };
 
 const AccessControlExitNodeCell = ({ resource }: Props) => {
+  const t = useTranslations();
   const canRead = !!useExitNodePermissions()?.read;
   const {
     data: exitNodes,
@@ -55,7 +57,9 @@ const AccessControlExitNodeCell = ({ resource }: Props) => {
   // "Deleted" only when the list loaded and the node isn't in it; a failed
   // or skipped lookup says nothing about whether it still exists.
   const loaded = canRead && !error && exitNodes !== undefined;
-  const fallback = loaded ? "Deleted exit node" : "Exit node";
+  const fallback = loaded
+    ? t("exitNode.deletedExitNode")
+    : t("exitNode.exitNodeLabel");
 
   return (
     <div className={"flex"} data-testid={"policy-exit-node-destination"}>

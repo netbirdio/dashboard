@@ -1,5 +1,6 @@
 import FullTooltip from "@components/FullTooltip";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   isOnline?: boolean;
@@ -22,6 +23,7 @@ export const VNCTooltip = ({
   hasPermission,
   side = "top",
 }: Props) => {
+  const t = useTranslations();
   // Still shown when NetBird screen sharing is off: the action works in that
   // case, so the tooltip is telling the operator which of the two servers
   // they are about to be offered rather than why they cannot proceed.
@@ -34,23 +36,18 @@ export const VNCTooltip = ({
       content={
         <div className={"max-w-xs text-xs flex flex-col gap-2"}>
           {!hasPermission ? (
-            <div>
-              You do not have permission to launch a VNC session. Please contact
-              your administrator.
-            </div>
+            <div>{t("remoteAccess.vncNoPermission")}</div>
           ) : !isOnline ? (
-            <div>This peer is offline and cannot be accessed via VNC.</div>
+            <div>{t("remoteAccess.vncOffline")}</div>
           ) : !isNetBirdVNCSupported ? (
-            <div>
-              NetBird&apos;s VNC server is not available on this operating
-              system. An external server can still be used.
-            </div>
+            <div>{t("remoteAccess.vncUnsupportedOS")}</div>
           ) : (
             <div>
-              NetBird&apos;s VNC server is not enabled on this peer. Enable it
-              with{" "}
-              <span className="font-mono">netbird up --allow-server-vnc</span>,
-              or use an external server.
+              {t.rich("remoteAccess.vncNotEnabled", {
+                code: (chunks) => (
+                  <span className="font-mono">{chunks}</span>
+                ),
+              })}
             </div>
           )}
         </div>

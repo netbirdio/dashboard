@@ -3,6 +3,7 @@ import FullTooltip from "@components/FullTooltip";
 import { ScrollArea } from "@components/ScrollArea";
 import { NetworkIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { PeerNetworkRangeCheck } from "@/interfaces/PostureCheck";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   children?: React.ReactNode;
 };
 export const PeerNetworkRangeTooltip = ({ check, children }: Props) => {
+  const t = useTranslations();
   return check ? (
     <FullTooltip
       className={"w-full"}
@@ -17,21 +19,28 @@ export const PeerNetworkRangeTooltip = ({ check, children }: Props) => {
       contentClassName={"p-0"}
       content={
         <div
-          className={"text-nb-gray-300 dark:text-neutral-300 text-sm max-w-xs flex flex-col gap-1"}
+          className={
+            "text-nb-gray-300 dark:text-neutral-300 text-sm max-w-xs flex flex-col gap-1"
+          }
         >
           <div className={"px-4 pt-3"}>
-            {check.action == "allow" ? (
-              <span>
-                <span className={"text-green-500 font-semibold"}>
-                  Allow only
-                </span>{" "}
-                the following peer network ranges
-              </span>
-            ) : (
-              <span>
-                <span className={"text-red-500 font-semibold"}>Block</span> the
-                following peer network ranges
-              </span>
+            {t.rich(
+              check.action === "allow"
+                ? "postureChecks.networkRangesAllow"
+                : "postureChecks.networkRangesBlock",
+              {
+                action: (chunks) => (
+                  <span
+                    className={
+                      check.action === "allow"
+                        ? "text-green-500 font-semibold"
+                        : "text-red-500 font-semibold"
+                    }
+                  >
+                    {chunks}
+                  </span>
+                ),
+              },
             )}
           </div>
 

@@ -1,5 +1,16 @@
+import Badge from "@components/Badge";
+import Button from "@components/Button";
+import { Callout } from "@components/Callout";
 import FancyToggleSwitch from "@components/FancyToggleSwitch";
 import FullTooltip from "@components/FullTooltip";
+import HelpText from "@components/HelpText";
+import InlineLink from "@components/InlineLink";
+import { Label } from "@components/Label";
+import { Modal } from "@components/modal/Modal";
+import useFetchApi from "@utils/api";
+import { cn, singularize } from "@utils/helpers";
+import { isNetbirdSSHProtocolSupported } from "@utils/version";
+import { orderBy } from "lodash";
 import {
   AlertCircleIcon,
   ArrowUpRightIcon,
@@ -12,29 +23,20 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { useMemo, useState } from "react";
+import CircleIcon from "@/assets/icons/CircleIcon";
+import { useDialog } from "@/contexts/DialogProvider";
 import { usePeer } from "@/contexts/PeerProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
-import { PeerSSHPolicyInfo } from "@/modules/peer/PeerSSHPolicyInfo";
-import { Label } from "@components/Label";
-import HelpText from "@components/HelpText";
-import Button from "@components/Button";
-import useFetchApi from "@utils/api";
-import { Policy } from "@/interfaces/Policy";
-import { Group } from "@/interfaces/Group";
-import { orderBy } from "lodash";
-import CircleIcon from "@/assets/icons/CircleIcon";
-import Badge from "@components/Badge";
-import { cn, singularize } from "@utils/helpers";
-import { Modal } from "@components/modal/Modal";
-import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
 import PoliciesProvider from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import { Group } from "@/interfaces/Group";
+import { Policy } from "@/interfaces/Policy";
+import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
+import { PeerSSHPolicyInfo } from "@/modules/peer/PeerSSHPolicyInfo";
 import { PeerSSHPolicyModal } from "@/modules/peer/PeerSSHPolicyModal";
-import { Callout } from "@components/Callout";
-import { useDialog } from "@/contexts/DialogProvider";
-import InlineLink from "@components/InlineLink";
-import { isNetbirdSSHProtocolSupported } from "@utils/version";
 
 export const PeerSSHToggle = () => {
+  const translate = useTranslations();
   const { permission } = usePermissions();
   const { peer, toggleSSH, setSSHInstructionsModal } = usePeer();
   const { data: policies } = useFetchApi<Policy[]>(
@@ -80,25 +82,21 @@ export const PeerSSHToggle = () => {
 
   const disableDashboardSSH = async () => {
     const choice = await confirm({
-      title: `Disable SSH Access?`,
-      description: (
-        <div>
-          Starting from NetBird v0.61.0, once SSH access is disabled, you cannot
-          re-enable it again from the dashboard. You&apos;ll need to create an
-          explicit access control policy and update your NetBird client to
-          restore SSH functionality.{" "}
+      title: translate("peer.disableSSHConfirmation"),
+      description: translate.rich("peers.disableSshDashboardDescription", {
+        link: (chunks) => (
           <InlineLink
             href={"https://docs.netbird.io/manage/peers/ssh"}
             target={"_blank"}
             onClick={(e) => e.stopPropagation()}
           >
-            Learn more
+            {chunks}
             <ExternalLinkIcon size={12} />
           </InlineLink>
-        </div>
-      ),
-      confirmText: "Disable",
-      cancelText: "Cancel",
+        ),
+      }),
+      confirmText: translate("common.disable"),
+      cancelText: translate("common.cancel"),
       type: "warning",
       maxWidthClass: "max-w-xl",
     });
@@ -112,9 +110,7 @@ export const PeerSSHToggle = () => {
         content={
           <div className={"flex gap-2 items-center !text-nb-gray-300 text-xs"}>
             <LockIcon size={14} />
-            <span>
-              {`You don't have the required permissions to update this setting.`}
-            </span>
+            <span>{translate("peer.noPermissionToUpdateSetting")}</span>
           </div>
         }
         interactive={false}
@@ -130,12 +126,10 @@ export const PeerSSHToggle = () => {
           label={
             <>
               <TerminalSquare size={16} />
-              SSH Access
+              {translate("peer.sshAccess")}
             </>
           }
-          helpText={
-            "Enable the SSH server on this peer to access the machine via an secure shell."
-          }
+          helpText={translate("peer.enableSshServerHelp")}
         />
       </FullTooltip>
       <PeerSSHPolicyInfo peer={peer} />
@@ -143,13 +137,10 @@ export const PeerSSHToggle = () => {
   ) : (
     <div>
       <div className={"flex gap-2 items-center w-full"}>
-        <Label>SSH Access</Label>
+        <Label>{translate("peer.sshAccess")}</Label>
       </div>
 
-      <HelpText>
-        Set up SSH and create an explicit access control policy defining which
-        users can access specific local usernames of this machine via SSH.
-      </HelpText>
+      <HelpText>{translate("peer.sshSetupHelp")}</HelpText>
 
       {!isNetbirdSSHProtocolSupported(peer.version) &&
         enabledPolicies?.length > 0 &&
@@ -164,9 +155,7 @@ export const PeerSSHToggle = () => {
             }
             className="my-3"
           >
-            You have SSH access configured but your client runs on an older
-            NetBird version. Please update your NetBird client to v.0.61.0+ in
-            order to allow SSH connections.
+            {translate("peer.sshOldVersionWarning")}
           </Callout>
         )}
 
@@ -181,9 +170,7 @@ export const PeerSSHToggle = () => {
           }
           className="my-3"
         >
-          You have an SSH access policy configured, but the SSH server
-          isn&apos;t enabled on this client. Enable the SSH server to allow SSH
-          connections.
+          {translate("peer.sshServerRequired")}
         </Callout>
       )}
 
@@ -198,9 +185,7 @@ export const PeerSSHToggle = () => {
           }
           className="my-3"
         >
-          Your SSH server is enabled, but starting from NetBird v0.61.0, SSH
-          requires an explicit access control policy. Please create an SSH
-          access control policy in order to allow SSH connections.
+          {translate("peer.sshNeedsPolicy")}
         </Callout>
       )}
 
@@ -212,14 +197,15 @@ export const PeerSSHToggle = () => {
             disabled={!permission?.policies.create}
           >
             <CirclePlusIcon size={14} />
-            Create SSH Policy
+            {translate("peer.createSSHPolicy")}
           </Button>
         ) : (
           <Button
             variant={"secondary"}
             onClick={() => setSSHInstructionsModal(true)}
           >
-            Enable SSH Access <ArrowUpRightIcon size={14} />
+            {translate("peer.enableSSH") + " "}
+            <ArrowUpRightIcon size={14} />
           </Button>
         )}
 
@@ -281,7 +267,9 @@ export const PeerSSHToggle = () => {
             <Badge
               variant={"gray"}
               useHover={false}
-              className={"select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910 px-4"}
+              className={
+                "select-none hover:bg-nb-gray-910 dark:hover:bg-nb-gray-910 px-4"
+              }
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -299,7 +287,7 @@ export const PeerSSHToggle = () => {
               <div>
                 <span className={"font-medium text-xs"}>
                   {singularize(
-                    "Active Policies",
+                    translate("peer.activePolicies"),
                     enabledPolicies?.length,
                     true,
                   )}

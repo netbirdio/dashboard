@@ -2,6 +2,7 @@ import { SelectOption } from "@components/select/SelectDropdown";
 import { IconMathEqualGreater } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   version?: string;
@@ -13,10 +14,11 @@ type Props = {
 export const PostureCheckOperatingSystemInfo = ({
   version,
   icon,
-  versionText = "Version",
+  versionText,
   versionList,
   os,
 }: Props) => {
+  const t = useTranslations();
   const operatingSystemName = versionList?.find(
     (item) => item.value === version,
   )?.label;
@@ -41,7 +43,7 @@ export const PostureCheckOperatingSystemInfo = ({
             "mr-1 font-semibold",
           )}
         >
-          {version ? "Allow" : "Block"}{" "}
+          {version ? t("common.allow") : t("postureChecks.block")}{" "}
         </span>
 
         {version ? (
@@ -50,7 +52,10 @@ export const PostureCheckOperatingSystemInfo = ({
           ) : (
             <div className={"flex items-center gap-1"}>
               {" "}
-              {os} {operatingSystemName ? "Version" : versionText}
+              {os}{" "}
+              {operatingSystemName
+                ? t("common.version")
+                : versionText ?? t("common.version")}
               <span
                 className={"text-netbird flex items-center gap-1 font-semibold"}
               >

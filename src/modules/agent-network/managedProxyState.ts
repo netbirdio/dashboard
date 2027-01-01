@@ -1,4 +1,5 @@
 import type { ApiStatusResponse } from "@utils/api";
+import { englishTranslations } from "@/i18n/translate";
 import type { AgentNetworkManagedProxy } from "@/modules/agent-network/AIProvidersProvider";
 
 // The states the API documents today. state stays an open string on the wire,
@@ -47,7 +48,10 @@ export type ProvisionOutcome =
 // provisionOutcome classifies a managed-proxy POST response by its status
 // code. The 409 and 503 bodies carry no code field, which is why the status
 // has to come from the response itself.
-export function provisionOutcome(res: ApiStatusResponse): ProvisionOutcome {
+export function provisionOutcome(
+  res: ApiStatusResponse,
+  t = englishTranslations,
+): ProvisionOutcome {
   const { code, body } = res;
   if ((code === 200 || code === 202) && isManagedProxy(body)) {
     return { kind: "deployment", proxy: body };
@@ -60,7 +64,8 @@ export function provisionOutcome(res: ApiStatusResponse): ProvisionOutcome {
   if (code === 403) return { kind: "forbidden" };
   return {
     kind: "error",
-    message: errorMessage(body) ?? `Request failed with status code ${code}`,
+    message:
+      errorMessage(body) ?? t("agentNetwork.requestFailedStatus", { code }),
   };
 }
 

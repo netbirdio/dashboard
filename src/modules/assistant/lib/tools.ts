@@ -1,3 +1,5 @@
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import type { CanvasAgentApi } from "./canvas";
 import type { ToolOutcome } from "./contract";
 import { OPERATION_LABELS, TOOL_MANIFEST } from "./contract";
@@ -16,6 +18,7 @@ export interface BrowserToolContext {
 export type BrowserToolExecutor = (
   input: unknown,
   ctx: BrowserToolContext,
+  t?: Translate,
 ) => Promise<ToolOutcome>;
 
 export interface TrailDescription {
@@ -28,10 +31,12 @@ export interface TrailDescription {
 export type ControlCenterToolAction = (
   input: Record<string, unknown>,
   api: CanvasAgentApi,
+  t?: Translate,
 ) => Promise<ToolOutcome>;
 
 export type ControlCenterDescribeTrail = (
   input: Record<string, unknown>,
+  t?: Translate,
 ) => Partial<TrailDescription>;
 
 const ACRONYMS = new Set([
@@ -59,9 +64,9 @@ export function humanizeSlug(slug: string): string {
 
 const FRAMEWORK_PREFIX = /^(?:eve|assistant)__/;
 
-export const toolLabel = (name: string, _running = false): string => {
+export const toolLabel = (name: string, _running = false, t: Translate = englishTranslations): string => {
   const entry = ownEntry(TOOL_MANIFEST, name);
-  if (entry) return entry.label;
+  if (entry) return entry.labelId ? t(entry.labelId) : entry.label;
   const words = name.replace(FRAMEWORK_PREFIX, "").replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -78,18 +83,19 @@ function describeFrameworkTool(
   name: string,
   args: unknown,
   running: boolean,
+  t: Translate,
 ): TrailDescription | null {
   if (LOAD_SKILL.has(name)) {
     const skill = stringField(args, "name") ?? stringField(args, "skill");
     return {
-      label: skill ? `Load skill '${humanizeSlug(skill)}'` : "Load a skill",
+      label: skill ? t("assistant.loadSkillNamed", { skill: humanizeSlug(skill) }) : t("assistant.loadASkill"),
       subject: null,
     };
   }
   if (name === "account_search") {
     // The host quotes the whole subject, so the join supplies only the inner quotes.
     const names = searchedNames(args);
-    return { label: toolLabel(name, running), subject: names.length > 0 ? names.join("', '") : null };
+    return { label: toolLabel(name, running, t), subject: names.length > 0 ? names.join("', '") : null };
   }
   return null;
 }
@@ -104,18 +110,20 @@ export function describeToolCall(
   name: string,
   args: unknown,
   running = false,
+  t: Translate = englishTranslations,
 ): TrailDescription {
-  if (ownEntry(CONTROL_CENTER_TOOLS, name)) return describeControlCenterTool(name, args);
+  if (ownEntry(CONTROL_CENTER_TOOLS, name)) return describeControlCenterTool(name, args, t);
   const operation = name === "netbird_api" ? ownEntry(OPERATION_LABELS, stringField(args, "operation") ?? "") : undefined;
-  if (operation) return { label: operation.label };
-  const framework = describeFrameworkTool(name, args, running);
+  if (operation) return { label: operation.labelId ? t(operation.labelId) : operation.label };
+  const framework = describeFrameworkTool(name, args, running, t);
   if (framework) return framework;
-  return { label: toolLabel(name, running) };
+  return { label: toolLabel(name, running, t) };
 }
 
 export function describeControlCenterTool(
   name: string,
   args: unknown,
+  t: Translate = englishTranslations,
 ): TrailDescription {
   const tool = ownEntry(CONTROL_CENTER_TOOLS, name);
   if (!tool) return { label: name };
@@ -123,5 +131,5 @@ export function describeControlCenterTool(
     string,
     unknown
   >;
-  return { label: toolLabel(name, false), ...tool.describe?.(input) };
+  return { label: toolLabel(name, false, t), ...tool.describe?.(input, t) };
 }

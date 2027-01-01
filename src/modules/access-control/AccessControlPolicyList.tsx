@@ -11,6 +11,7 @@ import { cn } from "@utils/helpers";
 import { Edit2, MoreVertical, Trash2 } from "lucide-react";
 import React from "react";
 import CircleIcon from "@/assets/icons/CircleIcon";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Policy } from "@/interfaces/Policy";
 import AccessControlPortsCell from "@/modules/access-control/table/AccessControlPortsCell";
 import AccessControlProtocolCell from "@/modules/access-control/table/AccessControlProtocolCell";
@@ -31,15 +32,20 @@ export default function AccessControlPolicyList({
   onEdit,
   onDelete,
 }: Readonly<Props>) {
+  const t = useTranslations();
   if (policies.length === 0) return null;
 
   return (
     <MiniTable>
       <thead>
         <tr>
-          <MiniTableHead className={"px-4"}>Name</MiniTableHead>
-          <MiniTableHead className={"pl-5 pr-2"}>Source Groups</MiniTableHead>
-          <MiniTableHead className={"px-4"}>Protocol & Ports</MiniTableHead>
+          <MiniTableHead className={"px-4"}>{t("common.name")}</MiniTableHead>
+          <MiniTableHead className={"pl-5 pr-2"}>
+            {t("agentNetwork.sourceGroups")}
+          </MiniTableHead>
+          <MiniTableHead className={"px-4"}>
+            {t("accessControl.protocolAndPortsFull")}
+          </MiniTableHead>
           <MiniTableHead className={"pr-4 pl-2"} />
         </tr>
       </thead>
@@ -105,7 +111,9 @@ export default function AccessControlPolicyList({
                       <Button
                         variant="default-outline"
                         className="!px-3"
-                        aria-label={`Actions for policy ${policy.name}`}
+                        aria-label={t("accessControl.policyActionsAria", {
+                          name: policy.name,
+                        })}
                       >
                         <MoreVertical size={16} className="shrink-0" />
                       </Button>
@@ -117,7 +125,7 @@ export default function AccessControlPolicyList({
                       <DropdownMenuItem onClick={() => onEdit(policy)}>
                         <div className="flex gap-3 items-center">
                           <Edit2 size={14} className="shrink-0" />
-                          Edit Policy
+                          {t("networks.editPolicy")}
                         </div>
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -126,7 +134,7 @@ export default function AccessControlPolicyList({
                       >
                         <div className="flex gap-3 items-center">
                           <Trash2 size={14} className="shrink-0" />
-                          Delete Policy
+                          {t("networks.deletePolicy")}
                         </div>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

@@ -1,9 +1,9 @@
 "use client";
-
 import "@xterm/xterm/css/xterm.css";
 import { cn } from "@utils/helpers";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 const DARK_TERMINAL_THEME = {
   background: "#181a1d",
@@ -55,6 +55,11 @@ export const Terminal = ({
   className = "",
 }: SSHTerminalWrapperProps) => {
   const { resolvedTheme } = useTheme();
+  const t = useTranslations();
+  const translateRef = useRef(t);
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
   const terminalRef = useRef<HTMLDivElement>(null);
   const terminalInstanceRef = useRef<{
     terminal: TerminalWithCore;
@@ -151,7 +156,10 @@ export const Terminal = ({
     const originalOnClose = session.onclose;
     session.onclose = () => {
       if (!terminal._core?._isDisposed) {
-        terminal.writeln("\r\n*** Connection closed ***");
+        terminal.writeln(
+          "\r\n" +
+            translateRef.current("remoteAccess.terminalConnectionClosed"),
+        );
       }
       handlersSetRef.current = false;
       originalOnClose?.();

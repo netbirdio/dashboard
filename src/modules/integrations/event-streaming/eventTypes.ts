@@ -1,19 +1,28 @@
+import type { MessageId } from "@/i18n/translate";
 import { EventType } from "@/interfaces/EventStream";
 
 export const EVENT_TYPES: {
   value: EventType;
   label: string;
   description: string;
+  // labelId / descriptionId are what the UI passes to the translator. The
+  // English label / description stay for fallbacks and pure helpers.
+  labelId: MessageId;
+  descriptionId: MessageId;
 }[] = [
   {
     value: "activity",
     label: "Activity",
     description: "Audit events, such as peers added or policies changed.",
+    labelId: "integrations.streamingEventTypeActivity",
+    descriptionId: "integrations.streamingEventTypeActivityDescription",
   },
   {
     value: "network_traffic",
     label: "Network traffic",
     description: "Connection events from peers with traffic logging enabled.",
+    labelId: "integrations.streamingEventTypeNetworkTraffic",
+    descriptionId: "integrations.streamingEventTypeNetworkTrafficDescription",
   },
 ];
 

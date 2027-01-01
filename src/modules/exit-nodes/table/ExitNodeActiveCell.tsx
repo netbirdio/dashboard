@@ -1,6 +1,7 @@
 import { ToggleSwitch } from "@components/ToggleSwitch";
 import * as React from "react";
 import { ExitNode } from "@/interfaces/ExitNode";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useExitNodes } from "@/modules/exit-nodes/ExitNodesProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function ExitNodeActiveCell({ exitNode }: Readonly<Props>) {
+  const t = useTranslations();
   const permission = useExitNodePermissions();
   const { updateExitNode } = useExitNodes();
 
@@ -17,8 +19,8 @@ export default function ExitNodeActiveCell({ exitNode }: Readonly<Props>) {
       exitNode,
       { enabled },
       enabled
-        ? "The exit node was successfully enabled"
-        : "The exit node was successfully disabled",
+        ? t("exitNode.enableSuccess")
+        : t("exitNode.disableSuccess"),
     );
 
   return (
@@ -28,7 +30,7 @@ export default function ExitNodeActiveCell({ exitNode }: Readonly<Props>) {
         size={"small"}
         onClick={() => toggle(!exitNode.enabled)}
         disabled={!permission?.update}
-        aria-label={`Enable ${exitNode.name}`}
+        aria-label={t("exitNode.enableNamedAria", { name: exitNode.name })}
       />
     </div>
   );

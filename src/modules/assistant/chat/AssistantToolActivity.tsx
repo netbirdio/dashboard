@@ -3,6 +3,8 @@
 import { cn } from "@utils/helpers";
 import { Check, ChevronRight, Info, Loader2 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import type { Translate } from "@/i18n/translate";
 import { isOmittedOutput } from "@/modules/assistant/lib/contract";
 import { CONTROL_CENTER_TOOLS } from "@/modules/assistant/lib/control-center";
 import { describeToolCall } from "@/modules/assistant/lib/tools";
@@ -17,11 +19,11 @@ export interface ToolActivityProps {
   result?: unknown;
 }
 
-function subjectOf(toolName: string, args: unknown): string | null {
+function subjectOf(toolName: string, args: unknown, t: Translate): string | null {
   if (!args || typeof args !== "object") return null;
 
   if (toolName === "dashboard_page_redirect") {
-    const target = navigateToPage({ ...args });
+    const target = navigateToPage({ ...args }, t);
     return "href" in target ? target.href : null;
   }
 
@@ -77,6 +79,7 @@ export function ToolPayload({
   children: string;
   showHidden?: boolean;
 }>) {
+  const t = useTranslations();
   const boxRef = useRef<HTMLPreElement>(null);
   const [scrollable, setScrollable] = useState(false);
   const [hiddenLines, setHiddenLines] = useState(0);
@@ -118,7 +121,7 @@ export function ToolPayload({
       </pre>
       {hiddenLines > 0 && (
         <div className="mt-1.5 pr-3 text-[11px] text-nb-gray-300">
-          Scroll to see {hiddenLines} more {hiddenLines === 1 ? "line" : "lines"}
+          {t("assistant.scrollForMore", { count: hiddenLines })}
         </div>
       )}
     </div>
@@ -133,6 +136,7 @@ export function AssistantToolActivity({
   result,
 }: Readonly<ToolActivityProps>) {
   const [open, setOpen] = useState(false);
+  const t = useTranslations();
 
   const failed = isError === true || status?.type === "incomplete";
   // eve resolves its own framework tools without sending a result, so their
@@ -145,12 +149,12 @@ export function AssistantToolActivity({
   const request = asJson(args);
   const outcome = formatResult(result);
   const expandable = Boolean(request || outcome);
-  const described = describeToolCall(toolName, args, running);
+  const described = describeToolCall(toolName, args, running, t);
   // `described.subject` is undefined for "no opinion" (the first-string rule
   // applies) and null for "this row has no subject".
   let subject: string | null | undefined;
   if (CONTROL_CENTER_TOOLS[toolName]) subject = null;
-  else if (described.subject === undefined) subject = subjectOf(toolName, args);
+  else if (described.subject === undefined) subject = subjectOf(toolName, args, t);
   else subject = described.subject;
   const line = [described.label, described.detail, subject && `'${subject}'`]
     .filter(Boolean)
@@ -200,9 +204,9 @@ export function AssistantToolActivity({
 
       {open && (
         <div className="mb-5 ml-6 mt-0.5 overflow-hidden rounded-lg border border-nb-gray-900 bg-nb-gray-940">
-          {request && <ToolPayload title="Request">{request}</ToolPayload>}
+          {request && <ToolPayload title={t("assistant.request")}>{request}</ToolPayload>}
           {request && outcome && <div className="h-px bg-nb-gray-900" />}
-          {outcome && <ToolPayload title="Result">{outcome}</ToolPayload>}
+          {outcome && <ToolPayload title={t("assistant.result")}>{outcome}</ToolPayload>}
         </div>
       )}
     </div>

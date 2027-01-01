@@ -20,6 +20,7 @@ import * as React from "react";
 import { useMemo } from "react";
 import { useGroups } from "@/contexts/GroupsProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
 import { Peer } from "@/interfaces/Peer";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
@@ -42,13 +43,17 @@ export default function GroupsRow({
   onSave,
   modal,
   setModal,
-  label = "Assigned Groups",
-  description = "Use groups to control what this peer can access",
+  label: labelProp,
+  description: descriptionProp,
   peer,
   showAddGroupButton = false,
   hideAllGroup = false,
   disabled = false,
 }: Readonly<Props>) {
+  const t = useTranslations();
+  const label = labelProp ?? t("components.assignedGroups");
+  const description = descriptionProp ?? t("components.assignedGroupsHelp");
+
   const { groups: allGroups } = useGroups();
   const { permission } = usePermissions();
 
@@ -73,7 +78,7 @@ export default function GroupsRow({
         {foundGroups?.length == 0 && showAddGroupButton ? (
           <Badge variant={"gray"} useHover={true}>
             <IconCirclePlus size={14} />
-            Add Groups
+            {t("commonTableRows.addGroups")}
           </Badge>
         ) : (
           <div
@@ -122,6 +127,7 @@ export function EditGroupsModal({
   hideAllGroup = false,
   disabled,
 }: Readonly<EditGroupsModalProps>) {
+  const t = useTranslations();
   const [selectedGroups, setSelectedGroups, { getAllGroupCalls }] =
     useGroupHelper({
       initial: groups,
@@ -136,7 +142,7 @@ export function EditGroupsModal({
     <ModalContent maxWidthClass={"max-w-xl"}>
       <ModalHeader
         icon={<FolderGit2 size={18} />}
-        title={label || "Assigned Groups"}
+        title={label || t("components.assignedGroups")}
         description={description}
         color={"blue"}
       />
@@ -157,7 +163,7 @@ export function EditGroupsModal({
       <ModalFooter className={"items-center"}>
         <div className={"flex gap-3 w-full justify-end"}>
           <ModalClose asChild={true}>
-            <Button variant={"secondary"}>Cancel</Button>
+            <Button variant={"secondary"}>{t("common.cancel")}</Button>
           </ModalClose>
 
           <Button
@@ -166,7 +172,7 @@ export function EditGroupsModal({
             disabled={disabled}
             data-testid="save-groups"
           >
-            Save Groups
+            {t("commonTableRows.saveGroups")}
           </Button>
         </div>
       </ModalFooter>

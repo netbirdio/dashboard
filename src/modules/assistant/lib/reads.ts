@@ -1,5 +1,7 @@
 // The agent never reads the management API itself: the dashboard reads it here,
 // keeps only the fields the operation's profile lists, and the result is tokenised before it leaves the tab.
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import { BROWSER_RESULT_MAX_CHARS, type ToolOutcome } from "./contract";
 import { fuzzyScore, fuzzySearch } from "./fuzzy";
 import { allowlist, PROFILES } from "./profiles";
@@ -94,17 +96,17 @@ function splitQuery(operation: string, query: Query = {}) {
   return { remote, filters, search, fields, countBy, listOnly, unknown };
 }
 
-function ignoredNote(keys: string[]): string | undefined {
+function ignoredNote(keys: string[], t: Translate): string | undefined {
   if (keys.length === 0) return undefined;
   const named = keys.slice(0, MAX_NAMED_KEYS).map((key) => `\`${key.slice(0, MAX_KEY_CHARS)}\``);
-  const more = keys.length > named.length ? ` and ${keys.length - named.length} more` : "";
-  return `Ignored query keys this read cannot use: ${named.join(", ")}${more}. The result is not narrowed by them.`;
+  const more = keys.length - named.length;
+  return t("assistant.ignoredQueryKeys", { keys: named.join(", "), moreCount: more });
 }
 
 const joined = (...notes: (string | undefined)[]) => notes.filter(Boolean).join(" ") || undefined;
 
 // Each count is shaped like a row, `{os: "macOS", count: 12}`, so the field is tokenised as it would be in the row.
-function countedBy(operation: string, rows: Row[], field: string, ignored?: string): string {
+function countedBy(operation: string, rows: Row[], field: string, ignored: string | undefined, t: Translate): string {
   const buckets = new Map<string, { value: unknown; count: number }>();
   let missing = 0;
   for (const row of rows) {
@@ -124,7 +126,7 @@ function countedBy(operation: string, rows: Row[], field: string, ignored?: stri
   const other = sorted.slice(MAX_COUNTS).reduce((sum, b) => sum + b.count, 0);
   const note = joined(
     ignored,
-    other > 0 ? `Only the ${MAX_COUNTS} most common values are listed; \`other\` sums the rest.` : undefined,
+    other > 0 ? t("assistant.countOtherNote", { max: MAX_COUNTS }) : undefined,
   );
   return JSON.stringify({
     operation,
@@ -158,11 +160,9 @@ const listResult = (operation: string, rows: unknown[], total: number, cap: numb
     data: rows.slice(0, cap),
   });
 
-const CUT_NOTE = "Cut to fit. To see the rest, read again with a filter or `fields`; the user cannot narrow it.";
-
-function fittedList(operation: string, rows: Row[], note?: string, ignored?: string): string {
+function fittedList(operation: string, rows: Row[], note: string | undefined, ignored: string | undefined, t: Translate): string {
   const at = (cap: number) =>
-    listResult(operation, rows, rows.length, cap, joined(ignored, cap < rows.length ? CUT_NOTE : note));
+    listResult(operation, rows, rows.length, cap, joined(ignored, cap < rows.length ? t("assistant.cutToFit") : note));
   let low = 0;
   let high = Math.min(rows.length, MAX_ROWS);
   if (at(high).length <= LIST_CHARS) return at(high);
@@ -180,17 +180,23 @@ export interface NetbirdApiInput {
   query?: unknown;
 }
 
+export interface ReadOptions {
+  preferCache?: boolean;
+  t?: Translate;
+}
+
 export async function readNetbirdApi(
   input: NetbirdApiInput,
   fetch: ManagementFetch,
-  options?: { preferCache?: boolean },
+  options: ReadOptions = {},
 ): Promise<ToolOutcome> {
+  const t = options.t ?? englishTranslations;
   const operation = typeof input.operation === "string" ? input.operation : "";
   const op = Object.hasOwn(PROFILES, operation) ? PROFILES[operation] : undefined;
-  if (!op) return { ok: false, content: JSON.stringify({ error: "Unknown operation." }) };
+  if (!op) return { ok: false, content: JSON.stringify({ error: t("assistant.unknownOperation") }) };
   const id = typeof input.id === "string" ? input.id : undefined;
   if (op.path.includes("{id}") && (!id || !ID.test(id))) {
-    return failed(operation, { error: "This operation needs the resource's `id`, as a result gave it." });
+    return failed(operation, { error: t("assistant.needsResourceId") });
   }
   const path = op.path.replace("{id}", encodeURIComponent(id ?? ""));
   const query = input.query && typeof input.query === "object" && !Array.isArray(input.query) ? (input.query as Query) : {};
@@ -202,32 +208,32 @@ export async function readNetbirdApi(
   try {
     res = await fetch(path, remote, options);
   } catch {
-    return failed(operation, { error: "The account could not be read just now." });
+    return failed(operation, { error: t("assistant.accountReadFailed") });
   }
   if (!res.ok) return failed(operation, { status: res.status, statusText: res.statusText });
 
   const data = allowlist(op.select ? op.select(res.body) : res.body, op.profile);
   if (!Array.isArray(data)) {
     const note = joined(
-      ignoredNote([...listOnly, ...unknown]),
-      defaultPage ? `No \`page_size\` was passed, so a page holds up to ${DEFAULT_PAGE_SIZE} rows; pass \`page\` for the next.` : undefined,
+      ignoredNote([...listOnly, ...unknown], t),
+      defaultPage ? t("assistant.pageSizeDefault", { size: DEFAULT_PAGE_SIZE }) : undefined,
     );
     return { ok: true, content: JSON.stringify({ operation, ...(note ? { note } : {}), data }) };
   }
-  const ignored = ignoredNote(unknown);
+  const ignored = ignoredNote(unknown, t);
 
   let rows = (data as Row[]).filter((row) => filters.every(([matches, value]) => matches(row, value)));
   if (search) rows = fuzzySearch(rows, search);
   if (countBy !== undefined) {
     if (countBy === "id" || countBy === "name" || !Object.hasOwn(op.profile.fields, countBy)) {
       const fields = Object.keys(op.profile.fields).join(", ");
-      return failed(operation, { error: `Cannot count by the \`count_by\` passed. Use one of this list's fields: ${fields}.` });
+      return failed(operation, { error: t("assistant.cannotCountBy", { fields }) });
     }
-    return { ok: true, content: countedBy(operation, rows, countBy, ignored) };
+    return { ok: true, content: countedBy(operation, rows, countBy, ignored, t) };
   }
   rows = picked(rows, fields);
-  const note = search && rows.length === 0 ? "Nothing matched the search; try fewer or different words." : undefined;
-  return { ok: true, content: fittedList(operation, rows, note, ignored) };
+  const note = search && rows.length === 0 ? t("assistant.nothingMatchedSearch") : undefined;
+  return { ok: true, content: fittedList(operation, rows, note, ignored, t) };
 }
 
 const DEFAULT_DAYS = 7;
@@ -300,12 +306,16 @@ export interface AuditEventsInput {
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
 
-export async function readAuditEvents(input: AuditEventsInput, fetch: ManagementFetch): Promise<ToolOutcome> {
+export async function readAuditEvents(
+  input: AuditEventsInput,
+  fetch: ManagementFetch,
+  t: Translate = englishTranslations,
+): Promise<ToolOutcome> {
   let res: ManagementResponse;
   try {
     res = await fetch("/api/events/audit", {});
   } catch {
-    return { ok: false, content: "The audit log could not be read just now." };
+    return { ok: false, content: t("assistant.auditReadFailed") };
   }
   if (!res.ok) return { ok: false, content: JSON.stringify({ status: res.status, error: res.statusText }) };
   const events = Array.isArray(res.body) ? (res.body as RawEvent[]) : [];
@@ -343,7 +353,7 @@ export async function readAuditEvents(input: AuditEventsInput, fetch: Management
       window_days: days,
       matched: matched.length,
       shown: Math.min(cap, matched.length),
-      ...(matched.length > cap ? { note: "Newest rows only — narrow with target, activity or initiator to see the rest." } : {}),
+      ...(matched.length > cap ? { note: t("assistant.auditNewestOnly") } : {}),
       rows: matched.slice(0, cap),
     });
   return { ok: true, content: result(MAX_AUDIT_ROWS) };
@@ -358,7 +368,12 @@ const PAGE_READS: Record<string, (ref: string) => NetbirdApiInput> = {
   user: (ref) => ({ operation: "get_api_users", query: { name: ref } }),
 };
 
-export async function readPageRecord(kind: string, ref: string, fetch: ManagementFetch): Promise<ToolOutcome | null> {
+export async function readPageRecord(
+  kind: string,
+  ref: string,
+  fetch: ManagementFetch,
+  t: Translate = englishTranslations,
+): Promise<ToolOutcome | null> {
   const read = Object.hasOwn(PAGE_READS, kind) ? PAGE_READS[kind] : undefined;
   if (!read) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -366,7 +381,7 @@ export async function readPageRecord(kind: string, ref: string, fetch: Managemen
     timer = setTimeout(() => resolve(null), PAGE_RECORD_WAIT_MS);
   });
   try {
-    const outcome = await Promise.race([readNetbirdApi(read(ref), fetch, { preferCache: true }), slow]);
+    const outcome = await Promise.race([readNetbirdApi(read(ref), fetch, { preferCache: true, t }), slow]);
     return outcome?.ok ? outcome : null;
   } finally {
     clearTimeout(timer);
@@ -403,7 +418,11 @@ interface SearchRead {
   [detail: string]: unknown;
 }
 
-export async function searchAccount(input: AccountSearchInput, fetch: ManagementFetch): Promise<ToolOutcome> {
+export async function searchAccount(
+  input: AccountSearchInput,
+  fetch: ManagementFetch,
+  t: Translate = englishTranslations,
+): Promise<ToolOutcome> {
   const terms = [
     ...new Set(
       [input.term, ...(Array.isArray(input.terms) ? input.terms : [])].flatMap((t) => {
@@ -412,13 +431,13 @@ export async function searchAccount(input: AccountSearchInput, fetch: Management
       }),
     ),
   ].slice(0, MAX_SEARCH_TERMS);
-  if (terms.length === 0) return { ok: false, content: JSON.stringify({ error: "Pass the name to look for as `term`, or several as `terms`." }) };
+  if (terms.length === 0) return { ok: false, content: JSON.stringify({ error: t("assistant.termRequired") }) };
   const asked = Array.isArray(input.kinds) ? input.kinds : DEFAULT_SEARCH_KINDS;
   const kinds = asked.filter((k): k is string => typeof k === "string" && Object.hasOwn(SEARCH_KINDS, k));
   if (kinds.length === 0) {
     return {
       ok: false,
-      content: JSON.stringify({ error: `None of \`kinds\` is a list this search covers. Use: ${Object.keys(SEARCH_KINDS).join(", ")}.` }),
+      content: JSON.stringify({ error: t("assistant.kindsUnknown", { kinds: Object.keys(SEARCH_KINDS).join(", ") }) }),
     };
   }
   const passed =
@@ -443,7 +462,7 @@ export async function searchAccount(input: AccountSearchInput, fetch: Management
       kinds.map(async (kind) => {
         const operation = SEARCH_KINDS[kind];
         const query = { ...(kind === "peer" ? filters : {}), search: term };
-        const outcome = await readNetbirdApi({ operation, query }, fetchOnce);
+        const outcome = await readNetbirdApi({ operation, query }, fetchOnce, { t });
         if (!outcome.ok) return { ...JSON.parse(outcome.content), term, operation, matched: undefined };
         const read = JSON.parse(outcome.content) as { data?: unknown[]; total?: number };
         const rows = Array.isArray(read.data) ? read.data : [];
@@ -455,18 +474,18 @@ export async function searchAccount(input: AccountSearchInput, fetch: Management
   if (results.every((r) => r.matched === undefined)) {
     return {
       ok: false,
-      content: JSON.stringify({ term: terms.join(", "), terms, error: "None of the lists could be read; `results` has why.", results: shown }),
+      content: JSON.stringify({ term: terms.join(", "), terms, error: t("assistant.searchAllFailed"), results: shown }),
     };
   }
   const unmatched = terms.filter((term) => results.every((r) => r.term !== term || r.matched === 0));
   const absent = filtersPeers
-    ? "A term with no entry in `results` matched nothing, but peers were searched only among those passing `filters`: a peer by that name may exist outside them."
-    : "Nothing in the searched lists matches a term that has no entry in `results`.";
+    ? t("assistant.absentWithFilters")
+    : t("assistant.absentPlain");
   const note = joined(
     unmatched.length > 0 ? absent : undefined,
-    kinds.length < asked.length ? `Some \`kinds\` are not lists this search covers and were skipped; it covers: ${Object.keys(SEARCH_KINDS).join(", ")}.` : undefined,
-    kinds.includes("peer") ? ignoredNote([...shaping, ...splitQuery(SEARCH_KINDS.peer, filters).unknown]) : undefined,
-    Object.keys(passed).length > 0 && !kinds.includes("peer") ? "`filters` narrow peers only and were not used." : undefined,
+    kinds.length < asked.length ? t("assistant.kindsSkipped", { kinds: Object.keys(SEARCH_KINDS).join(", ") }) : undefined,
+    kinds.includes("peer") ? ignoredNote([...shaping, ...splitQuery(SEARCH_KINDS.peer, filters).unknown], t) : undefined,
+    Object.keys(passed).length > 0 && !kinds.includes("peer") ? t("assistant.filtersPeersOnly") : undefined,
   );
   return {
     ok: true,

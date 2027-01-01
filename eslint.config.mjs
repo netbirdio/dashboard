@@ -40,6 +40,17 @@ const config = [
     rules: {
       ...react.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
+      // React Compiler is not enabled in next.config.js. Keep its adoption
+      // diagnostics visible while enforcing the Rules of Hooks as errors.
+      // External session/DOM refs and server-state synchronization in this
+      // dashboard need a separate compiler migration, not incidental rewrites.
+      "react-hooks/static-components": "warn",
+      "react-hooks/use-memo": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/purity": "warn",
       "import/no-anonymous-default-export": "warn",
       "react/no-unknown-property": "off",
       "react/react-in-jsx-scope": "off",

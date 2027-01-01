@@ -1,6 +1,7 @@
 // Mock data for the Agent Network section. No backend wired up yet.
 // All numbers, IDs, and text are static placeholders for click-through.
 
+import { englishTranslations, type MessageId } from "@/i18n/translate";
 import type { APIAgentNetworkAccessLog } from "@/modules/agent-network/agentAccessLogApi";
 
 // AIProviderId is the union of catalog provider ids. The canonical catalog
@@ -35,10 +36,34 @@ export type AgentPeer = {
 };
 
 export const MOCK_PEERS: AgentPeer[] = [
-  { id: "peer_us_east_1", name: "proxy-us-east-1", ip: "100.64.10.21", region: "us-east-1", online: true },
-  { id: "peer_eu_central_1", name: "proxy-eu-central-1", ip: "100.64.10.42", region: "eu-central-1", online: true },
-  { id: "peer_ap_southeast_1", name: "proxy-ap-southeast-1", ip: "100.64.10.71", region: "ap-southeast-1", online: true },
-  { id: "peer_dev_lab", name: "dev-lab-mac", ip: "100.64.20.5", region: "office", online: false },
+  {
+    id: "peer_us_east_1",
+    name: "proxy-us-east-1",
+    ip: "100.64.10.21",
+    region: "us-east-1",
+    online: true,
+  },
+  {
+    id: "peer_eu_central_1",
+    name: "proxy-eu-central-1",
+    ip: "100.64.10.42",
+    region: "eu-central-1",
+    online: true,
+  },
+  {
+    id: "peer_ap_southeast_1",
+    name: "proxy-ap-southeast-1",
+    ip: "100.64.10.71",
+    region: "ap-southeast-1",
+    online: true,
+  },
+  {
+    id: "peer_dev_lab",
+    name: "dev-lab-mac",
+    ip: "100.64.20.5",
+    region: "office",
+    online: false,
+  },
 ];
 
 export type ProviderModel = {
@@ -275,70 +300,101 @@ export type AIAccessLogSession = {
 // reason (the prefix is stripped before lookup) so both forms the proxy emits
 // resolve — bare ("model_not_routable") and prefixed deny codes
 // ("llm_policy.token_cap_exceeded", "llm_account.budget_cap_exceeded").
-const DENY_REASON_LABELS: Record<string, string> = {
-  model_not_routable: "Model not available",
-  no_authorised_provider: "No authorized provider",
-  model_blocked: "Model not allowed",
-  cap_exceeded: "Limit exceeded",
-  token_cap_exceeded: "Token limit exceeded",
-  budget_cap_exceeded: "Budget limit exceeded",
+const DENY_REASON_LABELS: Record<string, readonly [MessageId, MessageId]> = {
+  model_not_routable: [
+    "agentNetwork.modelNotAvailable",
+    "agentNetwork.accountModelNotAvailable",
+  ],
+  no_authorised_provider: [
+    "agentNetwork.noAuthorizedProvider",
+    "agentNetwork.accountNoAuthorizedProvider",
+  ],
+  model_blocked: [
+    "agentNetwork.modelNotAllowed",
+    "agentNetwork.accountModelNotAllowed",
+  ],
+  cap_exceeded: [
+    "agentNetwork.limitExceeded",
+    "agentNetwork.accountLimitExceeded",
+  ],
+  token_cap_exceeded: [
+    "agentNetwork.tokenLimitExceeded",
+    "agentNetwork.accountTokenLimitExceeded",
+  ],
+  budget_cap_exceeded: [
+    "agentNetwork.budgetLimitExceeded",
+    "agentNetwork.accountBudgetLimitExceeded",
+  ],
 };
 
-// formatDenyReason turns a proxy llm_policy.reason value into short, concise
-// human text. Account-scoped caps (llm_account.*) are prefixed with "Account".
-// Unknown codes fall back to a humanised version of the raw value.
-export function formatDenyReason(reason: string | undefined): string {
+// Keep proxy codes stable; only their display labels follow the locale.
+export function formatDenyReason(
+  reason: string | undefined,
+  t: (
+    ...args: Parameters<typeof englishTranslations>
+  ) => string = englishTranslations,
+): string {
   if (!reason) return "";
   const isAccount = reason.startsWith("llm_account.");
   const bare = reason.replace(/^llm_(policy|account)\./, "");
-  const base =
-    DENY_REASON_LABELS[bare] ??
-    bare.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-  return isAccount ? `Account ${base.toLowerCase()}` : base;
+  const labels = Object.hasOwn(DENY_REASON_LABELS, bare)
+    ? DENY_REASON_LABELS[bare]
+    : undefined;
+  if (labels) return t(labels[isAccount ? 1 : 0]);
+  const base = bare.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return isAccount
+    ? t("agentNetwork.accountReason", { reason: base.toLowerCase() })
+    : base;
 }
 
 export const ERROR_SOURCE_INFO: Record<
   AIAccessLogErrorSource,
-  { label: string; description: string }
+  { label: MessageId; description: MessageId }
 > = {
   provider: {
-    label: "Provider error",
-    description:
-      "The LLM provider answered with this error, e.g. an invalid API key, a quota or a rejected request.",
+    label: "agentNetwork.providerError",
+    description: "agentNetwork.providerErrorDescription",
   },
   proxy: {
-    label: "Proxy error",
-    description:
-      "The NetBird proxy could not reach the provider, e.g. a timeout, a refused connection, a disconnected peer or a blocked address.",
+    label: "agentNetwork.proxyError",
+    description: "agentNetwork.proxyErrorDescription",
   },
   policy: {
-    label: "Policy",
-    description:
-      "A NetBird policy, limit, guardrail or routing rule denied the request.",
+    label: "common.policy",
+    description: "agentNetwork.policyErrorDescription",
   },
   auth: {
-    label: "Authentication",
-    description:
-      "The NetBird proxy rejected the request's credentials before it reached the provider.",
+    label: "common.authentication",
+    description: "agentNetwork.authErrorDescription",
   },
 };
 
 // formatErrorReason is the short REASON-column text for a failed request with
 // error attribution. Undefined when the entry has none (successful rows, older
 // management servers), so callers keep their existing text.
-export function formatErrorReason(entry: AIAccessLogEntry): string | undefined {
+export function formatErrorReason(
+  entry: AIAccessLogEntry,
+  t: (
+    ...args: Parameters<typeof englishTranslations>
+  ) => string = englishTranslations,
+): string | undefined {
   if (!entry.errorSource || entry.status < 400) return undefined;
   switch (entry.errorSource) {
     case "policy":
-      return formatDenyReason(entry.denyReason) || "Denied by policy";
+      return (
+        formatDenyReason(entry.denyReason, t) ||
+        t("agentNetwork.deniedByPolicy")
+      );
     case "provider":
-      return `Provider error (${entry.status})`;
+      return t("agentNetwork.providerErrorStatus", { status: entry.status });
     case "proxy": {
       const title = entry.errorDetail?.split(":")[0].trim();
-      return title ? `Proxy error: ${title}` : "Proxy error";
+      return title
+        ? t("agentNetwork.proxyErrorTitle", { title })
+        : t("agentNetwork.proxyError");
     }
     case "auth":
-      return "Authentication";
+      return t("common.authentication");
   }
 }
 
@@ -555,8 +611,18 @@ export type PolicyLimits = {
 const DEFAULT_LIMIT_WINDOW_SECONDS = 2_592_000;
 
 export const EMPTY_POLICY_LIMITS: PolicyLimits = {
-  tokenLimit: { enabled: false, groupCap: 0, userCap: 0, windowSeconds: DEFAULT_LIMIT_WINDOW_SECONDS },
-  budgetLimit: { enabled: false, groupCapUsd: 0, userCapUsd: 0, windowSeconds: DEFAULT_LIMIT_WINDOW_SECONDS },
+  tokenLimit: {
+    enabled: false,
+    groupCap: 0,
+    userCap: 0,
+    windowSeconds: DEFAULT_LIMIT_WINDOW_SECONDS,
+  },
+  budgetLimit: {
+    enabled: false,
+    groupCapUsd: 0,
+    userCapUsd: 0,
+    windowSeconds: DEFAULT_LIMIT_WINDOW_SECONDS,
+  },
 };
 
 // BudgetWindow mirrors the backend enum: how a budget period rolls.
@@ -598,7 +664,10 @@ export type AgentBudgetRule = {
   updatedAt: string;
 };
 
-export const EMPTY_BUDGET_RULE: Omit<AgentBudgetRule, "id" | "createdAt" | "updatedAt"> = {
+export const EMPTY_BUDGET_RULE: Omit<
+  AgentBudgetRule,
+  "id" | "createdAt" | "updatedAt"
+> = {
   name: "",
   enabled: true,
   targetGroups: [],

@@ -2,12 +2,14 @@
 
 import { sendErrorNotification } from "@/modules/remote-access/errorNotification";
 import FullScreenLoading from "@components/ui/FullScreenLoading";
+import { getOperatingSystem } from "@hooks/useOperatingSystem";
 import useFetchApi from "@utils/api";
+import { cn } from "@utils/helpers";
 import { Loader2Icon } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import type { Peer } from "@/interfaces/Peer";
-import { getOperatingSystem } from "@hooks/useOperatingSystem";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
+import type { Peer } from "@/interfaces/Peer";
 import { RDPCertificateModal } from "@/modules/remote-access/rdp/RDPCertificateModal";
 import { RDPCredentialsModal } from "@/modules/remote-access/rdp/RDPCredentialsModal";
 import { useRDPQueryParams } from "@/modules/remote-access/rdp/useRDPQueryParams";
@@ -20,7 +22,6 @@ import {
   NetBirdStatus,
   useNetBirdClient,
 } from "@/modules/remote-access/useNetBirdClient";
-import { cn } from "@utils/helpers";
 
 export default function RDPPage() {
   const { peerId, ipVersion } = useRDPQueryParams();
@@ -48,6 +49,7 @@ type Props = {
 };
 
 function RDPSession({ peer, ipVersion }: Props) {
+  const t = useTranslations();
   const client = useNetBirdClient();
   const [isNetBirdConnecting, setIsNetBirdConnecting] = useState(false);
   const rdp = useRemoteDesktop(client);
@@ -98,7 +100,7 @@ function RDPSession({ peer, ipVersion }: Props) {
         status = NetBirdStatus.DISCONNECTED;
       } catch (error) {
         sendErrorNotification(
-          "NetBird Connection Error",
+          t("remoteAccess.netbirdConnectionError"),
           (error as Error).message,
         );
         return;
@@ -115,7 +117,7 @@ function RDPSession({ peer, ipVersion }: Props) {
         setIsNetBirdConnecting(false);
       } catch (error) {
         sendErrorNotification(
-          "NetBird Connection Error",
+          t("remoteAccess.netbirdConnectionError"),
           (error as Error).message,
         );
         setIsNetBirdConnecting(false);
@@ -134,15 +136,17 @@ function RDPSession({ peer, ipVersion }: Props) {
         domain: credentials.domain,
         width: window.innerWidth,
         height: window.innerHeight,
-        dynamicResize:
-          getOperatingSystem(peer?.os) === OperatingSystem.WINDOWS,
+        dynamicResize: getOperatingSystem(peer?.os) === OperatingSystem.WINDOWS,
       });
       if (result === RDPStatus.CONNECTED) {
         connected.current = true;
       } else {
       }
     } catch (error) {
-      sendErrorNotification("RDP Connection Error", (error as Error).message);
+      sendErrorNotification(
+        t("remoteAccess.rdpConnectionError"),
+        (error as Error).message,
+      );
       setCredentialsModal(true);
       await reset();
     }
@@ -175,10 +179,10 @@ function RDPSession({ peer, ipVersion }: Props) {
    */
   useEffect(() => {
     if (rdp.error) {
-      sendErrorNotification("RDP Error", rdp.error);
+      sendErrorNotification(t("remoteAccess.rdpError"), rdp.error);
     }
     if (client.error) {
-      sendErrorNotification("NetBird Client Error", client.error);
+      sendErrorNotification(t("remoteAccess.netbirdClientError"), client.error);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rdp.error, client.error]);

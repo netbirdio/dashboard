@@ -6,6 +6,7 @@ import { PlusIcon } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { useDialog } from "@/contexts/DialogProvider";
 import { usePolicies } from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
 import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
 import AccessControlPolicyList from "@/modules/access-control/AccessControlPolicyList";
@@ -34,6 +35,7 @@ export default function ExitNodeAccessControl({
 }: Readonly<Props>) {
   const { openEditPolicyModal, deletePolicy } = usePolicies();
   const { confirm } = useDialog();
+  const t = useTranslations();
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
@@ -43,7 +45,7 @@ export default function ExitNodeAccessControl({
   );
 
   const id = exitNodeId ?? NEW_EXIT_NODE_ID;
-  const name = exitNodeName.trim() || "New Exit Node";
+  const name = exitNodeName.trim() || t("exitNode.newExitNodeName");
 
   const destinationResource = useMemo<PolicyRuleResource>(
     () => ({ id, type: "exit_node" }),
@@ -65,11 +67,10 @@ export default function ExitNodeAccessControl({
       return;
     }
     const choice = await confirm({
-      title: `Delete '${policy.name}'?`,
-      description:
-        "Are you sure you want to delete this access control policy? This action cannot be undone.",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: t("accessControl.deleteNamedTitle", { name: policy.name }),
+      description: t("accessControl.confirmDeleteDescription"),
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
       type: "danger",
     });
     if (choice) await deletePolicy(policy);
@@ -86,12 +87,8 @@ export default function ExitNodeAccessControl({
   return (
     <div className={"px-8 flex-col flex gap-6"}>
       <div>
-        <Label>Access Control Policies</Label>
-        <HelpText>
-          Define which source groups are allowed to use this exit node. You can
-          also restrict access to specific protocols and ports. Without
-          policies, no peer can use this exit node.
-        </HelpText>
+        <Label>{t("accessControl.tableHeading")}</Label>
+        <HelpText>{t("exitNode.accessControlHelp")}</HelpText>
 
         <AccessControlPolicyList
           policies={allPolicies}
@@ -110,7 +107,7 @@ export default function ExitNodeAccessControl({
           data-testid="exit-node-add-policy"
         >
           <PlusIcon size={14} />
-          Add Policy
+          {t("common.addPolicy")}
         </Button>
       </div>
 
@@ -130,7 +127,7 @@ export default function ExitNodeAccessControl({
           }
           disableDestinationSelector={true}
           additionalExitNodes={draftExitNodes}
-          initialName={`${name} Access`}
+          initialName={t("exitNode.accessPolicyName", { name })}
           onSuccess={(policy) => {
             savePolicy(policy);
             setPolicyModalOpen(false);

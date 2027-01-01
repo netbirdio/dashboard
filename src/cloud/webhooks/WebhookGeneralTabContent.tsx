@@ -1,11 +1,12 @@
-import React from "react";
 import HelpText from "@components/HelpText";
 import { Input } from "@components/Input";
 import { Label } from "@components/Label";
 import { TabsContent } from "@components/Tabs";
 import { GlobeIcon } from "lucide-react";
-import { AuthenticationSettings } from "@/cloud/webhooks/WebhookAuthenticationSettings";
+import React from "react";
 import { WebhookConfig } from "@/cloud/webhooks/useWebhookConfig";
+import { AuthenticationSettings } from "@/cloud/webhooks/WebhookAuthenticationSettings";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   value: WebhookConfig;
@@ -17,20 +18,23 @@ type Props = {
 
 export function WebhookGeneralTabContent({
   value,
-  urlHelpText = "Full HTTP(S) URL where events will be sent via a POST request.",
+  urlHelpText,
   mask,
   children,
 }: Readonly<Props>) {
+  const t = useTranslations();
   return (
     <TabsContent value={"general"} className={"px-8 text-sm"}>
       <div className={"mb-6"}>
         <Label>
-          {value.isEditing ? "Endpoint URL" : "Enter your Endpoint URL"}
+          {value.isEditing
+            ? t("webhooks.endpointUrl")
+            : t("webhooks.enterEndpointUrl")}
         </Label>
-        <HelpText>{urlHelpText}</HelpText>
+        <HelpText>{urlHelpText ?? t("webhooks.urlDescription")}</HelpText>
         <Input
           customPrefix={<GlobeIcon size={16} />}
-          placeholder="https://api.example.com/webhook"
+          placeholder={t("webhooks.httpsApiExampleComWebhook")}
           maxWidthClass="w-full"
           value={value.url}
           error={value.urlError}
@@ -39,10 +43,8 @@ export function WebhookGeneralTabContent({
         />
       </div>
 
-      <Label>Authentication</Label>
-      <HelpText>
-        Select your preferred authentication method for the endpoint.
-      </HelpText>
+      <Label>{t("common.authentication")}</Label>
+      <HelpText>{t("webhooks.authHelpText")}</HelpText>
       <AuthenticationSettings value={value} mask={mask} />
       {children}
     </TabsContent>

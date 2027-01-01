@@ -3,6 +3,7 @@ import useFetchApi from "@utils/api";
 import { sortBy } from "lodash";
 import { LayoutGridIcon, NetworkIcon } from "lucide-react";
 import React, { useMemo } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { ExitNode } from "@/interfaces/ExitNode";
 import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource } from "@/interfaces/Network";
@@ -12,6 +13,7 @@ import { User } from "@/interfaces/User";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 
 export function useControlCenterData() {
+  const t = useTranslations();
   const { data: policies, isLoading: isPoliciesLoading } =
     useFetchApi<Policy[]>("/policies");
   const { data: peers, isLoading: isPeersLoading } =
@@ -66,11 +68,11 @@ export function useControlCenterData() {
     );
     allNetworks.unshift({
       value: "",
-      label: "All Networks",
+      label: t("controlCenter.allNetworks"),
       icon: () => React.createElement(LayoutGridIcon, { size: 14 }),
     } as SelectOption);
     return allNetworks;
-  }, [networks]);
+  }, [t, networks]);
 
   const isDataReady = (): boolean =>
     !!policies &&

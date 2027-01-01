@@ -1,3 +1,10 @@
+import { englishTranslations } from "@/i18n/translate";
+
+// The translator shape `useTranslations()` returns. Building the clients with
+// it renders their names and steps in the active locale; the default keeps
+// direct callers (tests, stories) on the English catalog.
+type Translate = typeof englishTranslations;
+
 export const MCP_DOCS_URL = "https://docs.netbird.io/manage/mcp-server";
 export const MCP_CLIENTS_DOCS_URL =
   "https://docs.netbird.io/manage/mcp-server/connect-clients";
@@ -117,66 +124,69 @@ export type McpClient = {
   steps: McpClientStep[];
 };
 
-export const getMcpClients = (url: string): McpClient[] => [
+export const getMcpClients = (
+  url: string,
+  t: Translate = englishTranslations,
+): McpClient[] => [
   {
     id: "claude-code",
-    name: "Claude Code",
+    name: t("mcp.clientClaudeCode"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#claude-code`,
     steps: [
       {
-        text: "Open your terminal and add the NetBird MCP Server",
+        text: t("mcp.stepAddServer"),
         code: `claude mcp add --transport http netbird "${url}"`,
       },
-      { text: "Start Claude Code and open the MCP menu", code: "/mcp" },
-      { text: "Select `netbird` and sign in" },
+      { text: t("mcp.stepClaudeCodeMenu"), code: "/mcp" },
+      { text: t("mcp.stepSelectNetbirdAndSignIn") },
     ],
   },
   {
     id: "claude",
-    name: "Claude",
+    name: t("mcp.clientClaude"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#claude-desktop-and-claude-ai`,
     steps: [
       {
-        text: "In Claude Desktop or claude.ai, open `Customize` > `Connectors` and add a custom connector",
+        text: t("mcp.stepClaudeConnectors"),
       },
-      { text: "Name it ``NetBird`` and paste this URL", code: url },
-      { text: "Click `Connect` and sign in to NetBird" },
+      { text: t("mcp.stepNameAndPasteUrl"), code: url },
+      { text: t("mcp.stepClaudeConnect") },
     ],
   },
   {
     id: "codex",
-    name: "Codex",
+    name: t("mcp.clientCodex"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#codex`,
     steps: [
       {
-        text: "Open your terminal and add the NetBird MCP Server",
+        text: t("mcp.stepAddServer"),
         code: `codex mcp add netbird --url "${url}"`,
       },
       {
-        text: "Sign in when Codex opens your browser, or start the sign-in yourself",
+        text: t("mcp.stepCodexSignIn"),
         code: "codex mcp login netbird",
       },
     ],
   },
   {
     id: "cursor",
-    name: "Cursor",
+    name: t("mcp.clientCursor"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#cursor`,
     steps: [
       {
-        text: "Add the NetBird server to ``~/.cursor/mcp.json``",
+        text: t("mcp.stepCursorAddServer"),
         code: JSON.stringify({ mcpServers: { netbird: { url } } }, null, 2),
       },
-      { text: "Open the MCP settings in Cursor and sign in for `netbird`" },
+      { text: t("mcp.stepCursorSignIn") },
     ],
   },
   {
     id: "vscode",
-    name: "VS Code",
+    name: t("mcp.clientVscode"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#vs-code`,
     steps: [
       {
-        text: "Open your terminal and add the NetBird MCP Server",
+        text: t("mcp.stepAddServer"),
         code: `code --add-mcp '${JSON.stringify({
           name: "netbird",
           type: "http",
@@ -184,25 +194,25 @@ export const getMcpClients = (url: string): McpClient[] => [
         })}'`,
       },
       {
-        text: "Start the `netbird` server in VS Code and sign in when it asks",
+        text: t("mcp.stepVscodeSignIn"),
       },
     ],
   },
   {
     id: "gemini",
-    name: "Gemini CLI",
+    name: t("mcp.clientGeminiCli"),
     docsUrl: `${MCP_CLIENTS_DOCS_URL}#gemini-cli`,
     steps: [
       {
-        text: "Open your terminal and add the NetBird MCP Server",
+        text: t("mcp.stepAddServer"),
         code: `gemini mcp add --scope user --transport http netbird "${url}"`,
       },
-      { text: "In Gemini CLI, sign in to NetBird", code: "/mcp auth netbird" },
+      { text: t("mcp.stepGeminiSignIn"), code: "/mcp auth netbird" },
     ],
   },
   {
     id: "other",
-    name: "Other Clients",
+    name: t("mcp.clientOther"),
     href: `${MCP_CLIENTS_DOCS_URL}#other-mcp-clients`,
     steps: [],
   },

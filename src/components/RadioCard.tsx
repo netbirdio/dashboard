@@ -1,5 +1,6 @@
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import { ReactNode } from "react"; // or replace with clsx or similar
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { cn } from "@/utils/helpers";
 
 type Props = {
@@ -56,14 +57,15 @@ export const RadioCardGroup = ({
   onValueChange,
   children,
   className,
-  "aria-label": ariaLabel = "Options",
+  "aria-label": ariaLabel,
 }: RadioCardGroupProps) => {
+  const t = useTranslations();
   return (
     <RadioGroup.Root
       className={cn("flex flex-col gap-2", className)}
       value={value}
       onValueChange={onValueChange}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? t("components.options")}
     >
       {children}
     </RadioGroup.Root>

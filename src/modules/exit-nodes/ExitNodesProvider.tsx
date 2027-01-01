@@ -12,6 +12,7 @@ import { useSWRConfig } from "swr";
 import { useDialog } from "@/contexts/DialogProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import PoliciesProvider from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { ExitNode, ExitNodeRequest } from "@/interfaces/ExitNode";
 import { Peer } from "@/interfaces/Peer";
 import { Policy } from "@/interfaces/Policy";
@@ -80,6 +81,7 @@ export default function ExitNodesProvider({
 
 function ExitNodesProviderContent({ children, onModalClose }: Readonly<Props>) {
   const { permission } = usePermissions();
+  const t = useTranslations();
   const { mutate } = useSWRConfig();
   const { confirm } = useDialog();
   const request = useApiCall<ExitNode>("/exit-nodes");
@@ -149,22 +151,21 @@ function ExitNodesProviderContent({ children, onModalClose }: Readonly<Props>) {
       notify({
         title: exitNode.name,
         description: message,
-        loadingMessage: "Updating exit node...",
+        loadingMessage: t("exitNode.updating"),
         promise,
       });
       return promise;
     },
-    [request, mutate],
+    [request, mutate, t],
   );
 
   const deleteExitNode = useCallback(
     async (exitNode: ExitNode) => {
       const choice = await confirm({
-        title: `Delete '${exitNode.name}'?`,
-        description:
-          "Are you sure you want to delete this exit node and its access control policies? This action cannot be undone.",
-        confirmText: "Delete",
-        cancelText: "Cancel",
+        title: t("exitNode.deleteConfirmTitle", { name: exitNode.name }),
+        description: t("exitNode.deleteConfirmDescription"),
+        confirmText: t("common.delete"),
+        cancelText: t("common.cancel"),
         type: "danger",
       });
       if (!choice) return;
@@ -173,14 +174,14 @@ function ExitNodesProviderContent({ children, onModalClose }: Readonly<Props>) {
         mutate("/policies");
       });
       notify({
-        title: "Delete Exit Node " + exitNode.name,
-        description: "The exit node was successfully removed",
-        loadingMessage: "Deleting the exit node...",
+        title: t("exitNode.deleteToastTitle", { name: exitNode.name }),
+        description: t("exitNode.deleteSuccess"),
+        loadingMessage: t("exitNode.deleteLoading"),
         promise,
       });
       return promise;
     },
-    [confirm, request, mutate],
+    [confirm, request, mutate, t],
   );
 
   const getPolicies = useCallback(

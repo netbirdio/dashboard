@@ -5,6 +5,7 @@ import { cn } from "@utils/helpers";
 import { AnimatePresence, motion } from "framer-motion";
 import { MonitorSmartphoneIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props<T> = {
   selectedItems?: T[];
@@ -16,11 +17,12 @@ type Props<T> = {
 
 export function DataTableMultiSelectPopup<T>({
   onCanceled,
-  label = "Peer(s) selected",
+  label,
   selectedItems,
   rightSide,
   icon,
 }: Props<T>) {
+  const translate = useTranslations();
   const count = selectedItems?.length || 0;
   return (
     <AnimatePresence>
@@ -60,16 +62,24 @@ export function DataTableMultiSelectPopup<T>({
                         <MonitorSmartphoneIcon size={16} className={""} />
                       )}
                       <span>
-                        <span className={"font-medium text-nb-gray-100 dark:text-white"}>
+                        <span
+                          className={
+                            "font-medium text-nb-gray-100 dark:text-white"
+                          }
+                        >
                           {count}
                         </span>{" "}
-                        {label}
+                        {label ?? translate("groups.peersSelected")}
                       </span>
                     </div>
                     <div className={"flex gap-2 items-center"}>
                       {rightSide}
                       <FullTooltip
-                        content={<span className={"text-xs"}>Cancel</span>}
+                        content={
+                          <span className={"text-xs"}>
+                            {translate("common.cancel")}
+                          </span>
+                        }
                       >
                         <Button
                           onClick={onCanceled}

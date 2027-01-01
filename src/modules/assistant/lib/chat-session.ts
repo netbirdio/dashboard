@@ -7,6 +7,8 @@ import {
   isCurrentTurnBoundaryEvent,
   type MessageStreamEvent,
 } from "eve/client";
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import { AssistantHttpError } from "./session-client";
 import {
   type Accepted,
@@ -97,6 +99,7 @@ export class ChatSession {
   constructor(
     private readonly transport: TransportOptions,
     initialSession?: StoredSession,
+    private readonly t: Translate = englishTranslations,
   ) {
     this.session = initialSession && { sessionId: initialSession.sessionId, streamIndex: 0 };
     this.replayed = initialSession === undefined;
@@ -142,7 +145,7 @@ export class ChatSession {
         startIndex: 0,
         toTail: true,
         signal: controller.signal,
-      })) {
+      }, this.t)) {
         if (controller.signal.aborted) return;
         this.accept(event);
         if (event.type === "session.completed" || event.type === "session.failed") ended = true;
@@ -249,7 +252,7 @@ export class ChatSession {
         this.status = "submitted";
         this.notify();
       }
-      const accepting = sendTurn(this.transport, this.session?.sessionId, body, options.headers);
+      const accepting = sendTurn(this.transport, this.session?.sessionId, body, options.headers, this.t);
       if (!this.session) this.creating = accepting;
       let accepted: Accepted;
       try {
@@ -285,7 +288,7 @@ export class ChatSession {
   // Unlike `send`, this throws when the agent refuses, so the caller can retry.
   async respond(responses: InputResponse[], options: SendOptions = {}): Promise<void> {
     const session = this.session;
-    if (!session) throw new AssistantHttpError(409, "There is no chat to answer.");
+    if (!session) throw new AssistantHttpError(409, this.t("assistant.noChatToAnswer"));
     const event: EveAgentReducerEvent = { type: "client.input.responded", data: { createdAt: Date.now(), responses } };
     this.project(event);
     this.error = undefined;
@@ -298,7 +301,7 @@ export class ChatSession {
         inputResponses: responses,
         ...(options.clientContext === undefined ? {} : { clientContext: options.clientContext }),
       };
-      await sendTurn(this.transport, session.sessionId, body, options.headers);
+      await sendTurn(this.transport, session.sessionId, body, options.headers, this.t);
       if (generation !== this.generation) return;
       this.ensureFollowing();
     } catch (err) {
@@ -389,7 +392,7 @@ export class ChatSession {
           onOpen: () => {
             openedAt = Date.now();
           },
-        })) {
+        }, this.t)) {
           if (controller.signal.aborted) return;
           received = true;
           attempt = 0;

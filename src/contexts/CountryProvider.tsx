@@ -1,6 +1,8 @@
 import useFetchApi from "@utils/api";
 import React, { useCallback } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import { getCountryName } from "@/i18n/country-name";
+import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import { Country } from "@/interfaces/Country";
 import { Peer } from "@/interfaces/Peer";
 
@@ -23,13 +25,14 @@ const CountryContext = React.createContext(
 
 export default function CountryProvider({ children }: Props) {
   const { isRestricted } = usePermissions();
+  const { t } = useDashboardLocale();
 
-  const getRegionByPeer = (peer: Peer) => "Unknown";
+  const getRegionByPeer = (peer: Peer) => t("common.unknown");
   const getRegionText = (
     country_code: string,
     city_name: string,
     subdivision_code?: string,
-  ) => "Unknown";
+  ) => t("common.unknown");
 
   return isRestricted ? (
     <CountryContext.Provider
@@ -48,6 +51,7 @@ export default function CountryProvider({ children }: Props) {
 }
 
 function CountryProviderContent({ children }: Props) {
+  const { locale, t } = useDashboardLocale();
   const { data: countries, isLoading } = useFetchApi<Country[]>(
     "/locations/countries",
     true,
@@ -56,15 +60,17 @@ function CountryProviderContent({ children }: Props) {
 
   const getRegionText = useCallback(
     (country_code: string, city_name: string, subdivision_code?: string) => {
-      if (!countries) return "Unknown";
+      if (!countries) return t("common.unknown");
       const country = countries.find((c) => c.country_code === country_code);
-      if (!country) return "Unknown";
-      const parts = [country.country_name];
+      if (!country) return t("common.unknown");
+      const parts = [
+        getCountryName(country.country_code, country.country_name, locale),
+      ];
       if (subdivision_code) parts.push(subdivision_code);
       if (city_name) parts.push(city_name);
       return parts.join(", ");
     },
-    [countries],
+    [countries, locale, t],
   );
 
   const getRegionByPeer = useCallback(

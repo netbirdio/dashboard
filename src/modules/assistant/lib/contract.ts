@@ -1,5 +1,7 @@
 // Wire contract with the agent: everything here must match what the server uses.
 
+import type { MessageId } from "@/i18n/translate";
+
 export const ROUTE_PREFIX = "/assistant/v1";
 
 export const SESSION_PATH = `${ROUTE_PREFIX}/session`;
@@ -157,6 +159,8 @@ export const CHAT_REQUEST_MAX_BYTES = 1024 * 1024;
 
 export const BROWSER_RESULTS_MAX_PER_REQUEST = 16;
 
+// The English values are what the server sends, so they are match keys, not copy:
+// `describeAssistantError` maps a matched refusal to its labelId for display.
 export const MODEL_REFUSALS = {
   budgetSpent: "You've reached today's assistant usage limit. Try again tomorrow, or ask your administrator.",
   turnTooLong: "That took more steps than one answer may. Ask again, or split the question up.",
@@ -164,6 +168,13 @@ export const MODEL_REFUSALS = {
   accountQuotaSpent:
     "This account has reached its assistant spending limit for this period. Contact support@netbird.io to raise it.",
 } as const;
+
+export const MODEL_REFUSAL_LABELS: Record<keyof typeof MODEL_REFUSALS, MessageId> = {
+  budgetSpent: "assistant.refusalBudgetSpent",
+  turnTooLong: "assistant.refusalTurnTooLong",
+  accountMismatch: "assistant.refusalAccountMismatch",
+  accountQuotaSpent: "assistant.refusalAccountQuotaSpent",
+};
 
 // One code for someone else's, expired and unknown sessions, so it says nothing about which.
 export const SESSION_UNAVAILABLE_CODE = "session_unavailable";
@@ -177,6 +188,7 @@ export type ToolKind = "browser" | "server";
 export interface ToolManifestEntry {
   kind: ToolKind;
   label: string;
+  labelId?: MessageId;
   row?: false;
 }
 
@@ -185,155 +197,188 @@ export const TOOL_MANIFEST: Record<string, ToolManifestEntry> = {
   netbird_api: {
     kind: "browser",
     label: "Read the NetBird API",
+    labelId: "assistant.toolReadTheNetBirdApi",
   },
   audit_events: {
     kind: "browser",
     label: "Read activity events",
+    labelId: "assistant.toolReadActivityEvents",
   },
   account_search: {
     kind: "browser",
     label: "Look up",
+    labelId: "assistant.toolLookUp",
     row: false,
   },
   docs_search: {
     kind: "server",
     label: "Read the docs",
+    labelId: "assistant.toolReadTheDocs",
   },
 
   render_component: {
     kind: "server",
     label: "Prepare a view",
+    labelId: "assistant.toolPrepareAView",
     row: false,
   },
 
   ask_question: {
     kind: "server",
     label: "Ask a question",
+    labelId: "assistant.toolAskAQuestion",
     row: false,
   },
 
   dashboard_page_redirect: {
     kind: "browser",
     label: "Navigate to",
+    labelId: "assistant.toolNavigateTo",
   },
 
-  control_center_state: { kind: "browser", label: "Read the canvas" },
-  control_center_navigate: { kind: "browser", label: "Open the control center" },
-  control_center_draft: { kind: "browser", label: "Set up a draft" },
-  control_center_add: { kind: "browser", label: "Add to draft" },
-  control_center_connect: { kind: "browser", label: "Connect" },
-  control_center_node: { kind: "browser", label: "Edit the draft" },
-  control_center_policy: { kind: "browser", label: "Edit policy" },
-  control_center_canvas: { kind: "browser", label: "Arrange the canvas" },
+  control_center_state: { kind: "browser", label: "Read the canvas", labelId: "assistant.toolReadTheCanvas" },
+  control_center_navigate: { kind: "browser", label: "Open the control center", labelId: "assistant.toolOpenTheControlCenter" },
+  control_center_draft: { kind: "browser", label: "Set up a draft", labelId: "assistant.toolSetUpADraft" },
+  control_center_add: { kind: "browser", label: "Add to draft", labelId: "assistant.toolAddToDraft" },
+  control_center_connect: { kind: "browser", label: "Connect", labelId: "assistant.toolConnect" },
+  control_center_node: { kind: "browser", label: "Edit the draft", labelId: "assistant.toolEditTheDraft" },
+  control_center_policy: { kind: "browser", label: "Edit policy", labelId: "assistant.toolEditPolicy" },
+  control_center_canvas: { kind: "browser", label: "Arrange the canvas", labelId: "assistant.toolArrangeTheCanvas" },
 };
 
 export const OPERATION_LABELS: Record<string, Omit<ToolManifestEntry, "kind">> = {
   get_api_peers: {
     label: "Read peers",
+    labelId: "assistant.opReadPeers",
   },
   get_api_peers_peerId: {
     label: "Read peer details",
+    labelId: "assistant.opReadPeerDetails",
   },
   get_api_groups: {
     label: "Read groups",
+    labelId: "assistant.opReadGroups",
   },
   get_api_policies: {
     label: "Read access policies",
+    labelId: "assistant.opReadAccessPolicies",
   },
   get_api_routes: {
     label: "Read networks & routes",
+    labelId: "assistant.opReadNetworksRoutes",
   },
   get_api_dns_nameservers: {
     label: "Read DNS configuration",
+    labelId: "assistant.opReadDnsConfiguration",
   },
   get_api_setup_keys: {
     label: "Read setup keys",
+    labelId: "assistant.opReadSetupKeys",
   },
   get_api_users: {
     label: "Read users",
+    labelId: "assistant.opReadUsers",
   },
   get_api_users_current: {
     label: "Read your profile",
+    labelId: "assistant.opReadYourProfile",
   },
   get_api_accounts: {
     label: "Read account settings",
+    labelId: "assistant.opReadAccountSettings",
   },
   get_api_posture_checks: {
     label: "Read posture checks",
+    labelId: "assistant.opReadPostureChecks",
   },
   get_api_networks: {
     label: "Read networks",
+    labelId: "assistant.opReadNetworks",
   },
   get_api_dns_settings: {
     label: "Read DNS settings",
+    labelId: "assistant.opReadDnsSettings",
   },
   get_api_events_network_traffic: {
     label: "Read traffic events",
+    labelId: "assistant.opReadTrafficEvents",
   },
   get_api_events_proxy: {
     label: "Read reverse proxy access logs",
+    labelId: "assistant.opReadReverseProxyAccessLogs",
   },
   get_api_networks_routers: {
     label: "Read network routers",
+    labelId: "assistant.opReadNetworkRouters",
   },
   get_api_networks_networkId_resources: {
     label: "Read network resources",
+    labelId: "assistant.opReadNetworkResources",
   },
   get_api_dns_zones: {
     label: "Read DNS zones",
+    labelId: "assistant.opReadDnsZones",
   },
   get_api_reverse_proxies_services: {
     label: "Read reverse proxy services",
+    labelId: "assistant.opReadReverseProxyServices",
   },
   get_api_reverse_proxies_clusters: {
     label: "Read proxy clusters",
+    labelId: "assistant.opReadProxyClusters",
   },
   get_api_reverse_proxies_domains: {
     label: "Read custom domains",
+    labelId: "assistant.opReadCustomDomains",
   },
   get_api_agent_network_providers: {
     label: "Read AI providers",
+    labelId: "assistant.opReadAiProviders",
   },
   get_api_agent_network_policies: {
     label: "Read agent policies",
+    labelId: "assistant.opReadAgentPolicies",
   },
   get_api_agent_network_guardrails: {
     label: "Read guardrails",
+    labelId: "assistant.opReadGuardrails",
   },
   get_api_agent_network_budget_rules: {
     label: "Read global limits",
+    labelId: "assistant.opReadGlobalLimits",
   },
   get_api_agent_network_settings: {
     label: "Read Agent Network settings",
+    labelId: "assistant.opReadAgentNetworkSettings",
   },
-  get_api_agent_network_access_logs: { label: "Read agent access logs" },
-  get_api_agent_network_access_log_sessions: { label: "Read agent sessions" },
-  get_api_agent_network_consumption: { label: "Read agent limit consumption" },
-  get_api_agent_network_usage_overview: { label: "Read agent usage" },
-  get_api_agent_network_catalog_providers: { label: "Read the AI provider catalog" },
-  get_api_peers_peerId_accessible_peers: { label: "Read which peers a peer can reach" },
-  get_api_users_invites: { label: "Read user invites" },
-  get_api_users_userId_tokens: { label: "Read access tokens" },
-  get_api_reverse_proxies_proxy_tokens: { label: "Read proxy tokens" },
-  get_api_identity_providers: { label: "Read identity providers" },
-  get_api_integrations_azure_idp: { label: "Read Azure AD sync" },
-  get_api_integrations_google_idp: { label: "Read Google Workspace sync" },
-  get_api_integrations_okta_scim_idp: { label: "Read Okta SCIM sync" },
-  get_api_integrations_scim_idp: { label: "Read SCIM sync" },
-  get_api_event_streaming: { label: "Read event streaming" },
-  get_api_integrations_notifications_channels: { label: "Read notification channels" },
-  get_api_integrations_edr_falcon: { label: "Read CrowdStrike Falcon integration" },
-  get_api_integrations_edr_fleetdm: { label: "Read FleetDM integration" },
-  get_api_integrations_edr_huntress: { label: "Read Huntress integration" },
-  get_api_integrations_edr_intune: { label: "Read Intune integration" },
-  get_api_integrations_edr_sentinelone: { label: "Read SentinelOne integration" },
-  get_api_peers_edr_bypassed: { label: "Read EDR-bypassed peers" },
-  get_api_integrations_billing_subscription: { label: "Read your subscription" },
-  get_api_integrations_billing_plans: { label: "Read plans" },
-  get_api_integrations_billing_usage: { label: "Read billing usage" },
-  get_api_integrations_billing_invoices: { label: "Read invoices" },
-  get_api_integrations_msp_tenants: { label: "Read tenants" },
-  get_api_instance_version: { label: "Read the NetBird version" },
+  get_api_agent_network_access_logs: { label: "Read agent access logs", labelId: "assistant.opReadAgentAccessLogs" },
+  get_api_agent_network_access_log_sessions: { label: "Read agent sessions", labelId: "assistant.opReadAgentSessions" },
+  get_api_agent_network_consumption: { label: "Read agent limit consumption", labelId: "assistant.opReadAgentLimitConsumption" },
+  get_api_agent_network_usage_overview: { label: "Read agent usage", labelId: "assistant.opReadAgentUsage" },
+  get_api_agent_network_catalog_providers: { label: "Read the AI provider catalog", labelId: "assistant.opReadTheAiProviderCatalog" },
+  get_api_peers_peerId_accessible_peers: { label: "Read which peers a peer can reach", labelId: "assistant.opReadWhichPeersAPeerCanReach" },
+  get_api_users_invites: { label: "Read user invites", labelId: "assistant.opReadUserInvites" },
+  get_api_users_userId_tokens: { label: "Read access tokens", labelId: "assistant.opReadAccessTokens" },
+  get_api_reverse_proxies_proxy_tokens: { label: "Read proxy tokens", labelId: "assistant.opReadProxyTokens" },
+  get_api_identity_providers: { label: "Read identity providers", labelId: "assistant.opReadIdentityProviders" },
+  get_api_integrations_azure_idp: { label: "Read Azure AD sync", labelId: "assistant.opReadAzureAdSync" },
+  get_api_integrations_google_idp: { label: "Read Google Workspace sync", labelId: "assistant.opReadGoogleWorkspaceSync" },
+  get_api_integrations_okta_scim_idp: { label: "Read Okta SCIM sync", labelId: "assistant.opReadOktaScimSync" },
+  get_api_integrations_scim_idp: { label: "Read SCIM sync", labelId: "assistant.opReadScimSync" },
+  get_api_event_streaming: { label: "Read event streaming", labelId: "assistant.opReadEventStreaming" },
+  get_api_integrations_notifications_channels: { label: "Read notification channels", labelId: "assistant.opReadNotificationChannels" },
+  get_api_integrations_edr_falcon: { label: "Read CrowdStrike Falcon integration", labelId: "assistant.opReadCrowdStrikeFalconIntegration" },
+  get_api_integrations_edr_fleetdm: { label: "Read FleetDM integration", labelId: "assistant.opReadFleetDmIntegration" },
+  get_api_integrations_edr_huntress: { label: "Read Huntress integration", labelId: "assistant.opReadHuntressIntegration" },
+  get_api_integrations_edr_intune: { label: "Read Intune integration", labelId: "assistant.opReadIntuneIntegration" },
+  get_api_integrations_edr_sentinelone: { label: "Read SentinelOne integration", labelId: "assistant.opReadSentinelOneIntegration" },
+  get_api_peers_edr_bypassed: { label: "Read EDR-bypassed peers", labelId: "assistant.opReadEdrBypassedPeers" },
+  get_api_integrations_billing_subscription: { label: "Read your subscription", labelId: "assistant.opReadYourSubscription" },
+  get_api_integrations_billing_plans: { label: "Read plans", labelId: "assistant.opReadPlans" },
+  get_api_integrations_billing_usage: { label: "Read billing usage", labelId: "assistant.opReadBillingUsage" },
+  get_api_integrations_billing_invoices: { label: "Read invoices", labelId: "assistant.opReadInvoices" },
+  get_api_integrations_msp_tenants: { label: "Read tenants", labelId: "assistant.opReadTenants" },
+  get_api_instance_version: { label: "Read the NetBird version", labelId: "assistant.opReadTheNetBirdVersion" },
 };
 
 export const rendersTrailRow = (name: string): boolean =>

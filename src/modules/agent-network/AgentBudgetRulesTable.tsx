@@ -14,9 +14,9 @@ import InlineLink from "@components/InlineLink";
 import SquareIcon from "@components/SquareIcon";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
+import { ToggleSwitch } from "@components/ToggleSwitch";
 import GetStartedTest from "@components/ui/GetStartedTest";
 import MultipleGroups from "@components/ui/MultipleGroups";
-import { ToggleSwitch } from "@components/ToggleSwitch";
 import { IconCirclePlus } from "@tabler/icons-react";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { cn } from "@utils/helpers";
@@ -40,16 +40,19 @@ import { useDialog } from "@/contexts/DialogProvider";
 import { useGroups } from "@/contexts/GroupsProvider";
 import { useUsers } from "@/contexts/UsersProvider";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useDashboardLocale, useTranslations } from "@/i18n/LocaleProvider";
+import { defaultLocale } from "@/i18n/locales";
 import { Group } from "@/interfaces/Group";
-import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
-import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
-import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 import AgentBudgetRuleModal from "@/modules/agent-network/AgentBudgetRuleModal";
+import { useAgentNetworkText } from "@/modules/agent-network/agentNetworkText";
+import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
 import {
   AgentBudgetRule,
   PolicyBudgetLimit,
   PolicyTokenLimit,
 } from "@/modules/agent-network/data/mockData";
+import ActiveInactiveRow from "@/modules/common-table-rows/ActiveInactiveRow";
+import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 
 function NameCell({ rule }: { rule: AgentBudgetRule }) {
   return (
@@ -80,12 +83,14 @@ function EnabledCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function TargetGroupsCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
+  const { tr } = useAgentNetworkText();
   const { groups: realGroups } = useGroups();
   if (rule.targetGroups.length === 0 && rule.targetUsers.length === 0) {
     return (
       <Badge variant={"blue"} className={"whitespace-nowrap"}>
         <Globe2 size={12} />
-        Account-wide
+        {t("agentNetwork.accountWide")}
       </Badge>
     );
   }
@@ -98,8 +103,8 @@ function TargetGroupsCell({ rule }: { rule: AgentBudgetRule }) {
   return (
     <MultipleGroups
       groups={groups}
-      label={"Target Groups"}
-      description={"This limit applies to members of these groups."}
+      label={tr("agentNetwork.targetGroups")}
+      description={tr("agentNetwork.targetGroupsDesc")}
     />
   );
 }
@@ -158,16 +163,32 @@ function TargetUsersCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function TokenCapCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
   const tl = rule.limits.tokenLimit;
   if (!tl.enabled) return <EmptyRow />;
   return (
     <FullTooltip
       content={
         <div className={"text-xs space-y-0.5"}>
-          <div className={"font-semibold"}>Token Limit</div>
-          <div>· Group: {capDisplay(tl.groupCap, false)}</div>
-          <div>· Individual: {capDisplay(tl.userCap, false)}</div>
-          <div>· Resets every {formatLimitWindow(tl.windowSeconds)}</div>
+          <div className={"font-semibold"}>{t("agentNetwork.tokenLimit")}</div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.groupCapValue", {
+              value: capDisplay(tl.groupCap, false),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.individualCapValue", {
+              value: capDisplay(tl.userCap, false),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.resetsEvery", {
+              window: formatLimitWindow(tl.windowSeconds, t),
+            })}
+          </div>
         </div>
       }
     >
@@ -180,16 +201,32 @@ function TokenCapCell({ rule }: { rule: AgentBudgetRule }) {
 }
 
 function BudgetCapCell({ rule }: { rule: AgentBudgetRule }) {
+  const t = useTranslations();
   const bl = rule.limits.budgetLimit;
   if (!bl.enabled) return <EmptyRow />;
   return (
     <FullTooltip
       content={
         <div className={"text-xs space-y-0.5"}>
-          <div className={"font-semibold"}>Budget Limit</div>
-          <div>· Group: {capDisplay(bl.groupCapUsd, true)}</div>
-          <div>· Individual: {capDisplay(bl.userCapUsd, true)}</div>
-          <div>· Resets every {formatLimitWindow(bl.windowSeconds)}</div>
+          <div className={"font-semibold"}>{t("agentNetwork.budgetLimit")}</div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.groupCapValue", {
+              value: capDisplay(bl.groupCapUsd, true),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.individualCapValue", {
+              value: capDisplay(bl.userCapUsd, true),
+            })}
+          </div>
+          <div>
+            ·{" "}
+            {t("agentNetwork.resetsEvery", {
+              window: formatLimitWindow(bl.windowSeconds, t),
+            })}
+          </div>
         </div>
       }
     >
@@ -215,7 +252,10 @@ function formatTokenLimit(l: PolicyTokenLimit): string {
 }
 
 function formatBudgetLimit(l: PolicyBudgetLimit): string {
-  return `${capDisplay(l.groupCapUsd, true)} · ${capDisplay(l.userCapUsd, true)}`;
+  return `${capDisplay(l.groupCapUsd, true)} · ${capDisplay(
+    l.userCapUsd,
+    true,
+  )}`;
 }
 
 function capDisplay(value: number, isUsd: boolean): string {
@@ -227,20 +267,23 @@ function capDisplay(value: number, isUsd: boolean): string {
   return isUsd ? `$${compact}` : compact;
 }
 
-function formatLimitWindow(seconds: number): string {
+function formatLimitWindow(
+  seconds: number,
+  t: ReturnType<typeof useTranslations>,
+): string {
   if (seconds <= 0) return "—";
   if (seconds < 3600) {
     const minutes = Math.round(seconds / 60);
-    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+    return t("agentNetwork.minuteCount", { count: minutes });
   }
   if (seconds < 86_400) {
     const hours = Math.round(seconds / 3600);
-    return `${hours} hour${hours === 1 ? "" : "s"}`;
+    return t("agentNetwork.hourCount", { count: hours });
   }
   const days = Math.floor(seconds / 86_400);
   const remHours = Math.round((seconds % 86_400) / 3600);
-  if (remHours === 0) return `${days} day${days === 1 ? "" : "s"}`;
-  return `${days}d ${remHours}h`;
+  if (remHours === 0) return t("agentNetwork.dayCount", { count: days });
+  return t("agentNetwork.daysAndHours", { days, hours: remHours });
 }
 
 function ActionsCell({
@@ -250,16 +293,17 @@ function ActionsCell({
   rule: AgentBudgetRule;
   onEdit: (r: AgentBudgetRule) => void;
 }) {
+  const t = useTranslations();
+  const { tr } = useAgentNetworkText();
   const { confirm } = useDialog();
   const { toggleBudgetRule, deleteBudgetRule } = useAIProviders();
 
   const onDelete = async () => {
     const ok = await confirm({
-      title: `Delete '${rule.name}'?`,
-      description:
-        "Are you sure you want to delete this global limit? This action cannot be undone.",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: tr("agentNetwork.deleteNamed", { name: rule.name }),
+      description: tr("agentNetwork.deleteGlobalLimitDesc"),
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
       type: "danger",
     });
     if (!ok) return;
@@ -284,20 +328,20 @@ function ActionsCell({
           <DropdownMenuItem onClick={() => onEdit(rule)}>
             <div className={"flex gap-3 items-center"}>
               <PencilLineIcon size={14} className={"shrink-0"} />
-              Edit Rule
+              {tr("agentNetwork.editRule")}
             </div>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => toggleBudgetRule(rule.id)}>
             <div className={"flex gap-3 items-center"}>
               <Power size={14} className={"shrink-0"} />
-              {rule.enabled ? "Disable" : "Enable"}
+              {rule.enabled ? t("common.disable") : t("common.enable")}
             </div>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onDelete} variant={"danger"}>
             <div className={"flex gap-3 items-center"}>
               <Trash2 size={14} className={"shrink-0"} />
-              Delete
+              {t("common.delete")}
             </div>
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -307,6 +351,8 @@ function ActionsCell({
 }
 
 export default function AgentBudgetRulesTable() {
+  const t = useTranslations();
+  const { tr } = useAgentNetworkText();
   const path = usePathname();
   const { budgetRules, budgetRulesLoading } = useAIProviders();
 
@@ -332,7 +378,7 @@ export default function AgentBudgetRulesTable() {
         accessorKey: "name",
         sortingFn: "text",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Name</DataTableHeader>
+          <DataTableHeader column={column}>{t("common.name")}</DataTableHeader>
         ),
         meta: { minWidth: 240 },
         cell: ({ row }) => <NameCell rule={row.original} />,
@@ -342,7 +388,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => (r.enabled ? 1 : 0),
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Enabled</DataTableHeader>
+          <DataTableHeader column={column}>
+            {t("common.enabled")}
+          </DataTableHeader>
         ),
         meta: { fit: true },
         cell: ({ row }) => <EnabledCell rule={row.original} />,
@@ -352,7 +400,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => r.targetGroups.length,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Target Groups</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.targetGroups")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TargetGroupsCell rule={row.original} />,
       },
@@ -361,7 +411,9 @@ export default function AgentBudgetRulesTable() {
         accessorFn: (r) => r.targetUsers.length,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Target Users</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.targetUsers")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TargetUsersCell rule={row.original} />,
       },
@@ -371,7 +423,9 @@ export default function AgentBudgetRulesTable() {
           r.limits.tokenLimit.enabled ? r.limits.tokenLimit.groupCap : 0,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Token Cap</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.tokenCap")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <TokenCapCell rule={row.original} />,
       },
@@ -381,7 +435,9 @@ export default function AgentBudgetRulesTable() {
           r.limits.budgetLimit.enabled ? r.limits.budgetLimit.groupCapUsd : 0,
         sortingFn: "basic",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Budget Cap</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.budgetCap")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <BudgetCapCell rule={row.original} />,
       },
@@ -390,7 +446,9 @@ export default function AgentBudgetRulesTable() {
         accessorKey: "updatedAt",
         sortingFn: "datetime",
         header: ({ column }) => (
-          <DataTableHeader column={column}>Updated</DataTableHeader>
+          <DataTableHeader column={column}>
+            {tr("agentNetwork.updated")}
+          </DataTableHeader>
         ),
         cell: ({ row }) => <UpdatedCell rule={row.original} />,
       },
@@ -404,7 +462,7 @@ export default function AgentBudgetRulesTable() {
         ),
       },
     ],
-    [],
+    [tr, t],
   );
 
   return (
@@ -424,31 +482,26 @@ export default function AgentBudgetRulesTable() {
 
       <DataTable
         isLoading={budgetRulesLoading}
-        text={"Global Limits"}
+        text={t("common.globalLimits")}
         sorting={sorting}
         setSorting={setSorting}
         columns={columns}
         data={budgetRules}
-        searchPlaceholder={"Search global limits by name..."}
+        searchPlaceholder={tr("agentNetwork.searchGlobalLimits")}
         onRowClick={(row) => openEdit(row.original)}
         getStartedCard={
           <GetStartedTest
             icon={
               <SquareIcon
                 icon={
-                  <SlidersHorizontal
-                    className={"text-nb-gray-200"}
-                    size={20}
-                  />
+                  <SlidersHorizontal className={"text-nb-gray-200"} size={20} />
                 }
                 color={"gray"}
                 size={"large"}
               />
             }
-            title={"Set a Global Limit"}
-            description={
-              "Global limits cap token usage and spend across every policy. Apply a limit account-wide, or scope it to specific groups or users."
-            }
+            title={tr("agentNetwork.setGlobalLimit")}
+            description={tr("agentNetwork.setGlobalLimitDesc")}
             button={
               <Button
                 variant={"primary"}
@@ -458,17 +511,17 @@ export default function AgentBudgetRulesTable() {
                 }}
               >
                 <PlusCircle size={16} />
-                Add Global Limit
+                {tr("agentNetwork.addGlobalLimit")}
               </Button>
             }
             learnMore={
               <>
-                Learn more about
+                {t("common.learnMore")}
                 <InlineLink
                   href={"https://docs.netbird.io/agent-network"}
                   target={"_blank"}
                 >
-                  Agent Network
+                  {t("common.agentNetwork")}
                   <ExternalLinkIcon size={12} />
                 </InlineLink>
               </>
@@ -486,7 +539,7 @@ export default function AgentBudgetRulesTable() {
                 }}
               >
                 <IconCirclePlus size={16} />
-                Add Global Limit
+                {tr("agentNetwork.addGlobalLimit")}
               </Button>
             </div>
           )

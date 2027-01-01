@@ -18,6 +18,7 @@ import {
   EXIT_NODE_MIN_METRIC,
 } from "@/interfaces/ExitNode";
 import { Peer } from "@/interfaces/Peer";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   getNextMetric,
   isValidMetric,
@@ -46,6 +47,7 @@ export default function ExitNodePeersTab({
   usedPeers,
   openPeerSelector = false,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const { countries } = useCountries();
 
   const location = (peer?: Peer) => {
@@ -83,19 +85,22 @@ export default function ExitNodePeersTab({
   return (
     <div className={"px-8 flex-col flex gap-6"}>
       <div>
-        <Label>Peers</Label>
-        <HelpText>
-          Assign one or more peers that route internet traffic. When you add
-          multiple peers, NetBird enables high availability for this exit node.
-        </HelpText>
+        <Label>{t("common.peers")}</Label>
+        <HelpText>{t("exitNode.peersHelp")}</HelpText>
 
         {value.length > 0 && (
-          <MiniTable aria-label={"Exit node peers"}>
+          <MiniTable aria-label={t("exitNode.peersTableAria")}>
             <thead>
               <tr>
-                <MiniTableHead className={"px-4"}>Peer</MiniTableHead>
-                <MiniTableHead className={"pl-2 pr-4"}>Metric</MiniTableHead>
-                <MiniTableHead className={"px-4"}>Active</MiniTableHead>
+                <MiniTableHead className={"px-4"}>
+                  {t("common.peer")}
+                </MiniTableHead>
+                <MiniTableHead className={"pl-2 pr-4"}>
+                  {t("networks.metric")}
+                </MiniTableHead>
+                <MiniTableHead className={"px-4"}>
+                  {t("common.active")}
+                </MiniTableHead>
                 <MiniTableHead className={"pr-4 pl-2"} />
               </tr>
             </thead>
@@ -151,13 +156,16 @@ export default function ExitNodePeersTab({
                         max={EXIT_NODE_MAX_METRIC}
                         type={"number"}
                         value={entry.metric}
-                        aria-label={`Metric for ${name}`}
+                        aria-label={t("exitNode.metricAria", { name })}
                         data-testid={"exit-node-peer-metric"}
                         errorTooltip={true}
                         error={
                           metricValid
                             ? undefined
-                            : `Metric must be between ${EXIT_NODE_MIN_METRIC} and ${EXIT_NODE_MAX_METRIC}`
+                            : t("exitNode.metricError", {
+                                min: EXIT_NODE_MIN_METRIC,
+                                max: EXIT_NODE_MAX_METRIC,
+                              })
                         }
                         onChange={(e) =>
                           update(entry.peer_id, { metric: e.target.value })
@@ -177,7 +185,7 @@ export default function ExitNodePeersTab({
                         onClick={() =>
                           update(entry.peer_id, { enabled: !entry.enabled })
                         }
-                        aria-label={`Use ${name}`}
+                        aria-label={t("exitNode.usePeerAria", { name })}
                       />
                     </td>
                     <td className={"py-2 pl-2 pr-3 align-middle"}>
@@ -185,7 +193,7 @@ export default function ExitNodePeersTab({
                         <Button
                           variant={"danger-menu"}
                           size={"menu"}
-                          aria-label={`Remove ${name}`}
+                          aria-label={t("exitNode.removePeerAria", { name })}
                           onClick={() =>
                             onChange(
                               value.filter((p) => p.peer_id !== entry.peer_id),
@@ -194,7 +202,7 @@ export default function ExitNodePeersTab({
                         >
                           <div className={"flex gap-3 items-center"}>
                             <Trash2 size={14} className={"shrink-0"} />
-                            Remove
+                            {t("common.remove")}
                           </div>
                         </Button>
                       </div>
@@ -211,9 +219,7 @@ export default function ExitNodePeersTab({
           // Disabled rather than excluded: PeerSelector applies exclusions
           // only once, so a peer removed here would not come back.
           disabledPeers={unavailablePeerIds}
-          disabledPeerReason={
-            "This peer is already part of an exit node and cannot be assigned again."
-          }
+          disabledPeerReason={t("exitNode.peerUnavailableReason")}
           defaultOpen={openPeerSelector}
           trigger={
             <Button
@@ -225,7 +231,7 @@ export default function ExitNodePeersTab({
               stopPropagation={false}
             >
               <PlusIcon size={14} />
-              Add Peer
+              {t("common.addPeer")}
             </Button>
           }
         />

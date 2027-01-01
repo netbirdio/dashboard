@@ -1,8 +1,13 @@
-import * as React from "react";
-import { useState } from "react";
 import Breadcrumbs from "@components/Breadcrumbs";
 import Button from "@components/Button";
 import Card from "@components/Card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@components/DropdownMenu";
+import { notify } from "@components/Notification";
 import TruncatedText from "@components/ui/TruncatedText";
 import { cn } from "@utils/helpers";
 import {
@@ -13,29 +18,26 @@ import {
   SquarePen,
   Trash2,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@components/DropdownMenu";
-import { notify } from "@components/Notification";
+import * as React from "react";
+import { useState } from "react";
+import NotificationWebhookModal from "@/cloud/notifications/channels/NotificationWebhookModal";
 import { NotificationEventTypes } from "@/cloud/notifications/NotificationEventTypes";
+import { useNotifications } from "@/cloud/notifications/NotificationProvider";
+import { useDialog } from "@/contexts/DialogProvider";
+import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   NotificationChannel,
   NotificationEventType,
   NotificationWebhookChannel as WebhookTarget,
 } from "@/interfaces/NotificationChannel";
-import { useNotifications } from "@/cloud/notifications/NotificationProvider";
-import { useDialog } from "@/contexts/DialogProvider";
-import { usePermissions } from "@/contexts/PermissionsProvider";
-import NotificationWebhookModal from "@/cloud/notifications/channels/NotificationWebhookModal";
 
 type Props = {
   channel: NotificationChannel;
 };
 
 export const NotificationWebhookChannel = ({ channel }: Props) => {
+  const t = useTranslations();
   const { updateChannel, toggleType } = useNotifications();
   const { confirm } = useDialog();
   const { permission } = usePermissions();
@@ -48,34 +50,37 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
   const handleSave = (newTarget: WebhookTarget) => {
     const isNew = !isConnected;
     notify({
-      title: "Webhook Notifications",
+      title: t("notifications.webhookNotifications"),
       description: isNew
-        ? "Webhook has been successfully connected."
-        : "Webhook configuration has been successfully updated.",
+        ? t("notifications.webhookConnected")
+        : t("notifications.webhookUpdated"),
       promise: updateChannel({ ...channel, enabled: true, target: newTarget }),
-      loadingMessage: isNew ? "Connecting webhook..." : "Updating webhook...",
+      loadingMessage: isNew
+        ? t("notifications.webhookConnecting")
+        : t("notifications.webhookUpdating"),
     });
   };
 
   const handleDeleteConnection = async () => {
     const choice = await confirm({
-      title: "Delete Webhook Connection",
-      description:
-        "Are you sure you want to delete this webhook connection? This action cannot be undone.",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: t("notifications.deleteWebhookConnection"),
+      description: t("notifications.deleteWebhookConfirm"),
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
       type: "danger",
     });
     if (!choice) return;
     notify({
-      title: "Webhook Notifications",
-      description: "Webhook connection has been successfully deleted.",
+      title: t("notifications.webhookNotifications"),
+      description: t(
+        "notifications.webhookConnectionHasBeenSuccessfullyDeleted",
+      ),
       promise: updateChannel({
         ...channel,
         enabled: false,
         target: undefined,
       }),
-      loadingMessage: "Deleting webhook...",
+      loadingMessage: t("notifications.deletingWebhook"),
     });
   };
 
@@ -88,7 +93,7 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
       <Breadcrumbs>
         <Breadcrumbs.Item
           href={"/settings?tab=notifications"}
-          label={"Notifications"}
+          label={t("notifications.title")}
           icon={<MessageSquareDot size={14} />}
         />
         <Breadcrumbs.Item
@@ -138,14 +143,19 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
               />
             ) : (
               <span className={"text-xs text-nb-gray-300 mt-0.5"}>
-                Not Connected
+                {t("notifications.notConnected")}
               </span>
             )}
           </div>
           {isConnected ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild={true}>
-                <Button variant={"secondary"} size={"xs"} className={"!px-2"} data-testid="webhook-actions">
+                <Button
+                  variant={"secondary"}
+                  size={"xs"}
+                  className={"!px-2"}
+                  data-testid="webhook-actions"
+                >
                   <MoreVertical size={14} className={"shrink-0"} />
                 </Button>
               </DropdownMenuTrigger>
@@ -153,10 +163,14 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
                 className={"w-auto min-w-[140px]"}
                 align="end"
               >
-                <DropdownMenuItem onClick={() => setModalOpen(true)} disabled={!canUpdate} data-testid="webhook-edit">
+                <DropdownMenuItem
+                  onClick={() => setModalOpen(true)}
+                  disabled={!canUpdate}
+                  data-testid="webhook-edit"
+                >
                   <div className={"flex gap-3 items-center"}>
                     <SquarePen size={14} className={"shrink-0"} />
-                    Edit
+                    {t("common.edit")}
                   </div>
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -167,7 +181,7 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
                 >
                   <div className={"flex gap-3 items-center"}>
                     <Trash2 size={14} className={"shrink-0"} />
-                    Delete
+                    {t("common.delete")}
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -182,7 +196,7 @@ export const NotificationWebhookChannel = ({ channel }: Props) => {
               data-testid="webhook-connect"
             >
               <Repeat size={13} />
-              Connect
+              {t("notifications.connect")}
             </Button>
           )}
         </Card>

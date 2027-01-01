@@ -2,12 +2,14 @@ import useCopyToClipboard from "@hooks/useCopyToClipboard";
 import { cn } from "@utils/helpers";
 import { Copy } from "lucide-react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   children: React.ReactNode;
   copy?: boolean;
 };
 export const Mark = ({ children, copy = false }: Props) => {
+  const t = useTranslations();
   const [ref, copyToClipBoard] = useCopyToClipboard();
 
   return (
@@ -17,7 +19,7 @@ export const Mark = ({ children, copy = false }: Props) => {
         onClick={() => copy && copyToClipBoard()}
         // A copyable mark acts as a button, so it has to be reachable and usable by keyboard.
         role={copy ? "button" : undefined}
-        title={copy ? "Copy to clipboard" : undefined}
+        title={copy ? t("common.copyToClipboard") : undefined}
         tabIndex={copy ? 0 : undefined}
         onKeyDown={(e) => {
           if (!copy || (e.key !== "Enter" && e.key !== " ")) return;

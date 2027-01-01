@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   CHAT_PAD,
   type PageContextEntry,
@@ -106,12 +107,13 @@ function PanelButton({
 
 function NewChatButton({ onNewChat }: Readonly<{ onNewChat: () => void }>) {
   const { newChat } = useAssistant();
+  const t = useTranslations();
   const empty = useAuiState((s) => s.thread.isEmpty);
   if (empty) return null;
 
   return (
     <PanelButton
-      label="New Chat"
+      label={t("assistant.newChatButton")}
       onClick={() => {
         newChat();
         onNewChat();
@@ -124,6 +126,7 @@ function NewChatButton({ onNewChat }: Readonly<{ onNewChat: () => void }>) {
 
 export function AssistantChatPanel() {
   const { available, open, setOpen, overlay, origin } = useAssistantSidebar();
+  const t = useTranslations();
 
   const headers = useAssistantHeaders();
   const fetchManagement = useAssistantManagementFetch();
@@ -167,7 +170,7 @@ export function AssistantChatPanel() {
       ref={panelRef}
       // Read by the dashboard's modals.
       data-assistant-panel={open ? "open" : "closed"}
-      aria-label="NetBird Assistant"
+      aria-label={t("assistant.netbirdAssistant")}
       aria-hidden={!open}
       // The panel stays mounted, so without inert it stays in the tab order while hidden.
       inert={open ? undefined : true}
@@ -206,7 +209,7 @@ export function AssistantChatPanel() {
                 paddingTop: CHAT_PAD.top,
               }}
             >
-              <PanelButton label="Close assistant" onClick={() => setOpen(false)}>
+              <PanelButton label={t("assistant.closeAssistant")} onClick={() => setOpen(false)}>
                 {PANEL_ON_LEFT ? (
                   <PanelLeft size={17} />
                 ) : (
@@ -215,7 +218,7 @@ export function AssistantChatPanel() {
               </PanelButton>
 
               <span className="min-w-0 truncate text-sm font-medium text-nb-gray-100">
-                Assistant
+                {t("assistant.assistant")}
               </span>
 
               <div className="ml-auto flex shrink-0 items-center gap-1">

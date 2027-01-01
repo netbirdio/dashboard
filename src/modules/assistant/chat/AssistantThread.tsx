@@ -23,6 +23,9 @@ import {
 } from "react";
 import NetBirdLogoMark from "@/assets/netbird.svg";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import type { MessageId, Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import useCopyToClipboard from "@/hooks/useCopyToClipboard";
 import type { PageContextEntry } from "@/interfaces/Assistant";
 import { CHAT_PAD } from "@/interfaces/Assistant";
@@ -92,6 +95,7 @@ const actionClass =
 
 // Not `ActionBarPrimitive.Copy`: `useCopyToClipboard` fires the dashboard's notification.
 function CopyAction() {
+  const t = useTranslations();
   const text = useAuiState((s) =>
     s.message.parts
       .map((part) => (part.type === "text" ? part.text : ""))
@@ -111,9 +115,9 @@ function CopyAction() {
   return (
     <button
       type="button"
-      aria-label="Copy answer"
-      title="Copy"
-      onClick={() => copyToClipboard("The answer has been copied.")}
+      aria-label={t("assistant.copyAnswer")}
+      title={t("assistant.copy")}
+      onClick={() => copyToClipboard(t("assistant.answerCopied"))}
       className={actionClass}
     >
       {copied ? (
@@ -142,6 +146,7 @@ function StepsPanel({
   indices: readonly number[];
   children: React.ReactNode;
 }>) {
+  const t = useTranslations();
   const turnActive = useContext(TurnActiveContext);
   const [open, setOpen] = useState(false);
 
@@ -172,11 +177,16 @@ function StepsPanel({
           size={13}
           className={cn("shrink-0 transition-transform", open && "rotate-90")}
         />
-        {open ? "Hide steps" : `Show ${count} steps`}
+        {open ? t("assistant.hideSteps") : t("assistant.showSteps", { count })}
       </button>
       {open && <div className="pl-1">{children}</div>}
     </div>
   );
+}
+
+function TryAgainLabel() {
+  const t = useTranslations();
+  return <>{t("assistant.tryAgain")}</>;
 }
 
 function AssistantMessage() {
@@ -229,7 +239,7 @@ function AssistantMessage() {
         <MessagePrimitive.Error>
           <ActionBarPrimitive.Reload className="mt-4 flex items-center gap-1.5 rounded-md border border-nb-gray-800 px-2 py-1 text-xs text-nb-gray-300 transition-colors hover:border-nb-gray-700 hover:text-nb-gray-100 disabled:opacity-40">
             <RotateCw size={12} />
-            Try again
+            <TryAgainLabel />
           </ActionBarPrimitive.Reload>
         </MessagePrimitive.Error>
 
@@ -284,52 +294,53 @@ function WorkingIndicator({ status }: Readonly<{ status: string | null }>) {
   );
 }
 
-function timeOfDayGreeting(): string {
+// The greeting ids; the greeting line is built per locale from one of them.
+type GreetingId = "assistant.stillUp" | "assistant.goodMorning" | "assistant.goodAfternoon" | "assistant.goodEvening";
+
+function timeOfDayGreetingId(): GreetingId {
   const hour = new Date().getHours();
-  if (hour < 5) return "Still up";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 5) return "assistant.stillUp";
+  if (hour < 12) return "assistant.goodMorning";
+  if (hour < 18) return "assistant.goodAfternoon";
+  return "assistant.goodEvening";
 }
 
 // Mirrored by the agent's evals/routing/starters.eval.ts; change both together.
 const STARTERS: {
-  label: string;
-  prompt: string;
+  labelId: MessageId;
+  promptId: MessageId;
   icon: React.ReactNode;
 }[] = [
   {
-    label: "Draft Network Changes",
-    prompt:
-      "Help me give a team access to a server. Ask me which server, its address or name, who needs to reach it and on which ports, then draft the groups, the network and the policy on the canvas for me to review and deploy.",
+    labelId: "assistant.starterDraftNetworkChanges",
+    promptId: "assistant.starterDraftNetworkChangesPrompt",
     icon: <PenLine size={13} className="shrink-0 text-nb-gray-200" />,
   },
   {
-    label: "Review Access Policies",
-    prompt:
-      "Review my access control. Read my policies and groups, show me who can reach what, and point out anything too broad, like a policy from All to All or one that allows every port.",
+    labelId: "assistant.starterReviewAccessPolicies",
+    promptId: "assistant.starterReviewAccessPoliciesPrompt",
     icon: <ShieldCheck size={13} className="shrink-0 text-nb-gray-200" />,
   },
   {
-    label: "Troubleshoot Connectivity",
-    prompt:
-      "One of my peers can't reach something it should. Ask me which peer and what it is trying to reach, then check whether both are online, which groups they are in and which policy should connect them.",
+    labelId: "assistant.starterTroubleshootConnectivity",
+    promptId: "assistant.starterTroubleshootConnectivityPrompt",
     icon: <Cable size={13} className="shrink-0 text-nb-gray-200" />,
   },
   {
-    label: "What Changed Recently",
-    prompt:
-      "What changed in my account in the last 7 days? Read the audit log and tell me who changed what, newest first, with anything that widened access called out.",
+    labelId: "assistant.starterWhatChangedRecently",
+    promptId: "assistant.starterWhatChangedRecentlyPrompt",
     icon: <History size={13} className="shrink-0 text-nb-gray-200" />,
   },
 ];
 
 function EmptyState({ bottomOffset }: Readonly<{ bottomOffset: number }>) {
   const aui = useAui();
+  const t = useTranslations();
   const { loggedInUser } = useLoggedInUser();
   const firstName = loggedInUser?.name?.trim().split(/\s+/)[0];
 
   const start = (prompt: string) => aui.thread.append(prompt);
+  const greetingId = timeOfDayGreetingId();
 
   return (
     <AuiIf condition={(s) => s.thread.isEmpty}>
@@ -347,26 +358,29 @@ function EmptyState({ bottomOffset }: Readonly<{ bottomOffset: number }>) {
             {/* Hidden from the outline: the page beside the panel has its own heading. */}
             <h1 aria-hidden="true" className="text-xl">
               {firstName
-                ? `${timeOfDayGreeting()}, ${firstName}!`
-                : `${timeOfDayGreeting()}!`}
+                ? t("assistant.greetingNamed", {
+                    greeting: t(greetingId),
+                    name: firstName,
+                  })
+                : t("assistant.greeting", { greeting: t(greetingId) })}
             </h1>
           </div>
           <Paragraph className="justify-center">
-            Get started with some examples
+            {t("assistant.getStartedWithSomeExamples")}
           </Paragraph>
         </div>
 
         <div className="flex max-w-[30rem] flex-wrap justify-center gap-2.5">
           {STARTERS.map((starter) => (
             <button
-              key={starter.prompt}
+              key={starter.promptId}
               type="button"
-              onClick={() => start(starter.prompt)}
-              title={starter.prompt}
+              onClick={() => start(t(starter.promptId))}
+              title={t(starter.promptId)}
               className="inline-flex items-center gap-1.5 rounded-full border border-nb-gray-850 bg-nb-gray-900 px-3 py-1.5 text-xs text-nb-gray-300 transition-colors hover:border-nb-gray-800 hover:bg-nb-gray-850 hover:text-nb-gray-100"
             >
               {starter.icon}
-              {starter.label}
+              {t(starter.labelId)}
             </button>
           ))}
         </div>
@@ -400,16 +414,18 @@ export function composerPlaceholder(
   question: AssistantQuestion | null,
   openQuestion: boolean,
   freeText: boolean,
+  t: Translate = englishTranslations,
 ): string {
-  if (openQuestion) return "Type your answer";
-  if (!question) return "How can I help you today?";
-  if (!freeText) return "Pick an option, or type its number or name";
-  if (question.multi) return "Tick what applies, or type your answer";
+  if (openQuestion) return t("assistant.typeYourAnswer");
+  if (!question) return t("assistant.howCanIHelpYouToday");
+  if (!freeText) return t("assistant.pickAnOptionOrTypeItsNumberOrName");
+  if (question.multi) return t("assistant.tickWhatAppliesOrTypeYourAnswer");
   return numbersPickOptions(question.options, freeText)
-    ? "Pick an option, type its number, or type your answer"
-    : "Pick an option, or type your answer";
+    ? t("assistant.pickAnOptionTypeItsNumberOrTypeYourAnswer")
+    : t("assistant.pickAnOptionOrTypeYourAnswer");
 }
 
+// The English sentence the tests read; the composer shows `t("assistant.noSuchOption")`.
 export const NO_SUCH_OPTION = "That is not one of the options. Pick one, or type its number or name.";
 
 export function typedAnswer(
@@ -441,6 +457,7 @@ function Composer({
   onAnswerOpen: (text: string) => void;
 }>) {
   const aui = useAui();
+  const t = useTranslations();
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const isArmed = useArmingDelay(pendingId);
@@ -509,7 +526,7 @@ function Composer({
       <ComposerPrimitive.Input
         ref={inputRef}
         rows={1}
-        placeholder={composerPlaceholder(question, openQuestion, freeText)}
+        placeholder={composerPlaceholder(question, openQuestion, freeText, t)}
         className="max-h-32 min-h-[38px] w-full resize-none bg-transparent px-0.5 py-1.5 text-sm text-nb-gray-100 outline-none placeholder:text-neutral-400/70"
       />
 
@@ -520,7 +537,7 @@ function Composer({
         {(question || openQuestion) && (
           <button
             type="button"
-            aria-label="Send answer"
+            aria-label={t("assistant.sendAnswer")}
             onClick={submitAnswer}
             className={cn(
               "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
@@ -534,7 +551,7 @@ function Composer({
         {!question && !openQuestion && (
           <AuiIf condition={(s) => !s.thread.isRunning}>
             <ComposerPrimitive.Send
-              aria-label="Send"
+              aria-label={t("assistant.send")}
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                 "bg-netbird-500 text-white hover:bg-netbird-500/90",
@@ -548,7 +565,7 @@ function Composer({
 
         <AuiIf condition={(s) => s.thread.isRunning}>
           <ComposerPrimitive.Cancel
-            aria-label="Stop"
+            aria-label={t("assistant.stop")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-nb-gray-700 text-red-500 hover:text-red-400"
           >
             <Square size={12} className="fill-current" />
@@ -581,6 +598,7 @@ export function AssistantThread({
     error,
   } = useAssistant();
   const aui = useAui();
+  const t = useTranslations();
 
   const [answerFailure, setAnswerFailure] = useState<{
     requestId: string;
@@ -596,7 +614,7 @@ export function AssistantThread({
     const { requestId } = pendingInput;
     setAnswerFailure(null);
     respondToInput(answer).catch((err) => {
-      setAnswerFailure({ requestId, message: describeAssistantError(err) });
+      setAnswerFailure({ requestId, message: describeAssistantError(err, t) });
       if (typed === undefined) return;
       const composer = aui.thread.composer();
       if (!composer.getState().text) composer.setText(typed);
@@ -630,7 +648,7 @@ export function AssistantThread({
     if (!choice) return false;
     const answered = typedAnswer(choice, text);
     if (answered === null) {
-      setAnswerFailure({ requestId: choice.requestId, message: NO_SUCH_OPTION });
+      setAnswerFailure({ requestId: choice.requestId, message: t("assistant.noSuchOption") });
       return false;
     }
     respond(answered, text);
@@ -640,7 +658,7 @@ export function AssistantThread({
   const dismissQuestion = () => {
     if (!choice) return;
     respond({
-      text: "The user dismissed the question without answering. Continue without this information.",
+      text: t("assistant.dismissedQuestionNote"),
     });
   };
 
@@ -734,7 +752,7 @@ export function AssistantThread({
       >
         <ThreadPrimitive.ScrollToBottom
           className="absolute -top-9 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-nb-gray-800 bg-nb-gray-900 text-nb-gray-300 shadow-md hover:text-nb-gray-100 disabled:invisible"
-          aria-label="Scroll to bottom"
+          aria-label={t("assistant.scrollToBottom")}
         >
           <ArrowDown size={15} />
         </ThreadPrimitive.ScrollToBottom>
@@ -785,7 +803,7 @@ export function AssistantThread({
             )}
           </div>
           <p className="pb-1 pt-3 text-center text-xs leading-none text-nb-gray-500 dark:text-gray-400">
-            Assistant can make mistakes. Always check details.
+            {t("assistant.disclaimer")}
           </p>
         </div>
       </div>

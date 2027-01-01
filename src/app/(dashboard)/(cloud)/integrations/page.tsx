@@ -2,6 +2,7 @@
 
 import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import { VerticalTabs } from "@components/VerticalTabs";
+import { isNetBirdCloud } from "@utils/netbird";
 import {
   FileText,
   FingerprintIcon,
@@ -11,15 +12,16 @@ import {
 import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import PageContainer from "@/layouts/PageContainer";
 import { useAccount } from "@/modules/account/useAccount";
 import EDRTab from "@/modules/integrations/edr/EDRTab";
 import EventStreamingTab from "@/modules/integrations/event-streaming/EventStreamingTab";
 import IdentityProviderTab from "@/modules/integrations/idp-sync/IdentityProviderTab";
 import SSOTab from "@/modules/integrations/sso/SSOTab";
-import { isNetBirdCloud } from "@utils/netbird";
 
 export default function Integrations() {
+  const t = useTranslations();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get("tab");
   const [tab, setTab] = useState(currentTab || "identity-provider");
@@ -35,13 +37,13 @@ export default function Integrations() {
         <VerticalTabs.List>
           <VerticalTabs.Trigger value="identity-provider">
             <FingerprintIcon size={14} />
-            Identity Provider Sync
+            {t("common.identityProviderSync")}
           </VerticalTabs.Trigger>
 
           {isNetBirdCloud() && (
             <VerticalTabs.Trigger value="sso">
               <KeyRoundIcon size={14} />
-              Single Sign-On
+              {t("common.singleSignOn")}
             </VerticalTabs.Trigger>
           )}
 
@@ -50,15 +52,15 @@ export default function Integrations() {
             onClick={() => setStreamingKey((k) => k + 1)}
           >
             <FileText size={14} />
-            Event Streaming
+            {t("common.eventStreaming")}
           </VerticalTabs.Trigger>
           <VerticalTabs.Trigger value="edr">
             <ShieldCheckIcon size={15} />
-            MDM & EDR
+            {t("integrations.edrTabTitle")}
           </VerticalTabs.Trigger>
         </VerticalTabs.List>
         <RestrictedAccess
-          page={"Integrations"}
+          page={t("common.integrations")}
           hasAccess={
             permission?.edr?.read ||
             permission?.idp?.read ||

@@ -3,6 +3,7 @@ import { cn } from "@utils/helpers";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import React from "react";
 import useCopyToClipboard from "@/hooks/useCopyToClipboard";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 type Props = {
   children: React.ReactNode;
@@ -18,13 +19,16 @@ type Props = {
 export default function Code({
   children,
   codeToCopy,
-  message = "Code has been copied to clipboard",
+  message: messageProp,
   onClick,
   className,
   showCopyIcon = true,
   dark = false,
   small = false,
 }: Props) {
+  const t = useTranslations();
+  const message = messageProp ?? t("components.copyCode");
+
   const [wrapper, copyToClipboard, copied] = useCopyToClipboard(
     codeToCopy ? codeToCopy : undefined,
   );
@@ -66,7 +70,7 @@ export default function Code({
         <button
           type={"button"}
           onClick={handleCopy}
-          aria-label={"Copy to clipboard"}
+          aria-label={t("common.copyToClipboard")}
           className={
             "absolute right-0 top-0 pt-3 pr-3 cursor-pointer z-10 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netbird"
           }

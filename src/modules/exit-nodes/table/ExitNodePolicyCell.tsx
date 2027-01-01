@@ -8,6 +8,7 @@ import { useState } from "react";
 import CircleIcon from "@/assets/icons/CircleIcon";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { usePolicies } from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { ExitNode } from "@/interfaces/ExitNode";
 import { useExitNodes } from "@/modules/exit-nodes/ExitNodesProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
@@ -21,6 +22,7 @@ type Props = {
  * them; without any, the badge opens the Access Control tab.
  */
 export default function ExitNodePolicyCell({ exitNode }: Readonly<Props>) {
+  const t = useTranslations();
   const exitNodePermission = useExitNodePermissions();
   const { permission } = usePermissions();
   const { getPolicies, openExitNodeModal } = useExitNodes();
@@ -53,7 +55,7 @@ export default function ExitNodePolicyCell({ exitNode }: Readonly<Props>) {
       role={"button"}
       tabIndex={canConfigure ? 0 : -1}
       aria-disabled={!canConfigure}
-      aria-label={`${displayCount} access control policies, configure`}
+      aria-label={t("exitNode.policiesCountAria", { count: displayCount })}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -149,7 +151,7 @@ export default function ExitNodePolicyCell({ exitNode }: Readonly<Props>) {
             e.stopPropagation();
             openAccessControl();
           }}
-          aria-label="Configure policies"
+          aria-label={t("networks.configurePolicies")}
         >
           <Settings size={12} />
         </Button>

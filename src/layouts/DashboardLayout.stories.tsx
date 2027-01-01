@@ -23,7 +23,7 @@ export default meta;
 
 const loaded = () => text("olivias-macbook-pro");
 
-/* The help button is the only header menu trigger without a test id. */
+// The icon selector also finds the trigger in the pre-localization baseline.
 const helpButton = () =>
   [
     ...document.querySelectorAll<HTMLButtonElement>(
@@ -51,6 +51,7 @@ export const HelpMenu: Story = {
     await loaded();
     await click(helpButton());
     await menu();
+    await text("Help and Support");
   },
 };
 

@@ -36,6 +36,7 @@ import { useSWRConfig } from "swr";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useReverseProxies } from "@/contexts/ReverseProxiesProvider";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   REVERSE_PROXY_DOCS_LINK,
   ReverseProxyDomain,
@@ -49,7 +50,7 @@ const CustomDomainsColumns: ColumnDef<ReverseProxyDomain>[] = [
   {
     accessorKey: "domain",
     header: ({ column }) => {
-      return <DataTableHeader column={column}>Domain</DataTableHeader>;
+      return <DataTableHeader column={column} labelId="common.domain" />;
     },
     sortingFn: "text",
     meta: { minWidth: 240 },
@@ -58,7 +59,7 @@ const CustomDomainsColumns: ColumnDef<ReverseProxyDomain>[] = [
   {
     accessorKey: "validated",
     header: ({ column }) => {
-      return <DataTableHeader column={column}>Status</DataTableHeader>;
+      return <DataTableHeader column={column} labelId="common.status" />;
     },
     filterFn: "exactMatch",
     cell: ({ row }) => <CustomDomainStatusCell domain={row.original} />,
@@ -66,7 +67,7 @@ const CustomDomainsColumns: ColumnDef<ReverseProxyDomain>[] = [
   {
     accessorKey: "target_cluster",
     header: ({ column }) => {
-      return <DataTableHeader column={column}>Cluster</DataTableHeader>;
+      return <DataTableHeader column={column} labelId="common.cluster" />;
     },
     meta: { minWidth: 160 },
     cell: ({ row }) => <CustomDomainClusterCell domain={row.original} />,
@@ -88,6 +89,7 @@ type Props = {
 };
 
 export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
+  const t = useTranslations();
   const { mutate } = useSWRConfig();
   const path = usePathname();
   const { permission } = usePermissions();
@@ -118,18 +120,33 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
 
   const statusOptions = useMemo<RadioOption<boolean | undefined>[]>(
     () => [
-      { value: undefined, label: "All", dotClass: "bg-nb-gray-500" },
-      { value: true, label: "Active", dotClass: "bg-green-500" },
-      { value: false, label: "Pending", dotClass: "bg-yellow-400" },
+      {
+        value: undefined,
+        id: "all",
+        label: t("common.all"),
+        dotClass: "bg-nb-gray-500",
+      },
+      {
+        value: true,
+        id: "active",
+        label: t("common.active"),
+        dotClass: "bg-green-500",
+      },
+      {
+        value: false,
+        id: "pending",
+        label: t("common.pending"),
+        dotClass: "bg-yellow-400",
+      },
     ],
-    [],
+    [t],
   );
 
   const filterDefs = useMemo<TableFilterDef[]>(
     () => [
       {
         id: "validated",
-        label: "Status",
+        label: t("common.status"),
         renderPicker: (p) => (
           <RadioPicker
             value={p.value as boolean | undefined}
@@ -142,7 +159,7 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
           formatRadioChip(v as boolean | undefined, statusOptions),
       },
     ],
-    [statusOptions],
+    [statusOptions, t],
   );
 
   return (
@@ -178,13 +195,13 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
         initialPageSize={10000}
         showResetFilterButton={false}
         keepStateInLocalStorage={false}
-        text={"Domains"}
+        text={t("common.domains")}
         sorting={sorting}
         setSorting={setSorting}
         columns={CustomDomainsColumns}
         data={data}
         useRowId={true}
-        searchPlaceholder={"Search by domain..."}
+        searchPlaceholder={t("reverseProxy.searchDomain")}
         aboveTable={(table) => (
           <TableFilterChips table={table} filters={filterDefs} />
         )}
@@ -198,10 +215,10 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
                 size={"large"}
               />
             }
-            title={"Add Custom Domains"}
-            description={
-              "Use your own domains with NetBird's reverse proxy. To get started, add a CNAME record that points to a cluster and verify domain ownership."
-            }
+            title={t("reverseProxy.addCustomDomains")}
+            description={t(
+              "reverseProxy.useYourOwnDomainsWithNetBirdSReverseProxyToGetStarted",
+            )}
             button={
               <Button
                 variant={"primary"}
@@ -211,14 +228,14 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
                 data-testid={"add-custom-domain"}
               >
                 <PlusCircle size={16} />
-                Add Domain
+                {t("reverseProxy.addDomain")}
               </Button>
             }
             learnMore={
               <>
-                Learn more about
+                {t("reverseProxy.learnMoreAbout")}
                 <InlineLink href={REVERSE_PROXY_DOCS_LINK} target={"_blank"}>
-                  Custom Domains
+                  {t("common.customDomains")}
                   <ExternalLinkIcon size={12} />
                 </InlineLink>
               </>
@@ -236,7 +253,7 @@ export default function CustomDomainsTable({ headingTarget }: Readonly<Props>) {
                 data-testid={"add-custom-domain"}
               >
                 <PlusCircle size={16} />
-                Add Domain
+                {t("reverseProxy.addDomain")}
               </Button>
             )}
           </>
@@ -292,6 +309,7 @@ function CustomDomainNameCell({ domain }: Readonly<CellProps>) {
 }
 
 function CustomDomainStatusCell({ domain }: Readonly<CellProps>) {
+  const t = useTranslations();
   const { permission } = usePermissions();
   const { validateDomain } = useReverseProxies();
   const [verificationModalOpen, setVerificationModalOpen] = useState(false);
@@ -301,7 +319,7 @@ function CustomDomainStatusCell({ domain }: Readonly<CellProps>) {
     return (
       <div className={cn("flex gap-2.5 items-center text-nb-gray-300 text-sm")}>
         <span className="h-2 w-2 rounded-full bg-green-500"></span>
-        Active
+        {t("common.active")}
       </div>
     );
   }
@@ -315,15 +333,15 @@ function CustomDomainStatusCell({ domain }: Readonly<CellProps>) {
         <FullTooltip
           content={
             <div className={"text-xs max-w-xs"}>
-              DNS changes may take some time to propagate. If NetBird does not
-              find the record immediately, please wait up to 24 hours and try
-              again.
+              {t(
+                "reverseProxy.dNSChangesMayTakeSomeTimeToPropagateIfNetBirdDoesNot",
+              )}
             </div>
           }
           interactive={false}
         >
           <Badge variant={"yellow"} className={"cursor-help"}>
-            Pending Verification
+            {t("reverseProxy.pendingVerification")}
             <HelpCircle size={12} />
           </Badge>
         </FullTooltip>
@@ -335,7 +353,7 @@ function CustomDomainStatusCell({ domain }: Readonly<CellProps>) {
           disabled={!permission?.services?.update}
         >
           <ShieldCheckIcon size={14} />
-          Verify Domain
+          {t("common.verifyDomain")}
         </Button>
       </div>
 
@@ -351,6 +369,7 @@ function CustomDomainStatusCell({ domain }: Readonly<CellProps>) {
 }
 
 function CustomDomainActionCell({ domain }: Readonly<CellProps>) {
+  const t = useTranslations();
   const { permission } = usePermissions();
   const { deleteDomain } = useReverseProxies();
 
@@ -367,7 +386,7 @@ function CustomDomainActionCell({ domain }: Readonly<CellProps>) {
         data-testid={"delete-custom-domain"}
       >
         <Trash2 size={16} />
-        Delete
+        {t("common.delete")}
       </Button>
     </div>
   );

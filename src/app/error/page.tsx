@@ -9,11 +9,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import NetBirdIcon from "@/assets/icons/NetBirdIcon";
 import { useMatomoVirtualPage } from "@/cloud/analytics/MatomoProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { PendingApproval } from "@/modules/users/PendingApproval";
 
 const config = loadConfig();
 
 export default function ErrorPage() {
+  const t = useTranslations();
   const { logout, isAuthenticated } = useOidc();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -75,15 +77,15 @@ export default function ErrorPage() {
   }
 
   const getTitle = () => {
-    if (isBlockedUser) return "User Account Blocked";
-    return "Access Error";
+    if (isBlockedUser) return t("error.accountBlocked");
+    return t("error.accessError");
   };
 
   const getDescription = () => {
     if (isBlockedUser) {
-      return "Your access has been blocked by the NetBird account administrator, possibly due to new user approval requirements or security policies. Please contact your administrator to regain access.";
+      return t("error.accountBlockedDescription");
     }
-    return "An error occurred while trying to access the dashboard. Please try again or contact your administrator.";
+    return t("error.accessErrorDescription");
   };
 
   return (
@@ -107,19 +109,19 @@ export default function ErrorPage() {
       )}
 
       <Paragraph className="text-center mt-2 text-sm">
-        If you believe this is an error, please contact your administrator.
+        {t("error.contactAdminDescription")}
       </Paragraph>
 
       <div className="mt-5 [&>*+*]:mt-3">
         {!isBlockedUser && (
           <Button variant="default-outline" size="sm" onClick={handleRetry}>
             <RefreshCw size={16} className="mr-2" />
-            Try Again
+            {t("error.tryAgain")}
           </Button>
         )}
 
         <Button variant="primary" size="sm" onClick={handleLogout}>
-          {isBlockedUser ? "Sign Out" : "Logout"}
+          {isBlockedUser ? t("error.signOut") : t("error.logout")}
           <ArrowRightIcon size={16} />
         </Button>
       </div>

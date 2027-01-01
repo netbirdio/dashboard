@@ -5,6 +5,7 @@ import { cn } from "@utils/helpers";
 import { HelpCircle, PlusCircle } from "lucide-react";
 import * as React from "react";
 import { ExitNode } from "@/interfaces/ExitNode";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { getHighAvailability } from "@/modules/exit-nodes/exitNodeHelpers";
 import { useExitNodes } from "@/modules/exit-nodes/ExitNodesProvider";
 import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
@@ -20,6 +21,7 @@ type Props = {
 export default function ExitNodeHighAvailabilityCell({
   exitNode,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const permission = useExitNodePermissions();
   const { openExitNodeModal } = useExitNodes();
   const { activePeerCount, hasActivePeers, isHighlyAvailable } =
@@ -33,22 +35,28 @@ export default function ExitNodeHighAvailabilityCell({
           <div className={"max-w-xs text-xs"}>
             {isHighlyAvailable ? (
               <>
-                High availability is{" "}
-                <span className={"text-green-500 font-medium"}>active</span> for
-                this exit node.
+                {t.rich("exitNode.haActiveSentence", {
+                  state: (chunks) => (
+                    <span className={"text-green-500 font-medium"}>
+                      {chunks}
+                    </span>
+                  ),
+                })}
                 <div className={"inline-flex mt-2"}>
-                  You can add more peers to increase the availability of this
-                  exit node.
+                  {t("exitNode.haActiveHint")}
                 </div>
               </>
             ) : (
               <>
-                High availability is currently{" "}
-                <span className={"text-yellow-400 font-medium"}>inactive</span>{" "}
-                for this exit node.
+                {t.rich("exitNode.haInactiveSentence", {
+                  state: (chunks) => (
+                    <span className={"text-yellow-400 font-medium"}>
+                      {chunks}
+                    </span>
+                  ),
+                })}
                 <div className={"inline-flex mt-2"}>
-                  Go ahead and add more peers to enable high availability for
-                  this exit node.
+                  {t("exitNode.haInactiveHint")}
                 </div>
               </>
             )}
@@ -71,7 +79,7 @@ export default function ExitNodeHighAvailabilityCell({
                   isHighlyAvailable ? "bg-green-500" : "bg-yellow-400",
                 )}
               ></div>
-              {activePeerCount} Peer(s)
+              {t("exitNode.peerCount", { count: activePeerCount })}
             </>
             <HelpCircle size={12} />
           </Badge>
@@ -86,10 +94,10 @@ export default function ExitNodeHighAvailabilityCell({
           openExitNodeModal(exitNode, { tab: "peers", addPeer: true });
         }}
         disabled={!permission?.update}
-        aria-label={"Add peer"}
+        aria-label={t("exitNode.addPeerAria")}
       >
         <PlusCircle size={12} />
-        Add
+        {t("common.add")}
       </Button>
     </div>
   );

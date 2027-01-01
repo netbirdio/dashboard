@@ -10,6 +10,8 @@ export interface CertificateInfo {
   validTo?: Date;
   serialNumber?: string;
   keySize?: number;
+  parseFailed?: boolean;
+  hostnameUnavailable?: boolean;
 }
 
 interface TrustedCertificate {
@@ -283,6 +285,7 @@ export const useRDPCertificateHandler = () => {
             raw: certBytes,
             fingerprint: await calculateFingerprint(certBytes),
             hostname,
+            hostnameUnavailable: !expectedHostname && !reportedHostname,
           };
           if (!certInfo.keySize && certBytes.length > 100) {
             if (certBytes.length > 1400) {
@@ -298,6 +301,8 @@ export const useRDPCertificateHandler = () => {
         } else {
           try {
             certInfo = await parseCertificate(certBytes, hostname);
+            certInfo.hostnameUnavailable =
+              !expectedHostname && !reportedHostname;
           } catch (error) {
             console.error("Certificate parsing error:", error);
             const fingerprint = await calculateFingerprint(certBytes);
@@ -305,8 +310,8 @@ export const useRDPCertificateHandler = () => {
               raw: certBytes,
               fingerprint,
               hostname,
-              subject: "Unable to parse",
-              issuer: "Unable to parse",
+              parseFailed: true,
+              hostnameUnavailable: !expectedHostname && !reportedHostname,
             };
           }
         }

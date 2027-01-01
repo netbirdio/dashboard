@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 interface Props {
   onCtrlAltDel?: () => void;
@@ -30,6 +31,7 @@ export default function VNCToolbar({
   viewOnly,
   external,
 }: Props) {
+  const t = useTranslations();
   // The separator ahead of End session only earns its place if something is
   // actually in front of it. An external session hides the controls it cannot
   // serve, which can leave End session alone in the toolbar.
@@ -121,14 +123,14 @@ export default function VNCToolbar({
         <div
           onPointerDown={startDrag}
           className="h-2 w-24 bg-nb-gray-500/60 group-hover:bg-nb-gray-400/80 rounded-b-lg cursor-grab active:cursor-grabbing transition-colors touch-none"
-          title="Drag to reposition"
+          title={t("remoteAccess.vncDragHandle")}
         />
         {external && (
           <span
             className="text-[10px] leading-none text-amber-200 px-1.5 py-1 rounded-b bg-amber-900/70 border-x border-b border-amber-700/60 whitespace-nowrap"
-            title="External VNC server. Not authenticated by NetBird, and the peer's user was not asked to approve this session."
+            title={t("remoteAccess.vncExternalWarning")}
           >
-            External VNC
+            {t("remoteAccess.vncExternalBadge")}
           </span>
         )}
       </div>
@@ -137,27 +139,27 @@ export default function VNCToolbar({
           {viewOnly && (
             <span
               className="text-xs text-amber-300 px-3 py-1 rounded bg-amber-900/40 border border-amber-700/60 whitespace-nowrap"
-              title="The host granted view-only access. You can see the screen but cannot send input."
+              title={t("remoteAccess.vncViewOnlyHelp")}
             >
-              View-only
+              {t("remoteAccess.vncViewOnly")}
             </span>
           )}
           {onCtrlAltDel && !viewOnly && (
             <button
               onClick={onCtrlAltDel}
               className="text-xs text-nb-gray-300 hover:text-white px-3 py-1 rounded hover:bg-nb-gray-700 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-nb-gray-950 focus-visible:ring-neutral-300"
-              title="Send Ctrl+Alt+Del to remote machine"
+              title={t("remoteAccess.vncCtrlAltDelHelp")}
             >
-              Ctrl+Alt+Del
+              {t("remoteAccess.vncCtrlAltDel")}
             </button>
           )}
           {onPaste && (
             <button
               onClick={onPaste}
               className="text-xs text-nb-gray-300 hover:text-white px-3 py-1 rounded hover:bg-nb-gray-700 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-nb-gray-950 focus-visible:ring-neutral-300"
-              title="Paste host clipboard into remote machine by typing the text (works on login screens too)"
+              title={t("remoteAccess.vncPasteHelp")}
             >
-              Paste
+              {t("remoteAccess.vncPaste")}
             </button>
           )}
           {onToggleRemoteCursor && (
@@ -169,9 +171,9 @@ export default function VNCToolbar({
                   ? "text-white bg-nb-gray-700"
                   : "text-nb-gray-300 hover:text-white hover:bg-nb-gray-700")
               }
-              title="Show the remote user's cursor (useful for remote support and view-only scenarios)"
+              title={t("remoteAccess.vncRemoteCursorHelp")}
             >
-              Remote cursor
+              {t("remoteAccess.vncRemoteCursor")}
             </button>
           )}
           {onDisconnect && (
@@ -186,7 +188,7 @@ export default function VNCToolbar({
                 onClick={onDisconnect}
                 className="text-xs text-red-400 hover:text-red-300 px-3 py-1 rounded hover:bg-red-500/10 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-nb-gray-950 focus-visible:ring-red-400"
               >
-                End session
+                {t("remoteAccess.vncEndSession")}
               </button>
             </>
           )}

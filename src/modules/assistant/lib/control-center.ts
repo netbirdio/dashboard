@@ -1,3 +1,5 @@
+import type { MessageId, Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import type { AgentAddItem, AgentCanvasAction, AgentCanvasSnapshot, AgentDraftAction, AgentNavigateInput, AgentNode, AgentNodeAction, AgentPolicyEdit, AgentPortRange, AgentStepResult, CanvasAgentApi } from "./canvas";
 import { getCanvasAgent, waitForCanvasAgent } from "./canvas";
 import type { ToolOutcome } from "./contract";
@@ -31,6 +33,7 @@ export async function runControlCenterTool(
   action: ControlCenterToolAction,
   rawInput: unknown,
   ctx: BrowserToolContext,
+  t: Translate = englishTranslations,
 ): Promise<ToolOutcome> {
   const input = (rawInput ?? {}) as Record<string, unknown>;
 
@@ -42,12 +45,11 @@ export async function runControlCenterTool(
   if (!api) {
     return {
       ok: false,
-      content:
-        "The control center isn't open, so there's no canvas to work on. Tell the user to open it, or navigate there and try again.",
+      content: t("assistant.ccNotOpen"),
     };
   }
 
-  return action(input, api);
+  return action(input, api, t);
 }
 
 function describeNode(node: AgentNode): Record<string, unknown> {
@@ -176,10 +178,10 @@ const VIEW_LABELS: Record<AgentNavigateInput["view"], string> = {
   network: "Network",
 };
 
-export const gotoView: ControlCenterToolAction = async (input, api) => {
+export const gotoView: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   const view = str(input.view);
   if (!ownEntry(VIEW_LABELS, view)) {
-    return refusal(`control_center_navigate has no view \`${view}\`; use one of ${optionsOf(VIEW_LABELS)}.`);
+    return refusal(t("assistant.ccUnknownView", { view, views: optionsOf(VIEW_LABELS) }));
   }
   const step = await api.goToView({
     view: view as AgentNavigateInput["view"],
@@ -194,29 +196,36 @@ export const describeGotoView: ControlCenterDescribeTrail = (input) => {
   return { detail: quoted(target ?? (view ? humanize(view) : undefined)) };
 };
 
+// Trail labels for the draft actions; the English values double as the validity table.
 const DRAFT_ACTION_LABELS: Record<AgentDraftAction, string> = {
   new_empty: "Start an empty draft",
   from_current_view: "Start a draft from this view",
   exit: "Leave the draft",
 };
 
-export const createDraft: ControlCenterToolAction = async (input, api) => {
+const DRAFT_ACTION_LABEL_IDS: Record<AgentDraftAction, MessageId> = {
+  new_empty: "assistant.draftStartEmpty",
+  from_current_view: "assistant.draftStartFromCurrentView",
+  exit: "assistant.draftLeave",
+};
+
+export const createDraft: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   const action = str(input.action);
   if (!ownEntry(DRAFT_ACTION_LABELS, action)) {
-    return refusal(`control_center_draft has no action \`${action}\`; use one of ${optionsOf(DRAFT_ACTION_LABELS)}.`);
+    return refusal(t("assistant.ccUnknownDraftAction", { action, actions: optionsOf(DRAFT_ACTION_LABELS) }));
   }
   const step = await api.draftAction(action as AgentDraftAction);
   return reportSteps([step], api);
 };
 
-export const describeCreateDraft: ControlCenterDescribeTrail = (input) => {
+export const describeCreateDraft: ControlCenterDescribeTrail = (input, t = englishTranslations) => {
   const action = nonEmptyString(input.action);
-  const label = labelFor(DRAFT_ACTION_LABELS, action);
-  if (label) return { label };
+  const labelId = action ? ownEntry(DRAFT_ACTION_LABEL_IDS, action) : undefined;
+  if (labelId) return { label: t(labelId) };
   return { detail: quoted(action ? humanize(action) : undefined) };
 };
 
-const ADD_NEEDS_KIND = "control_center_add needs a `kind`.";
+const ADD_NEEDS_KIND: MessageId = "assistant.ccNeedsKind";
 
 const MAX_PORT = 65535;
 
@@ -226,7 +235,7 @@ export type ParsedPorts =
   | { ok: true; ports?: string[]; portRanges?: AgentPortRange[] }
   | { ok: false; error: string };
 
-export function parsePorts(value: unknown): ParsedPorts {
+export function parsePorts(value: unknown, t: Translate = englishTranslations): ParsedPorts {
   if (value === undefined || value === null) return { ok: true };
   if (typeof value === "string" && !value.trim()) return { ok: true };
   let entries: unknown[];
@@ -236,7 +245,7 @@ export function parsePorts(value: unknown): ParsedPorts {
 
   const bad = (entry: unknown): ParsedPorts => ({
     ok: false,
-    error: `\`ports\` has an invalid value ${JSON.stringify(entry)}: use a port number from 1 to ${MAX_PORT} or a range like "8000-8100". Nothing changed.`,
+    error: t("assistant.ccPortsInvalid", { value: JSON.stringify(entry), max: MAX_PORT }),
   });
 
   const singles: number[] = [];
@@ -284,8 +293,8 @@ const toAddItem = (input: Record<string, unknown>, ports: ParsedPorts & { ok: tr
 
 export const MAX_BATCH = 25;
 
-const tooMany = (tool: string, key: string, count: number): string =>
-  `${tool} takes at most ${MAX_BATCH} ${key} per call and got ${count}. Nothing was run; split them over several calls.`;
+const tooMany = (tool: string, key: string, count: number, t: Translate): string =>
+  t("assistant.ccTooMany", { tool, key, count, max: MAX_BATCH });
 
 const listOf = (input: Record<string, unknown>, key: string): Record<string, unknown>[] => {
   const list = input[key];
@@ -296,31 +305,30 @@ const listOf = (input: Record<string, unknown>, key: string): Record<string, unk
 };
 
 // A policy born without a protocol allows everything, and a follow-up edit to narrow it can be lost.
-const POLICY_NEEDS_PROTOCOL =
-  "A new_policy needs its `protocol`, and `ports` for tcp/udp, set on this call; pass \"all\" only when every protocol is meant. Nothing was added.";
+const POLICY_NEEDS_PROTOCOL: MessageId = "assistant.ccPolicyNeedsProtocol";
 
 const PROTOCOLS = ["all", "tcp", "udp", "icmp"];
 
-const badProtocol = (protocol: string): string =>
-  `\`protocol\` is one of all, tcp, udp, icmp, not \`${protocol}\`. Nothing changed.`;
+const badProtocol = (protocol: string, t: Translate): string =>
+  t("assistant.ccBadProtocol", { protocol });
 
-export const addNode: ControlCenterToolAction = async (input, api) => {
+export const addNode: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   const raw = listOf(input, "items");
-  if (raw.length === 0 || raw.some((item) => !nonEmptyString(item.kind))) return refusal(ADD_NEEDS_KIND);
-  if (raw.length > MAX_BATCH) return refusal(tooMany("control_center_add", "items", raw.length));
+  if (raw.length === 0 || raw.some((item) => !nonEmptyString(item.kind))) return refusal(t(ADD_NEEDS_KIND));
+  if (raw.length > MAX_BATCH) return refusal(tooMany("control_center_add", "items", raw.length, t));
   const items: AgentAddItem[] = [];
   for (const entry of raw) {
-    const ports = parsePorts(entry.ports);
+    const ports = parsePorts(entry.ports, t);
     if (!ports.ok) return refusal(ports.error);
     const item = toAddItem(entry, ports);
     if (item.kind === "new_policy") {
-      if (!item.protocol) return refusal(POLICY_NEEDS_PROTOCOL);
+      if (!item.protocol) return refusal(t(POLICY_NEEDS_PROTOCOL));
       if (!PROTOCOLS.includes(item.protocol)) {
-        return refusal(badProtocol(item.protocol));
+        return refusal(badProtocol(item.protocol, t));
       }
       const hasPorts = !!item.ports?.length || !!item.portRanges?.length;
       if (hasPorts && item.protocol !== "tcp" && item.protocol !== "udp") {
-        return refusal(`Ports need protocol tcp or udp; \`${item.protocol}\` takes none. Nothing was added.`);
+        return refusal(t("assistant.ccPortsNeedTcpUdp", { protocol: item.protocol }));
       }
     }
     items.push(item);
@@ -343,14 +351,14 @@ export const describeAddNode: ControlCenterDescribeTrail = (input) => {
   return { detail: quoted(describeOne(items[0] ?? input)) };
 };
 
-const CONNECT_NEEDS_ENDS = "control_center_connect needs `from` and `to`.";
+const CONNECT_NEEDS_ENDS: MessageId = "assistant.ccConnectNeedsEnds";
 
-export const connectNodes: ControlCenterToolAction = async (input, api) => {
+export const connectNodes: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   const links = listOf(input, "links");
   if (links.length === 0 || links.some((l) => !nonEmptyString(l.from) || !nonEmptyString(l.to))) {
-    return { ok: false, content: CONNECT_NEEDS_ENDS };
+    return { ok: false, content: t(CONNECT_NEEDS_ENDS) };
   }
-  if (links.length > MAX_BATCH) return refusal(tooMany("control_center_connect", "links", links.length));
+  if (links.length > MAX_BATCH) return refusal(tooMany("control_center_connect", "links", links.length, t));
   const steps = await api.connectNodes(
     links.map((l) => ({ from: String(l.from), to: String(l.to) })),
     input.final === true,
@@ -358,12 +366,12 @@ export const connectNodes: ControlCenterToolAction = async (input, api) => {
   return reportSteps(steps, api);
 };
 
-export const describeConnectNodes: ControlCenterDescribeTrail = (input) => {
+export const describeConnectNodes: ControlCenterDescribeTrail = (input, t = englishTranslations) => {
   const links = listOf(input, "links");
   const one = (l: Record<string, unknown>) => {
     const from = quoted(textOf(l.from));
     const to = quoted(textOf(l.to));
-    return from && to ? `${from} to ${to}` : from ?? to;
+    return from && to ? t("assistant.ccConnectFromTo", { from, to }) : from ?? to;
   };
   if (links.length > 1) return { detail: links.map(one).filter(Boolean).join(", ") };
   return { detail: one(links[0] ?? input) };
@@ -383,7 +391,21 @@ const NODE_ACTION_LABELS: Record<string, string> = {
   details: "Open details",
 };
 
-const NODE_NEEDS_ACTION = "control_center_node needs `node` and `action`.";
+const NODE_ACTION_LABEL_IDS: Record<string, MessageId> = {
+  rename: "assistant.nodeActionRename",
+  remove: "common.remove",
+  delete: "common.delete",
+  enable: "common.enable",
+  disable: "common.disable",
+  focus: "assistant.nodeActionFocus",
+  unfocus: "assistant.nodeActionClearFocus",
+  move: "assistant.nodeActionMove",
+  add_to_group: "assistant.nodeActionAddToGroup",
+  route_network: "assistant.nodeActionSetRoutingPeer",
+  details: "assistant.nodeActionOpenDetails",
+};
+
+const NODE_NEEDS_ACTION: MessageId = "assistant.ccNodeNeedsAction";
 
 // NaN coordinates make a node vanish from the layout engine.
 function finitePosition(value: unknown): { x: number; y: number } | undefined {
@@ -394,11 +416,11 @@ function finitePosition(value: unknown): { x: number; y: number } | undefined {
   return { x, y };
 }
 
-export const editNode: ControlCenterToolAction = async (input, api) => {
+export const editNode: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   const action = nonEmptyString(input.action);
-  if (!nonEmptyString(input.node) || !action) return { ok: false, content: NODE_NEEDS_ACTION };
+  if (!nonEmptyString(input.node) || !action) return { ok: false, content: t(NODE_NEEDS_ACTION) };
   if (!labelFor(NODE_ACTION_LABELS, action)) {
-    return { ok: false, content: `control_center_node has no action \`${action}\`.` };
+    return { ok: false, content: t("assistant.ccNodeUnknownAction", { action }) };
   }
   const steps = await api.editNodes(
     [
@@ -416,29 +438,29 @@ export const editNode: ControlCenterToolAction = async (input, api) => {
   return reportSteps(steps, api);
 };
 
-export const describeEditNode: ControlCenterDescribeTrail = (input) => {
+export const describeEditNode: ControlCenterDescribeTrail = (input, t = englishTranslations) => {
   const verb = nonEmptyString(input.action);
   const subject = quoted(textOf(input.node));
   const target = quoted(
     textOf(input.name) ?? textOf(input.group) ?? textOf(input.network),
   );
-  const label = labelFor(NODE_ACTION_LABELS, verb);
+  const labelId = verb ? ownEntry(NODE_ACTION_LABEL_IDS, verb) : undefined;
   return {
-    ...(label ? { label } : {}),
+    ...(labelId ? { label: t(labelId) } : {}),
     detail:
       subject && target && verb !== "move"
-        ? `${subject} to ${target}`
+        ? t("assistant.ccEditNodeTo", { subject, target })
         : subject,
   };
 };
 
-export const editPolicy: ControlCenterToolAction = async (input, api) => {
+export const editPolicy: ControlCenterToolAction = async (input, api, t = englishTranslations) => {
   if (typeof input.node !== "string")
-    return { ok: false, content: "control_center_policy needs the policy's `node`." };
-  const ports = parsePorts(input.ports);
+    return { ok: false, content: t("assistant.ccPolicyNeedsNode") };
+  const ports = parsePorts(input.ports, t);
   if (!ports.ok) return refusal(ports.error);
   const protocol = nonEmptyString(input.protocol);
-  if (protocol && !PROTOCOLS.includes(protocol)) return refusal(badProtocol(protocol));
+  if (protocol && !PROTOCOLS.includes(protocol)) return refusal(badProtocol(protocol, t));
   const step = await api.editPolicy(
     {
       node: input.node,
@@ -462,11 +484,11 @@ export const describeEditPolicy: ControlCenterDescribeTrail = (input) => ({
   detail: quoted(textOf(input.node)),
 });
 
-const CANVAS_ACTION_LABELS: Record<string, string> = {
-  auto_arrange: "Arrange the canvas",
-  fit_view: "Fit the view",
-  zoom_in: "Zoom in",
-  zoom_out: "Zoom out",
+const CANVAS_ACTION_LABEL_IDS: Record<string, MessageId> = {
+  auto_arrange: "assistant.toolArrangeTheCanvas",
+  fit_view: "assistant.canvasActionFitView",
+  zoom_in: "assistant.canvasActionZoomIn",
+  zoom_out: "assistant.canvasActionZoomOut",
 };
 
 export const arrangeCanvas: ControlCenterToolAction = async (input, api) => {
@@ -476,9 +498,10 @@ export const arrangeCanvas: ControlCenterToolAction = async (input, api) => {
   return reportSteps([step], api);
 };
 
-export const describeArrangeCanvas: ControlCenterDescribeTrail = (input) => {
-  const label = labelFor(CANVAS_ACTION_LABELS, nonEmptyString(input.action));
-  return label ? { label } : {};
+export const describeArrangeCanvas: ControlCenterDescribeTrail = (input, t = englishTranslations) => {
+  const action = nonEmptyString(input.action);
+  const labelId = action ? ownEntry(CANVAS_ACTION_LABEL_IDS, action) : undefined;
+  return labelId ? { label: t(labelId) } : {};
 };
 
 export interface ControlCenterToolEntry {

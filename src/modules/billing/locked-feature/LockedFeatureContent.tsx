@@ -7,23 +7,26 @@ import { PlanFeatureAvailability } from "@/cloud/cloud-hooks/useIsFeatureLocked"
 import { useTrial } from "@/cloud/cloud-hooks/useTrial";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { PlanTier } from "@/interfaces/Subscription";
 import { LockedFeatureInfoCardProps } from "@/modules/billing/locked-feature/LockedFeatureInfoCard";
 import { TrialOrUpgradeButton } from "@/modules/billing/trial/TrialOrUpgradeButton";
 
 export enum PLAN_TEXT {
-  TEAM = "Available on Team",
-  BUSINESS = "Available on Business",
-  ENTERPRISE = "Available with an Enterprise license",
+  TEAM = "billing.availableTeam",
+  BUSINESS = "billing.availableBusiness",
+  ENTERPRISE = "billing.availableEnterprise",
 }
 
 export const LockedFeatureContent = ({
   feature,
   isTooltip = false,
-  featureText = "This",
+  featureText,
   isCard = false,
   offerTrial = true,
 }: LockedFeatureInfoCardProps) => {
+  const t = useTranslations();
+
   const { isMSPInTenantContext, isAccountWithMSPParent } = useMSP();
   const { isOwnerOrAdmin } = useLoggedInUser();
   const plan = PlanFeatureAvailability[feature];
@@ -41,7 +44,11 @@ export const LockedFeatureContent = ({
             size={isTooltip ? 12 : 14}
             className={cn("relative", isTooltip && "-top-[1px]")}
           />
-            { isNetBirdCloud()? (plan == "team" ? PLAN_TEXT.TEAM : PLAN_TEXT.BUSINESS) : PLAN_TEXT.ENTERPRISE }
+          {isNetBirdCloud()
+            ? plan == PlanTier.TEAM
+              ? t(PLAN_TEXT.TEAM)
+              : t(PLAN_TEXT.BUSINESS)
+            : t(PLAN_TEXT.ENTERPRISE)}
         </div>
         <div
           className={cn(
@@ -49,7 +56,11 @@ export const LockedFeatureContent = ({
             isTooltip ? "text-xs" : "",
           )}
         >
-          <AvailableOnPlanText featureText={featureText} plan={plan} />
+          <AvailableOnPlanText
+            featureText={featureText ?? t("billing.thisFeature")}
+            plan={plan}
+            plural={feature === "POSTURE_CHECKS" && !!featureText}
+          />
           {isCard && <br />}
           <UpgradeOrTrialText offerTrial={offerTrial} />
         </div>
@@ -75,24 +86,40 @@ export const LockedFeatureContent = ({
 const AvailableOnPlanText = ({
   featureText,
   plan,
+  plural,
 }: {
   featureText: string;
   plan: PlanTier;
+  plural: boolean;
 }) => {
-  const isOrAre = featureText.includes("Posture Checks") ? "are" : "is";
-  const teamOrBusiness =
-    plan == "team" ? "Team plan or higher. " : "Business plan. ";
+  const t = useTranslations();
+
+  const planName = t(
+    plan === PlanTier.TEAM
+      ? "billing.teamOrHigherPlan"
+      : "billing.businessPlan",
+  );
   if (!isNetBirdCloud()) {
-      return (
+    return (
       <>
-        {featureText} {isOrAre} available with a NetBird Enterprise commercial license, or on NetBird Cloud with the {teamOrBusiness}
+        {t(
+          plural
+            ? "billing.featuresAvailableEnterprise"
+            : "billing.featureAvailableEnterprise",
+          { feature: featureText, plan: planName },
+        )}
       </>
-      )
+    );
   }
 
   return (
     <>
-      {featureText} {isOrAre} available on the {teamOrBusiness}
+      {t(
+        plural
+          ? "billing.featuresAvailableCloud"
+          : "billing.featureAvailableCloud",
+        { feature: featureText, plan: planName },
+      )}
     </>
   );
 };
@@ -102,6 +129,8 @@ const UpgradeOrTrialText = ({
 }: {
   offerTrial?: boolean;
 }) => {
+  const t = useTranslations();
+
   const {
     isMSPInTenantContext,
     isAccountWithMSPParent,
@@ -112,38 +141,41 @@ const UpgradeOrTrialText = ({
   const { isOwnerOrAdmin } = useLoggedInUser();
 
   if (!isNetBirdCloud()) {
-    return (
-      <>
-      </>
-    );
+    return <></>;
   }
 
   if (hasReseller) {
-    return <>Contact your account administrator to upgrade the plan.</>;
+    return <>{t("billing.contactYourAccountAdministratorToUpgradeThePlan")}</>;
   }
 
   if (isAccountWithMSPParent && !isMSPInTenantContext) {
     return (
       <>
-        Contact your account administrator{" "}
-        <span className={"text-nb-gray-200 font-medium"}>{mspContact}</span> to
-        upgrade the plan.
+        {t.rich("billing.contactYourAccountAdministratorToUpgradeThePlan2", {
+          part0: (chunks) => (
+            <span className={"text-nb-gray-200 font-medium"}>{chunks}</span>
+          ),
+          part1: () => mspContact,
+        })}
       </>
     );
   }
 
   if (!isOwnerOrAdmin)
-    return "Only the owner or an admin can upgrade the plan.";
+    return t("billing.onlyTheOwnerOrAnAdminCanUpgradeThePlan");
 
   if (isTrialAvailable && offerTrial)
-    return "Upgrade or start a 14-day free trial to access this feature.";
+    return t("billing.upgradeOrStartA14DayFreeTrialToAccess");
 
-  return `Upgrade your ${
-    isMSPInTenantContext ? "tenants" : "current"
-  } plan to access this feature.`;
+  return t(
+    isMSPInTenantContext
+      ? "billing.upgradeTenantFeature"
+      : "billing.upgradeCurrentFeature",
+  );
 };
 
 const GetMSPSupportButton = () => {
+  const t = useTranslations();
   const { mspInfo, hasReseller } = useMSP();
   const mailToEmail = mspInfo?.parent_owner_email || "support@netbird.io";
   if (hasReseller) return;
@@ -160,7 +192,7 @@ const GetMSPSupportButton = () => {
           className={cn("w-full h-[34px]")}
         >
           <MailIcon size={15} className={"shrink-0"} />
-          Get Support
+          {t("billing.getSupport")}
         </Button>
       </a>
     </div>

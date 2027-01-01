@@ -3,6 +3,8 @@
  * Provides WebSocket interface that routes through RDCleanPath proxy
  */
 
+import { englishTranslations } from "@/i18n/translate";
+import type { RDPTranslator } from "./rdp-errors";
 import type { RDCleanPathResponse } from "./useRDPCertificateHandler";
 
 interface CertificateHandler {
@@ -114,7 +116,10 @@ export class RDCleanPathProxyWebSocket extends BaseWebSocketProxy {
   onGoClose?: () => void;
   onCertificateRequest?: (certData: RDCleanPathResponse) => Promise<boolean>;
 
-  constructor(url: string) {
+  constructor(
+    url: string,
+    private readonly t: RDPTranslator = englishTranslations,
+  ) {
     super(url);
     const match = url.match(/rdcleanpath\.proxy\.local\/(.+)/);
     this.proxyID = match?.[1] || "default";
@@ -137,7 +142,9 @@ export class RDCleanPathProxyWebSocket extends BaseWebSocketProxy {
       ];
       if (!handler) {
         throw new Error(
-          `RDCleanPath WebSocket handler not available for proxy ${this.proxyID}`,
+          this.t("remoteAccess.rdpProxyHandlerUnavailable", {
+            id: this.proxyID,
+          }),
         );
       }
       handler(this);
@@ -147,7 +154,9 @@ export class RDCleanPathProxyWebSocket extends BaseWebSocketProxy {
       this.emitError(error);
       this.emitClose(
         1006,
-        error instanceof Error ? error.message : "Connection failed",
+        error instanceof Error
+          ? error.message
+          : this.t("remoteAccess.clientConnectionFailed"),
       );
     }
   }
@@ -166,7 +175,7 @@ export class RDCleanPathProxyWebSocket extends BaseWebSocketProxy {
       return;
     }
     if (this.readyState !== BaseWebSocketProxy.OPEN) {
-      throw new Error("WebSocket is not open");
+      throw new Error(this.t("remoteAccess.webSocketNotOpen"));
     }
     // Convert all data types to Uint8Array
     if (data instanceof Blob) {
@@ -233,7 +242,9 @@ export class RDCleanPathProxyWebSocket extends BaseWebSocketProxy {
   }
 }
 
-export function installWebSocketProxy(): void {
+export function installWebSocketProxy(
+  t: RDPTranslator = englishTranslations,
+): void {
   const OriginalWebSocket = window.WebSocket;
   window.WebSocket = new Proxy(OriginalWebSocket, {
     construct(_target, args) {
@@ -241,7 +252,7 @@ export function installWebSocketProxy(): void {
 
       if (url?.includes("rdcleanpath.proxy.local")) {
         window.RDCleanPathProxyWebSocket = RDCleanPathProxyWebSocket;
-        return new RDCleanPathProxyWebSocket(url) as unknown as WebSocket;
+        return new RDCleanPathProxyWebSocket(url, t) as unknown as WebSocket;
       }
 
       return new OriginalWebSocket(url, args[1]);

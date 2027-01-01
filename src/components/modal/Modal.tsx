@@ -1,5 +1,4 @@
 "use client";
-
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { DialogProps, DialogTriggerProps } from "@radix-ui/react-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
@@ -7,6 +6,7 @@ import { cn } from "@utils/helpers";
 import { X } from "lucide-react";
 import * as React from "react";
 import { ModalInsights } from "@/cloud/analytics/MatomoProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { headerHeight } from "@/layouts/Header";
 
 // A modal opened while the assistant panel is open is non-modal to Radix,
@@ -287,6 +287,7 @@ const ModalContent = React.forwardRef<
     ref,
   ) => {
     const { besideAssistant, titleRef, isOtherLayer } = useBesideAssistant();
+    const t = useTranslations();
     return (
       <ModalPortal>
         <ModalOverlay>
@@ -324,7 +325,7 @@ const ModalContent = React.forwardRef<
           >
             <VisuallyHidden asChild>
               <DialogPrimitive.Title ref={titleRef}>
-                Dialog
+                {t("components.dialog")}
               </DialogPrimitive.Title>
             </VisuallyHidden>
             {besideAssistant && <FocusReturn titleRef={titleRef} />}
@@ -336,7 +337,7 @@ const ModalContent = React.forwardRef<
                 className="absolute right-4 z-10 top-4 rounded-sm opacity-70 ring-offset-white transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-neutral-950 focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-neutral-100 data-[state=open]:text-neutral-500 dark:ring-offset-neutral-950 dark:focus:ring-neutral-300 dark:data-[state=open]:bg-neutral-800 dark:data-[state=open]:text-neutral-400"
               >
                 <X className="h-4 w-4" />
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{t("common.close")}</span>
               </DialogPrimitive.Close>
             )}
           </DialogPrimitive.Content>
@@ -366,6 +367,7 @@ const SidebarModalContent = React.forwardRef<
     ref,
   ) => {
     const { besideAssistant, titleRef, isOtherLayer } = useBesideAssistant();
+    const t = useTranslations();
     return (
       <ModalPortal>
         <div
@@ -401,7 +403,7 @@ const SidebarModalContent = React.forwardRef<
           >
             <VisuallyHidden asChild>
               <DialogPrimitive.Title ref={titleRef}>
-                Dialog
+                {t("components.dialog")}
               </DialogPrimitive.Title>
             </VisuallyHidden>
             {besideAssistant && <FocusReturn titleRef={titleRef} />}
@@ -412,7 +414,7 @@ const SidebarModalContent = React.forwardRef<
                 className="absolute right-4 z-10 top-4 rounded-sm opacity-70 ring-offset-white transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-neutral-950 focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-neutral-100 data-[state=open]:text-neutral-500 dark:ring-offset-neutral-950 dark:focus:ring-neutral-300 dark:data-[state=open]:bg-neutral-800 dark:data-[state=open]:text-neutral-400"
               >
                 <X className="h-4 w-4" />
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{t("common.close")}</span>
               </DialogPrimitive.Close>
             )}
           </DialogPrimitive.Content>

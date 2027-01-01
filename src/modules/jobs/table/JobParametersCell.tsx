@@ -3,9 +3,11 @@ import FullTooltip from "@components/FullTooltip";
 import { TooltipListItem } from "@components/TooltipListItem";
 import { InfoIcon } from "lucide-react";
 import React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 
 export const JobParametersCell = ({ parameters }: { parameters: any }) => {
+  const t = useTranslations();
   if (!parameters || Object.keys(parameters).length === 0) {
     return <EmptyRow />;
   }
@@ -34,7 +36,7 @@ export const JobParametersCell = ({ parameters }: { parameters: any }) => {
               value={
                 typeof value === "boolean"
                   ? value
-                    ? "Yes"
+                    ? t("common.yes")
                     : "No"
                   : String(value)
               }
@@ -49,7 +51,7 @@ export const JobParametersCell = ({ parameters }: { parameters: any }) => {
         className="flex items-center gap-1.5 cursor-default"
       >
         <InfoIcon size={12} />
-        {entries.length} Parameters
+        {entries.length} {t("jobs.parameters")}
       </Badge>
     </FullTooltip>
   );

@@ -4,6 +4,8 @@ import { e2eHooksEnabled } from "@utils/netbird";
 import { Connection, Node, useReactFlow } from "@xyflow/react";
 import { useEffect, useRef, useState } from "react";
 import { useDialog } from "@/contexts/DialogProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import type { Translate } from "@/i18n/translate";
 import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource } from "@/interfaces/Network";
 import { Peer } from "@/interfaces/Peer";
@@ -129,6 +131,7 @@ export const CanvasAgentBridge = ({
 
 function useBridgeDeps(onConnect: (connection: Connection) => void) {
   const reactFlow = useReactFlow();
+  const t = useTranslations();
   const canvas = useCanvasState();
   const ui = useControlCenterUI();
   const draft = useDraftMode();
@@ -166,6 +169,7 @@ function useBridgeDeps(onConnect: (connection: Connection) => void) {
 
   return {
     reactFlow,
+    t,
     canvas,
     ui,
     draft,
@@ -229,9 +233,6 @@ const resetPlacement = () => {
   placement = emptyPlacement();
 };
 
-const quoted = (name?: string) => (name ? ` “${name}”` : "");
-const plural = (count: number, word: string) => (count === 1 ? word : `${word}s`);
-
 function withSelectorSubject(prev: Node[], selectorId: string | undefined, key: string | undefined, subjectId: string): Node[] {
   if (!key) return prev;
   const stale = prev.some((n) => n.id === selectorId && n.data?.[key] !== subjectId);
@@ -268,14 +269,14 @@ const fail = (detail: string): AgentStepResult => ({ ok: false, detail });
 
 // ── the API ──────────────────────────────────────────────────────────────────
 
-const TURN_ENDED =
-  "Not run: the assistant's turn was stopped or reset before this step. If the turn is in fact still going, send the remaining steps again.";
-const DEPLOYING =
-  "Not run: the draft is being deployed right now, and changing it mid-deploy would desync what lands. Wait for the deploy to finish.";
-const DIALOG_WAITING =
-  "Not connected: a dialog is already open and waiting for the user, and connecting now would overwrite what it was opened with. Nothing changed. Ask the user to finish or close that dialog, then send the remaining connects again.";
-const STILL_BUSY =
-  "Not run: the canvas is still busy with an earlier step — a dialog may be waiting for the user. Try again once it has finished.";
+const turnEnded = (t: Translate) =>
+  t("assistant.canvasTurnEnded");
+const deploying = (t: Translate) =>
+  t("assistant.canvasDeploying");
+const dialogWaiting = (t: Translate) =>
+  t("assistant.canvasDialogWaiting");
+const stillBusy = (t: Translate) =>
+  t("assistant.canvasStillBusy");
 const BUSY_WAIT_MS = 15_000;
 
 type Halted = () => string | null;
@@ -286,12 +287,12 @@ const waiting: symbol[] = [];
 async function acting<T>(
   run: (halted: Halted) => Promise<T>,
   refuse: (step: AgentStepResult) => T,
-  { writes = true } = {},
+  { writes = true, t }: { writes?: boolean; t: Translate },
 ): Promise<T> {
   const generation = agentTurnGeneration();
   const halted: Halted = () => {
-    if (generation !== agentTurnGeneration()) return TURN_ENDED;
-    if (writes && deployInFlight.current) return DEPLOYING;
+    if (generation !== agentTurnGeneration()) return turnEnded(t);
+    if (writes && deployInFlight.current) return deploying(t);
     return null;
   };
 
@@ -301,7 +302,7 @@ async function acting<T>(
   while (running || waiting[0] !== ticket) {
     if (Date.now() - queuedAt > BUSY_WAIT_MS) {
       waiting.splice(waiting.indexOf(ticket), 1);
-      return refuse(fail(STILL_BUSY));
+      return refuse(fail(stillBusy(t)));
     }
     await wait(50);
   }
@@ -380,23 +381,22 @@ function buildApi(deps: Deps): CanvasAgentApi {
     input: AgentNavigateInput,
   ): Promise<AgentStepResult> => {
     let d = deps();
+    const t = d.t;
     const { view, target } = input;
     if (view !== "network" && !Object.hasOwn(VIEWS, view)) {
-      return fail(
-        `There is no “${view}” view — use peers, users, groups, networks or network.`,
-      );
+      return fail(t("assistant.canvasNoView", { view }));
     }
 
     if (d.draft.isDraft) {
       if (d.draft.drillDownNetworkNodeId && view === "networks") {
         d.draft.setDrillDownNetworkNodeId(null);
-        return ok("Left the network, back to the full draft.");
+        return ok(t("assistant.canvasLeftNetwork"));
       }
 
       if (view === "network") {
         const network = resolveNetwork(target, d);
         if (!network?.id)
-          return fail(`No network matches ${target ?? "(no target)"}.`);
+          return fail(t("assistant.canvasNoNetworkMatch", { ref: target ?? "(no target)" }));
         const frame = d.reactFlow
           .getNodes()
           .find(
@@ -407,24 +407,20 @@ function buildApi(deps: Deps): CanvasAgentApi {
           );
         if (frame) {
           d.draft.setDrillDownNetworkNodeId(frame.id);
-          return ok(`Drilled into network “${network.name}”.`, frame.id);
+          return ok(t("assistant.canvasDrilledIntoNetwork", { name: network.name }), frame.id);
         }
         if (!draftIsUntouched(d)) {
           return fail(
-            `Network “${network.name}” isn't on this draft canvas — add it with control_center_add (existing_network) and drill in after.`,
+            t("assistant.canvasNetworkNotOnDraft", { name: network.name }),
           );
         }
       } else if (VIEWS[view] === d.canvas.currentView) {
         return ok(
-          `Already on the ${view} view. In a draft the canvas is what you've built, ` +
-            `not a tab — bring anything else you need onto it with control_center_add ` +
-            `(existing_peer, existing_group, existing_policy, existing_network).`,
+          t("assistant.canvasAlreadyOnView", { view }),
         );
       } else if (!draftIsUntouched(d)) {
         return fail(
-          "A draft is one canvas, not a set of tabs, and switching views would throw it away. " +
-            "Add what you need to see instead — control_center_add with existing_peer / existing_group / " +
-            "existing_policy / existing_network brings the real thing onto this canvas.",
+          t("assistant.canvasDraftIsOneCanvas"),
         );
       }
 
@@ -434,7 +430,7 @@ function buildApi(deps: Deps): CanvasAgentApi {
       d = deps();
       const landed = await navigateLive(view, target, d);
       return landed.ok
-        ? ok(`${landed.detail} (Left the empty draft to get here.)`)
+        ? ok(t("assistant.canvasLeftEmptyDraft", { detail: landed.detail }))
         : landed;
     }
 
@@ -446,15 +442,16 @@ function buildApi(deps: Deps): CanvasAgentApi {
     target: string | undefined,
     d: BridgeDeps,
   ): Promise<AgentStepResult> => {
+    const t = d.t;
     if (view === "network") {
       const network = resolveNetwork(target, d);
       if (!network?.id)
-        return fail(`No network matches ${target ?? "(no target)"}.`);
+        return fail(t("assistant.canvasNoNetworkMatch", { ref: target ?? "(no target)" }));
       const frame = d.reactFlow
         .getNodes()
         .find((n) => n.id === `network-${network.id}`);
       d.ui.onNetworkSelect(network.id, getNodeRect(frame));
-      return ok(`Opened network “${network.name}”.`);
+      return ok(t("assistant.canvasOpenedNetwork", { name: network.name }));
     }
 
     const resolved = resolveSubject(view, target, d);
@@ -469,7 +466,7 @@ function buildApi(deps: Deps): CanvasAgentApi {
       d.ui.onViewChange(VIEWS[view]);
       if (!resolved.id) return ok(resolved.detail);
       for (let i = 0; i < 40 && !hasSelector(); i++) await wait(50);
-      if (!hasSelector()) return ok(`Opened the ${view} view (it's empty).`);
+      if (!hasSelector()) return ok(t("assistant.canvasOpenedViewEmpty", { view }));
     }
     if (!resolved.id) return ok(resolved.detail);
 
@@ -496,22 +493,23 @@ function buildApi(deps: Deps): CanvasAgentApi {
     action: AgentDraftAction,
   ): Promise<AgentStepResult> => {
     const d = deps();
+    const t = d.t;
     if (action === "exit") {
-      if (!d.draft.isDraft) return ok("Already in live mode.");
+      if (!d.draft.isDraft) return ok(t("assistant.canvasAlreadyLive"));
       return leaveDraft(d);
     }
     if (action !== "new_empty" && action !== "from_current_view") {
       return fail(
-        `Unknown draft action “${action}” — use new_empty, from_current_view or exit.`,
+        t("assistant.canvasUnknownDraftAction", { action }),
       );
     }
     if (d.draft.isDraft) {
-      return ok("Already in a draft — kept it and its changes.");
+      return ok(t("assistant.canvasAlreadyInDraft"));
     }
     if (action === "new_empty") {
       d.draft.startBlankDraft();
       await wait(STEP_MS);
-      return ok("Started a new empty draft.");
+      return ok(t("assistant.canvasStartedEmptyDraft"));
     }
     // Right after a navigation the live view is still building, and a draft
     // started now would copy an empty canvas.
@@ -520,7 +518,7 @@ function buildApi(deps: Deps): CanvasAgentApi {
     }
     d.draft.startCurrentDraft();
     await wait(STEP_MS);
-    return ok("Started a draft from the current view.");
+    return ok(t("assistant.canvasStartedDraftFromView"));
   };
 
   const add = async (
@@ -578,15 +576,15 @@ function buildApi(deps: Deps): CanvasAgentApi {
       if (!from || !to) {
         results.push(
           fail(
-            `Nothing on the canvas with id ${
-              from ? link.to : link.from
-            } — connect skipped.`,
+            d.t("assistant.canvasConnectMissingNode", {
+              id: from ? link.to : link.from,
+            }),
           ),
         );
         continue;
       }
       if (connectBlockedByDialog(connectEvidence(d))) {
-        results.push(fail(DIALOG_WAITING));
+        results.push(fail(dialogWaiting(d.t)));
         break;
       }
       const marked = markByAssistant(d, [from.id, to.id]);
@@ -615,16 +613,18 @@ function buildApi(deps: Deps): CanvasAgentApi {
 
       if (outcome === "nothing") {
         unmarkByAssistant(d, marked);
-        results.push(fail(nothingConnected(from, to, sourceHandle)));
+        results.push(fail(nothingConnected(from, to, sourceHandle, d.t)));
         continue;
       }
       results.push(
         outcome === "connected"
-          ? ok(`Connected ${refOf(from)} → ${refOf(to)}.`)
+          ? ok(d.t("assistant.canvasConnected", { from: refOf(from), to: refOf(to) }))
           : ok(
-              `Nothing is connected yet between ${refOf(from)} and ${refOf(
-                to,
-              )}.${dialogNote(from, to)}`,
+              d.t("assistant.canvasNothingConnectedYet", {
+                from: refOf(from),
+                to: refOf(to),
+                note: dialogNote(from, to, d.t),
+              }),
             ),
       );
       flashEdges(d.reactFlow, fresh);
@@ -706,8 +706,8 @@ function buildApi(deps: Deps): CanvasAgentApi {
     if (result.ok && !editLanded(edit, policyOn(edit.node, d))) {
       return fail(
         stopped
-          ? `The edit to ${edit.node} was written, but the canvas did not show it yet when the turn was stopped or the draft began deploying, so it may or may not have landed. Read control_center_state before assuming either.`
-          : "The policy edit did not stick on the canvas. Call control_center_policy again.",
+          ? d.t("assistant.canvasEditMaybeLanded", { node: edit.node })
+          : d.t("assistant.canvasEditDidNotStick"),
       );
     }
     if (result.ok && result.nodeId) {
@@ -722,39 +722,40 @@ function buildApi(deps: Deps): CanvasAgentApi {
     action: AgentCanvasAction,
   ): Promise<AgentStepResult> => {
     const d = deps();
+    const t = d.t;
     switch (action) {
       case "zoom_in":
         d.zoomIn();
-        return ok("Zoomed in.");
+        return ok(t("assistant.canvasZoomedIn"));
       case "zoom_out":
         d.zoomOut();
-        return ok("Zoomed out.");
+        return ok(t("assistant.canvasZoomedOut"));
       case "fit_view":
         void d.fitView();
-        return ok("Fitted the canvas into view.");
+        return ok(t("assistant.canvasFittedView"));
       case "auto_arrange":
         d.arrange();
-        return ok("Auto-arranged the canvas and fitted the view.");
+        return ok(t("assistant.canvasAutoArranged"));
       default:
-        return fail(`Unknown canvas action “${action}”.`);
+        return fail(t("assistant.canvasUnknownCanvasAction", { action }));
     }
   };
 
   return {
     getSnapshot: snapshot,
     drainNotices: () => notices.splice(0, notices.length),
-    goToView: (input) => acting(() => navigate(input), single),
-    draftAction: (action) => acting(() => draftAction(action), single),
+    goToView: (input) => acting(() => navigate(input), single, { t: deps().t }),
+    draftAction: (action) => acting(() => draftAction(action), single, { t: deps().t }),
     addNodes: (items, final = false) =>
-      acting((halted) => add(items, final, halted), listed),
+      acting((halted) => add(items, final, halted), listed, { t: deps().t }),
     connectNodes: (links, final = false) =>
-      acting((halted) => connect(links, final, halted), listed),
+      acting((halted) => connect(links, final, halted), listed, { t: deps().t }),
     editNodes: (actions, final = false) =>
-      acting((halted) => node(actions, final, halted), listed),
+      acting((halted) => node(actions, final, halted), listed, { t: deps().t }),
     editPolicy: (edit, final = false) =>
-      acting((halted) => policy(edit, final, halted), single),
+      acting((halted) => policy(edit, final, halted), single, { t: deps().t }),
     canvasAction: (action) =>
-      acting(() => canvasAction(action), single, { writes: false }),
+      acting(() => canvasAction(action), single, { writes: false, t: deps().t }),
   };
 }
 const VIEWS: Record<string, FlowView> = {
@@ -785,7 +786,7 @@ const draftIsUntouched = (d: BridgeDeps): boolean =>
 const requireDraft = (d: BridgeDeps): AgentStepResult | null =>
   d.draft.isDraft
     ? null
-    : fail("Only possible in draft mode — start a draft first.");
+    : fail(d.t("assistant.canvasDraftRequired"));
 
 let arrangeTimer: ReturnType<typeof setTimeout> | undefined;
 const notices: string[] = [];
@@ -798,7 +799,7 @@ function cancelArrange() {
 function arrangeNow(deps: Deps): AgentStepResult {
   cancelArrange();
   deps().arrange();
-  return ok("Arranged the canvas and fitted the view.");
+  return ok(deps().t("assistant.canvasArranged"));
 }
 
 function scheduleArrange(deps: Deps) {
@@ -808,7 +809,7 @@ function scheduleArrange(deps: Deps) {
     const done = beginAgentActivity();
     try {
       deps().arrange();
-      notices.push("Auto-arranged the canvas and fitted the view.");
+      notices.push(deps().t("assistant.canvasAutoArranged"));
     } finally {
       done();
     }
@@ -822,6 +823,7 @@ async function addOne(
   d: BridgeDeps,
   deps: Deps,
 ): Promise<AgentStepResult> {
+  const t = d.t;
   const { kind, ref, name } = item;
   const { lane, ...at } = nextPlacement(kind, item.role, d);
   frameBuildArea(d, lane);
@@ -842,42 +844,44 @@ async function addOne(
           | undefined
       )?.placeholderName;
       const named = landed ?? name;
-      const renamed =
-        name && landed && landed !== name.trim()
-          ? ` (“${name}” is already taken on this canvas)`
-          : "";
+      const renamed = !!(name && landed && landed !== name.trim());
       return ok(
-        `Added a ${kind.replace("_", " ")} placeholder${
-          named ? ` named “${named}”` : ""
-        }${renamed} — it has to be installed before the draft can deploy.`,
+        t("assistant.canvasAddedPlaceholder", {
+          kind: kind.replace("_", " "),
+          hasName: named ? "true" : "false",
+          name: named ?? "",
+          taken: renamed ? "true" : "false",
+          asked: name ?? "",
+        }),
         nodeId,
       );
     }
 
     case "existing_peer": {
       const peer = d.data.peers?.find((p) => p.id === ref);
-      if (!peer) return fail(`No peer matches ${ref ?? "(no ref)"}.`);
+      if (!peer) return fail(t("assistant.canvasNoPeerMatch", { ref: ref ?? "(no ref)" }));
       if (onCanvas(`peer-${peer.id}`, d))
-        return fail("That peer is already on the canvas.");
-      return ok("Added the existing peer.", d.dropExistingPeer(peer, at));
+        return fail(t("assistant.canvasPeerAlreadyOnCanvas"));
+      return ok(t("assistant.canvasAddedExistingPeer"), d.dropExistingPeer(peer, at));
     }
 
     case "existing_group": {
       const group = d.data.groups?.find((g) => g.id === ref);
-      if (!group) return fail(`No group matches ${ref ?? "(no ref)"}.`);
+      if (!group) return fail(t("assistant.canvasNoGroupMatch", { ref: ref ?? "(no ref)" }));
       if (onCanvas(`group-${group.id}`, d))
-        return fail(`Group “${group.name}” is already on the canvas.`);
+        return fail(t("assistant.canvasGroupAlreadyOnCanvas", { name: group.name }));
       const nodeId = d.dropExistingGroup(group, at);
       const joined =
         nodeId && item.members?.length
           ? await fillGroup(nodeId, item.members, d)
           : 0;
       return ok(
-        `Added the existing group “${group.name}”${
-          item.members?.length
-            ? ` and put ${joined} of ${item.members.length} in it`
-            : ""
-        }.`,
+        t("assistant.canvasAddedExistingGroup", {
+          name: group.name,
+          hasMembers: item.members?.length ? "true" : "false",
+          joined,
+          total: item.members?.length ?? 0,
+        }),
         nodeId,
       );
     }
@@ -888,7 +892,9 @@ async function addOne(
         .find((n) => n.id === item.network && isFrameNode(n));
       if (!frame)
         return fail(
-          `${item.network ?? "(no network)"} isn't a network frame — a resource group needs the network it belongs to.`,
+          t("assistant.canvasNotANetworkFrameResourceGroup", {
+            network: item.network ?? "(no network)",
+          }),
         );
       const taken = name ? groupNameTaken(name, d) : null;
       if (taken) return fail(taken);
@@ -897,18 +903,17 @@ async function addOne(
       );
       if (peers.length > 0) {
         return fail(
-          `A resource group inside a network holds that network's resources only, and ${peers.join(
-            ", ",
-          )} ${
-            peers.length === 1 ? "is a peer" : "are peers"
-          }. Nothing was added — put peers in an ordinary group (new_group).`,
+          t("assistant.canvasResourceGroupPeersRefused", {
+            peers: peers.join(", "),
+            count: peers.length,
+          }),
         );
       }
       const before = new Set(d.reactFlow.getNodes().map((n) => n.id));
       d.addResourceGroupToFrame(frame.id);
       await settle();
       const created = d.reactFlow.getNodes().find((n) => !before.has(n.id));
-      if (!created) return fail("Could not add the resource group.");
+      if (!created) return fail(t("assistant.canvasCouldNotAddResourceGroup"));
       if (name) {
         d.renameGroup(created, name);
         await settle();
@@ -917,8 +922,17 @@ async function addOne(
         ? await fillGroup(created.id, item.members, d)
         : 0;
       const network = (frame.data as { network?: Network })?.network;
-      const members = item.members?.length ? ` with ${joined} of ${item.members.length} of its resources` : "";
-      return ok(`Added the group${quoted(name)} inside “${network?.name ?? "the network"}”${members}.`, created.id);
+      return ok(
+        t("assistant.canvasAddedResourceGroup", {
+          hasName: name ? "true" : "false",
+          name: name ?? "",
+          network: network?.name ?? t("assistant.canvasTheNetwork"),
+          hasMembers: item.members?.length ? "true" : "false",
+          joined,
+          total: item.members?.length ?? 0,
+        }),
+        created.id,
+      );
     }
 
     case "new_group": {
@@ -926,14 +940,22 @@ async function addOne(
       if (taken) return fail(taken);
       // `addNewGroup` takes the top-left corner, not the centre like the others.
       const nodeId = d.addNewGroup({ x: at.x - 100, y: at.y - 30 }, name);
-      if (!nodeId) return fail("Could not add the group.");
+      if (!nodeId) return fail(t("assistant.canvasCouldNotAddGroup"));
 
       const added = item.members?.length
         ? await fillGroup(nodeId, item.members, d)
         : 0;
       const count = item.members?.length ?? 0;
-      const members = count ? ` with ${added} of ${count} ${plural(count, "member")}` : "";
-      return ok(`Added a new group${quoted(name)}${members}.`, nodeId);
+      return ok(
+        t("assistant.canvasAddedNewGroup", {
+          hasName: name ? "true" : "false",
+          name: name ?? "",
+          hasMembers: count ? "true" : "false",
+          added,
+          count,
+        }),
+        nodeId,
+      );
     }
 
     case "new_policy": {
@@ -953,9 +975,10 @@ async function addOne(
       }
       if (!created) {
         return fail(
-          `The policy${quoted(
-            name,
-          )} did not appear on the canvas, so nothing about it is confirmed. Read control_center_state before adding it again — it may still land, and then it has to be checked, not duplicated.`,
+          t("assistant.canvasPolicyDidNotAppear", {
+            hasName: name ? "true" : "false",
+            name: name ?? "",
+          }),
         );
       }
       const nodeId = created.id;
@@ -976,7 +999,12 @@ async function addOne(
       const rule = policyOn(nodeId, d)?.rules?.[0];
       if (!rule) {
         return {
-          ...fail(`The policy${quoted(name)} was added but can't be read back. Read control_center_state before describing it.`),
+          ...fail(
+            t("assistant.canvasPolicyNotReadable", {
+              hasName: name ? "true" : "false",
+              name: name ?? "",
+            }),
+          ),
           nodeId,
         };
       }
@@ -984,36 +1012,41 @@ async function addOne(
       const holds = narrowed
         ? `${rule.protocol}${
             takesPorts(rule.protocol)
-              ? portsLabel(rule.ports ?? [], rule.port_ranges)
-              : ", all ports"
+              ? portsLabel(rule.ports ?? [], rule.port_ranges, t)
+              : t("assistant.canvasPortsAll")
           }`
-        : "ALL protocols on ALL ports";
+        : t("assistant.canvasAllProtocolsAllPorts");
       if (!samePortRanges(rule.port_ranges, ranges)) {
         return {
           ...fail(
-            `The policy${quoted(name)} was added, but its port ranges did NOT land: it currently allows ${holds}, which is wider than asked. Set the ports on it with control_center_policy, or remove it — and don't describe it as restricted until that step succeeds.`,
+            t("assistant.canvasPortRangesDidNotLand", {
+              hasName: name ? "true" : "false",
+              name: name ?? "",
+              holds,
+            }),
           ),
           nodeId,
         };
       }
       return ok(
-        `Added a${narrowed ? "" : "n empty"} ${
-          rule.bidirectional === false ? "one-way " : ""
-        }policy${quoted(name)}. It allows ${holds}${
-          narrowed
-            ? ""
-            : " — call control_center_policy to narrow it before you describe it to the user"
-        }. Connect a source and a destination to it: a policy with only one side never deploys.`,
+        t("assistant.canvasAddedPolicy", {
+          empty: narrowed ? "false" : "true",
+          direction: rule.bidirectional === false ? "oneWay" : "twoWay",
+          hasName: name ? "true" : "false",
+          name: name ?? "",
+          holds,
+          narrowed: narrowed ? "true" : "false",
+        }),
         nodeId,
       );
     }
 
     case "existing_policy": {
       const policy = d.data.policies?.find((p: Policy) => p.id === ref);
-      if (!policy) return fail(`No policy matches ${ref ?? "(no ref)"}.`);
+      if (!policy) return fail(t("assistant.canvasNoPolicyMatch", { ref: ref ?? "(no ref)" }));
       d.dropExistingPolicy(policy, at);
       return ok(
-        `Added the policy “${policy.name}” together with its sources and destinations.`,
+        t("assistant.canvasAddedExistingPolicy", { name: policy.name }),
       );
     }
 
@@ -1022,16 +1055,22 @@ async function addOne(
         at,
         name ? { name, description: item.description } : undefined,
       );
-      return ok(`Added a new network${quoted(name)}.`, nodeId);
+      return ok(
+        t("assistant.canvasAddedNewNetwork", {
+          hasName: name ? "true" : "false",
+          name: name ?? "",
+        }),
+        nodeId,
+      );
     }
 
     case "existing_network": {
       const network = d.data.networks?.find((n: Network) => n.id === ref);
-      if (!network) return fail(`No network matches ${ref ?? "(no ref)"}.`);
+      if (!network) return fail(t("assistant.canvasNoNetworkMatch", { ref: ref ?? "(no ref)" }));
       if (onCanvas(`network-${network.id}`, d))
-        return fail(`Network “${network.name}” is already on the canvas.`);
+        return fail(t("assistant.canvasNetworkAlreadyOnCanvas", { name: network.name }));
       return ok(
-        `Added the existing network “${network.name}” as a frame with its resources.`,
+        t("assistant.canvasAddedExistingNetwork", { name: network.name }),
         d.dropExistingNetwork(network, at),
       );
     }
@@ -1039,7 +1078,7 @@ async function addOne(
     case "new_resource": {
       if (!item.address) {
         return fail(
-          "A resource needs an address (IP, CIDR or domain) — nothing was added. Add it again with a plausible address (inside the network's range if known) and tell the user what you assumed; they can correct it on the node.",
+          t("assistant.canvasResourceNeedsAddress"),
         );
       }
       const frame = item.network
@@ -1048,7 +1087,7 @@ async function addOne(
             .find((n) => n.id === item.network && isFrameNode(n))
         : undefined;
       if (item.network && !frame)
-        return fail(`No network frame matches ${item.network}.`);
+        return fail(t("assistant.canvasNoNetworkFrameMatch", { network: item.network }));
       const nodeId = frame
         ? d.addResourceToFrame(frame.id)
         : d.addDraftResource(at, {
@@ -1056,7 +1095,7 @@ async function addOne(
             address: item.address,
             description: item.description,
           });
-      if (!nodeId) return fail("Could not add the resource.");
+      if (!nodeId) return fail(t("assistant.canvasCouldNotAddResource"));
       await settle();
       const network = frame ? frameRef(frame) : { name: "" };
       d.saveDraftResource({
@@ -1068,9 +1107,10 @@ async function addOne(
         network,
       });
       return ok(
-        `Added the resource${
-          frame ? ` to “${network.name}”` : " — it still needs a network"
-        }.`,
+        t("assistant.canvasAddedResource", {
+          hasFrame: frame ? "true" : "false",
+          network: network.name,
+        }),
         nodeId,
       );
     }
@@ -1080,17 +1120,17 @@ async function addOne(
     case "new_provider": {
       const off = agentNetworkOff(d);
       if (off) return off;
-      const unbootstrappable = noClusterToBootstrap(await bootstrapCluster(deps));
+      const unbootstrappable = noClusterToBootstrap(await bootstrapCluster(deps), t);
       if (unbootstrappable) return unbootstrappable;
       const outcome = await d.requestProvider(at);
       if (!outcome) {
         return fail(
-          "The Connect Provider dialog was dismissed, so no provider was created and nothing was added to the canvas. Don't open it again — tell the user and stop there.",
+          t("assistant.canvasProviderDialogDismissed"),
         );
       }
       await settle();
       return ok(
-        `Connected the provider “${outcome.name}”. NetBird holds its API key; agents reach it over the account's endpoint, with no key of their own.`,
+        t("assistant.canvasConnectedProvider", { name: outcome.name }),
         outcome.nodeId,
       );
     }
@@ -1099,10 +1139,10 @@ async function addOne(
       const off = agentNetworkOff(d);
       if (off) return off;
       const provider = d.agentProviders?.find((p: AIProvider) => p.id === ref);
-      if (!provider) return fail(`No AI provider matches ${ref ?? "(no ref)"}.`);
+      if (!provider) return fail(t("assistant.canvasNoProviderMatch", { ref: ref ?? "(no ref)" }));
       const nodeId = `provider-${provider.id}`;
       if (onCanvas(nodeId, d))
-        return fail(`Provider “${provider.name}” is already on the canvas.`);
+        return fail(t("assistant.canvasProviderAlreadyOnCanvas", { name: provider.name }));
       d.placeProviderNode(
         {
           id: provider.id,
@@ -1113,7 +1153,7 @@ async function addOne(
         },
         at,
       );
-      return ok(`Added the provider “${provider.name}”.`, nodeId);
+      return ok(t("assistant.canvasAddedProvider", { name: provider.name }), nodeId);
     }
 
     case "new_agent_policy": {
@@ -1126,9 +1166,10 @@ async function addOne(
       await settle();
       markByAssistant(d, [nodeId]);
       return ok(
-        `Added an agent policy${
-          name ? ` “${name}”` : ""
-        }. Connect a source group to it and it to a provider: one with a side missing never deploys.`,
+        t("assistant.canvasAddedAgentPolicy", {
+          hasName: name ? "true" : "false",
+          name: name ?? "",
+        }),
         nodeId,
       );
     }
@@ -1137,20 +1178,20 @@ async function addOne(
       const off = agentNetworkOff(d);
       if (off) return off;
       const policy = d.agentPolicies?.find((p: AgentPolicy) => p.id === ref);
-      if (!policy) return fail(`No agent policy matches ${ref ?? "(no ref)"}.`);
+      if (!policy) return fail(t("assistant.canvasNoAgentPolicyMatch", { ref: ref ?? "(no ref)" }));
       const nodeId = `agent-policy-${policy.id}`;
       if (onCanvas(nodeId, d))
-        return fail(`Agent policy “${policy.name}” is already on the canvas.`);
+        return fail(t("assistant.canvasAgentPolicyAlreadyOnCanvas", { name: policy.name }));
       d.drawAgentPolicyOnCanvas(policy, at);
       await settle();
       return ok(
-        `Added the agent policy “${policy.name}” together with its source groups and providers.`,
+        t("assistant.canvasAddedExistingAgentPolicy", { name: policy.name }),
         nodeId,
       );
     }
 
     default:
-      return fail(`Unknown kind “${kind}”.`);
+      return fail(t("assistant.canvasUnknownKind", { kind }));
   }
 }
 
@@ -1158,7 +1199,7 @@ const agentNetworkOff = (d: BridgeDeps): AgentStepResult | null =>
   d.agentNetworkEnabled
     ? null
     : fail(
-        "Agent Network isn't enabled on this account, so there are no AI providers or agent policies to work with.",
+        d.t("assistant.canvasAgentNetworkOff"),
       );
 
 const CLUSTER_WAIT_MS = 8000;
@@ -1172,19 +1213,20 @@ async function bootstrapCluster(deps: Deps): Promise<BridgeDeps["bootstrapCluste
 
 const noClusterToBootstrap = (
   cluster: BridgeDeps["bootstrapCluster"],
+  t: Translate,
 ): AgentStepResult | null => {
   const { ready, bootstrapped, canReadDomains, noClustersAvailable, clustersLackPrivateCapability } =
     cluster;
   if (!ready || bootstrapped || !noClustersAvailable) return null;
   if (!canReadDomains) {
     return fail(
-      "This account has no Agent Network endpoint yet, and the first provider has to create one on a proxy cluster — which this role can't read. Tell the user an account admin has to connect the first provider, and stop.",
+      t("assistant.canvasClusterNotReadable"),
     );
   }
   return fail(
     clustersLackPrivateCapability
-      ? "This account has no Agent Network endpoint yet, and the first provider has to create one on a proxy cluster. The account has clusters but none of them supports private services, which the agent-network gateway needs. Tell the user to set one up under Reverse Proxy first, and stop — don't open the Connect Provider dialog."
-      : "This account has no Agent Network endpoint yet, and the first provider has to create one on a proxy cluster — there isn't one. Tell the user to create a proxy cluster under Reverse Proxy first, and stop — don't open the Connect Provider dialog.",
+      ? t("assistant.canvasClustersLackCapability")
+      : t("assistant.canvasNoCluster"),
   );
 };
 
@@ -1272,65 +1314,66 @@ async function nodeOne(
   deps: Deps,
 ): Promise<AgentStepResult> {
   const d = deps();
+  const t = d.t;
   const target = d.reactFlow.getNodes().find((n) => n.id === action.node);
 
   if (!target && action.action === "add_to_group") {
-    if (!d.draft.isDraft) return fail(GROUPS_NEED_DRAFT);
+    if (!d.draft.isDraft) return fail(t("assistant.canvasGroupMembershipDraft"));
     return assignEntityToGroup(action, d);
   }
 
-  if (!target) return fail(`Nothing on the canvas with id ${action.node}.`);
+  if (!target) return fail(t("assistant.canvasNothingWithId", { id: action.node }));
 
   const draftOnly = (): AgentStepResult | null =>
     d.draft.isDraft
       ? null
       : fail(
-          `“${action.action}” only works in a draft — the live canvas mirrors the account.`,
+          t("assistant.canvasDraftOnlyAction", { action: action.action }),
         );
 
   switch (action.action) {
     case "focus":
       d.setSelectedDestinationGroup("");
       d.setFocusedNodeId(target.id);
-      return ok(`Focused ${refOf(target)}.`);
+      return ok(t("assistant.canvasFocused", { node: refOf(target) }));
 
     case "unfocus":
       d.setFocusedNodeId("");
-      return ok("Cleared the focus.");
+      return ok(t("assistant.canvasClearedFocus"));
 
     case "details": {
       if (isGroupNode(target)) {
         const group = getNodeGroup(target);
         d.setSelectedPeerPanel("");
         d.setSelectedDestinationGroup(group?.id || target.id);
-        return ok(`Opened the details panel for “${group?.name}”.`);
+        return ok(t("assistant.canvasOpenedDetailsPanel", { name: group?.name ?? "" }));
       }
       const peer =
         (target.data as { peer?: Peer })?.peer ?? getPlaceholderPeer(target);
       if (peer?.id) {
         d.setSelectedDestinationGroup("");
         d.setSelectedPeerPanel(peer.id);
-        return ok(`Opened the groups panel for ${refOf(target)}.`);
+        return ok(t("assistant.canvasOpenedGroupsPanel", { node: refOf(target) }));
       }
-      return fail("That node has no details panel.");
+      return fail(t("assistant.canvasNoDetailsPanel"));
     }
 
     case "move": {
       const blocked = draftOnly();
       if (blocked) return blocked;
-      if (!action.position) return fail("Move needs a position.");
+      if (!action.position) return fail(t("assistant.canvasMoveNeedsPosition"));
       const position = action.position;
       d.reactFlow.setNodes((prev) =>
         prev.map((n) => (n.id === target.id ? { ...n, position } : n)),
       );
-      return ok(`Moved ${refOf(target)}.`);
+      return ok(t("assistant.canvasMoved", { node: refOf(target) }));
     }
 
     case "rename": {
       const blocked = draftOnly();
       if (blocked) return blocked;
       const name = action.name?.trim();
-      if (!name) return fail("Rename needs a name.");
+      if (!name) return fail(t("assistant.canvasRenameNeedsName"));
       return rename(target, name, d);
     }
 
@@ -1340,14 +1383,15 @@ async function nodeOne(
       if (blocked) return blocked;
       if (target.type !== NodeType.ResourceNode) {
         return fail(
-          "Only resources can be enabled or disabled from here — a policy is toggled in its editor.",
+          t("assistant.canvasOnlyResourcesToggle"),
         );
       }
       d.setResourceEnabled(target.id, action.action === "enable");
       return ok(
-        `${action.action === "enable" ? "Enabled" : "Disabled"} ${refOf(
-          target,
-        )}.`,
+        t("assistant.canvasToggled", {
+          state: action.action === "enable" ? "enabled" : "disabled",
+          node: refOf(target),
+        }),
       );
     }
 
@@ -1356,9 +1400,7 @@ async function nodeOne(
       if (blocked) return blocked;
       if (!d.canRemoveNode(target)) {
         return fail(
-          `${refOf(
-            target,
-          )} can't be taken off the canvas — an existing resource inside a network can only be deleted.`,
+          t("assistant.canvasCannotRemove", { node: refOf(target) }),
         );
       }
       const keyed = liveSetupKeyRefusal(target, d);
@@ -1366,14 +1408,14 @@ async function nodeOne(
       const before = policyState(d);
       d.removeNode(target);
       if (isPolicyCard(target)) {
-        return ok(`Removed ${refOf(target)} from the draft.`);
+        return ok(t("assistant.canvasRemovedFromDraft", { node: refOf(target) }));
       }
       const caused = await policyFallout(before, deps);
       return ok(
-        `Removed ${refOf(target)} from the canvas. ${
-          caused ||
-          "No policy changed as a result, and nothing in the account will be deleted."
-        }`,
+        t("assistant.canvasRemovedFromCanvas", {
+          node: refOf(target),
+          fallout: caused || t("assistant.canvasNoPolicyChangedDelete"),
+        }),
       );
     }
 
@@ -1387,7 +1429,10 @@ async function nodeOne(
       if (isPolicyCard(target)) return result;
       const caused = await policyFallout(before, deps);
       return ok(
-        `${result.detail} ${caused || "No policy changed as a result."}`,
+        t("assistant.canvasDeletedWithFallout", {
+          detail: result.detail,
+          fallout: caused || t("assistant.canvasNoPolicyChanged"),
+        }),
       );
     }
 
@@ -1396,13 +1441,13 @@ async function nodeOne(
       if (blocked) return blocked;
       const group = d.reactFlow.getNodes().find((n) => n.id === action.group);
       if (!group || !isGroupNode(group))
-        return fail(`${action.group ?? "(no group)"} isn't a group node.`);
+        return fail(t("assistant.canvasNotAGroupNode", { group: action.group ?? "(no group)" }));
       const { peer, resource, itemId } = resolveMember(target.id, d);
       if (!itemId)
-        return fail("Only peers and resources can join a group.");
+        return fail(t("assistant.canvasOnlyPeersJoinGroup"));
       if (peer && group.type === NodeType.ResourceGroupNode)
         return fail(
-          `${refOf(target)} is a peer. A resource group inside a network holds that network's resources only, so nothing was added. Put peers in an ordinary group (new_group).`,
+          t("assistant.canvasPeerIntoResourceGroup", { node: refOf(target) }),
         );
       d.addMemberToGroup(group, {
         peer,
@@ -1420,15 +1465,18 @@ async function nodeOne(
       }
       if (!filled || !groupContainsItem(filled, itemId))
         return fail(
-          `${refOf(target)} did not join “${getNodeGroup(group)?.name}” — it may already be in it.`,
+          t("assistant.canvasDidNotJoin", {
+            node: refOf(target),
+            name: getNodeGroup(group)?.name ?? "",
+          }),
         );
       const kept = onCanvas(target.id, d);
       return ok(
-        `Added ${refOf(target)} to “${getNodeGroup(group)?.name}” — ${
-          kept
-            ? "its row stays in its network frame"
-            : "its own card is now part of the group"
-        }.`,
+        t("assistant.canvasAddedToGroup", {
+          node: refOf(target),
+          name: getNodeGroup(group)?.name ?? "",
+          kept: kept ? "framed" : "card",
+        }),
       );
     }
 
@@ -1439,14 +1487,14 @@ async function nodeOne(
         .getNodes()
         .find((n) => n.id === action.network && isFrameNode(n));
       if (!frame)
-        return fail(`${action.network ?? "(no network)"} isn't a network frame.`);
+        return fail(t("assistant.canvasNotANetworkFrame", { network: action.network ?? "(no network)" }));
 
       const group = isGroupNode(target) ? getNodeGroup(target) : undefined;
       const peer = group
         ? undefined
         : (target.data as { peer?: Peer })?.peer ?? getPlaceholderPeer(target);
       if (!peer && !group)
-        return fail("Only a peer or a group can route a network.");
+        return fail(t("assistant.canvasOnlyPeerOrGroupRoutes"));
 
       d.addRouterFromSelection({
         networkNodeId: frame.id,
@@ -1459,54 +1507,55 @@ async function nodeOne(
       const network = (frame.data as { network?: Network })?.network;
       const pending = peer && isPlaceholderPeer(peer);
       return ok(
-        `${refOf(target)} now routes “${network?.name ?? "the network"}”${
-          pending ? " — it still has to be installed before this deploys" : ""
-        }.`,
+        t("assistant.canvasNowRoutes", {
+          node: refOf(target),
+          network: network?.name ?? t("assistant.canvasTheNetwork"),
+          pending: pending ? "true" : "false",
+        }),
       );
     }
 
     default:
-      return fail(`Unknown node action “${action.action}”.`);
+      return fail(t("assistant.canvasUnknownNodeAction", { action: action.action }));
   }
 }
 
 function rename(target: Node, name: string, d: BridgeDeps): AgentStepResult {
+  const t = d.t;
   if (isGroupNode(target)) {
     const group = getNodeGroup(target);
     if (isSystemAllGroup(group, d)) {
-      return fail("The “All” group is system-managed and can't be renamed.");
+      return fail(t("assistant.canvasAllNotRenamable"));
     }
     if (!canRenameGroup(group)) {
       return fail(
-        `Group “${group?.name}” is synced from the identity provider, so its name can't be changed here — the API refuses the rename.`,
+        t("assistant.canvasIdpGroupNotRenamable", { name: group?.name ?? "" }),
       );
     }
     const taken = groupNameTaken(name, d, target.id);
     if (taken) return fail(taken);
     d.renameGroup(target, name);
-    return ok(`Renamed group “${group?.name}” to “${name}”.`);
+    return ok(t("assistant.canvasRenamedGroup", { from: group?.name ?? "", to: name }));
   }
   if ((target.data as { placeholderKind?: string })?.placeholderKind) {
     d.renamePlaceholder(target.id, name);
-    return ok(`Renamed the placeholder to “${name}”.`);
+    return ok(t("assistant.canvasRenamedPlaceholder", { name }));
   }
   if (target.id.startsWith("resource-new-")) {
     d.renameResource(target.id, name);
-    return ok(`Renamed the resource to “${name}”.`);
+    return ok(t("assistant.canvasRenamedResource", { name }));
   }
   if (isDraftNetworkNode(target)) {
     d.renameDraftNetwork(target, name);
-    return ok(`Renamed the network to “${name}”.`);
+    return ok(t("assistant.canvasRenamedNetwork", { name }));
   }
   if (canRenamePeerNode(target)) {
     return fail(
-      "Renaming an installed peer changes the account, so it isn't a draft action — the user can do it from the peer's own menu.",
+      t("assistant.canvasPeerRenameNotDraft"),
     );
   }
   return fail(
-    `${refOf(
-      target,
-    )} can't be renamed in a draft — only draft groups, placeholders, draft resources and draft networks can.`,
+    t("assistant.canvasCannotRename", { node: refOf(target) }),
   );
 }
 
@@ -1525,12 +1574,10 @@ function liveSetupKeyRefusal(
   guarded = liveSetupKeyGuards(d.reactFlow.getNodes()),
 ): string | null {
   if (!guarded.has(target.id)) return null;
-  const where = holdsLiveSetupKey(target.data)
-    ? "carries a generated setup key"
-    : "contains a row that carries a generated setup key";
-  return `${refOf(
-    target,
-  )} ${where} (an install command may already be in use), and taking it off the canvas revokes that live key immediately — not on deploy. The user has to remove it themselves from the node's menu; tell them so and leave it.`;
+  return d.t("assistant.canvasSetupKeyGuard", {
+    node: refOf(target),
+    where: holdsLiveSetupKey(target.data) ? "self" : "row",
+  });
 }
 
 function deleteRefusal(
@@ -1538,20 +1585,21 @@ function deleteRefusal(
   d: BridgeDeps,
   guarded?: Set<string>,
 ): string | null {
+  const t = d.t;
   if (isGroupNode(target)) {
     const group = getNodeGroup(target);
     if (isSystemAllGroup(group, d)) {
-      return "The “All” group is system-managed and can't be deleted.";
+      return t("assistant.canvasAllNotDeletable");
     }
     if (group && !isNewGroup(group) && !d.canDeleteGroup(group)) {
-      return `Group “${group.name}” can't be deleted: it is synced from the identity provider, still in use in the account (peers, users, resources, policies, routes, DNS or setup keys), or this role may not delete groups. Nothing was changed — a group DELETE the API would refuse must not strip policies first. To retire it, take it out of the policies and other objects that use it, then delete it.`;
+      return t("assistant.canvasGroupNotDeletable", { name: group.name });
     }
   }
   const keyed = liveSetupKeyRefusal(target, d, guarded);
   if (keyed) return keyed;
   if (isGroupNode(target)) return null;
   if (isExistingResource(target)) return null;
-  return d.canRemoveNode(target) ? null : `${refOf(target)} can't be removed.`;
+  return d.canRemoveNode(target) ? null : t("assistant.canvasCannotBeRemoved", { node: refOf(target) });
 }
 
 const isExistingResource = (target: Node) =>
@@ -1559,21 +1607,22 @@ const isExistingResource = (target: Node) =>
   !target.id.startsWith("resource-new-");
 
 function deleteInDraft(target: Node, d: BridgeDeps): AgentStepResult {
+  const t = d.t;
   if (isGroupNode(target)) {
     const group = getNodeGroup(target);
     d.deleteGroup(target);
     return ok(
       isNewGroup(group)
-        ? `Removed the draft group “${group?.name}”.`
-        : `Marked group “${group?.name}” for deletion.`,
+        ? t("assistant.canvasRemovedDraftGroup", { name: group?.name ?? "" })
+        : t("assistant.canvasMarkedGroupForDeletion", { name: group?.name ?? "" }),
     );
   }
   if (isExistingResource(target)) {
     d.deleteResource(target.id);
-    return ok(`Marked ${refOf(target)} for deletion.`);
+    return ok(t("assistant.canvasMarkedForDeletion", { node: refOf(target) }));
   }
   d.removeNode(target);
-  return ok(`Removed ${refOf(target)} from the draft.`);
+  return ok(t("assistant.canvasRemovedFromDraft", { node: refOf(target) }));
 }
 
 const isPolicyCard = (node: Node) =>
@@ -1635,6 +1684,7 @@ async function policyFallout(
   return consequencesText(
     policyConsequences(before.changes, d.changes),
     stripped,
+    d.t,
   );
 }
 
@@ -1774,9 +1824,6 @@ async function revealNode(nodeId: string, d: BridgeDeps) {
   });
 }
 
-const GROUPS_NEED_DRAFT =
-  "Group membership is a draft action — start a draft first.";
-
 // Not `addMemberToGroup`: a user's membership lives on the user (`auto_groups`),
 // and that writer silently ignores anything but a peer or resource.
 function assignUserToGroup(
@@ -1784,14 +1831,18 @@ function assignUserToGroup(
   group: Node,
   d: BridgeDeps,
 ): AgentStepResult {
+  const t = d.t;
   const groupData = getNodeGroup(group);
-  const label = user.name || user.email || user.id || "that user";
-  if (!user.id) return fail(`${label} has no id to assign.`);
+  const label = user.name || user.email || user.id || t("assistant.canvasThatUser");
+  if (!user.id) return fail(t("assistant.canvasUserHasNoId", { label }));
 
   const ref = groupData?.id || (d.draft.isDraft ? groupData?.name : undefined);
   if (!ref)
     return fail(
-      `Can't reference “${groupData?.name ?? "that group"}” for user membership.`,
+      t("assistant.canvasCannotReferenceGroup", {
+        hasName: groupData?.name ? "true" : "false",
+        name: groupData?.name ?? "",
+      }),
     );
 
   // A draft group has no id yet, so the ref above is its name. The changeset
@@ -1805,7 +1856,7 @@ function assignUserToGroup(
       : (user.auto_groups ?? []);
   if (current.includes(ref)) {
     return ok(
-      `${label} is already in “${groupData?.name}” — nothing to change.`,
+      t("assistant.canvasUserAlreadyInGroup", { label, name: groupData?.name ?? "" }),
     );
   }
 
@@ -1817,16 +1868,17 @@ function assignUserToGroup(
     addedGroupNames: [groupData?.name ?? ""],
     removedGroupNames: [],
   });
-  return ok(`Added the user ${label} to “${groupData?.name}”.`);
+  return ok(t("assistant.canvasAddedUserToGroup", { label, name: groupData?.name ?? "" }));
 }
 
 async function assignEntityToGroup(
   action: AgentNodeAction,
   d: BridgeDeps,
 ): Promise<AgentStepResult> {
+  const t = d.t;
   const group = d.reactFlow.getNodes().find((n) => n.id === action.group);
   if (!group || !isGroupNode(group))
-    return fail(`${action.group ?? "(no group)"} isn't a group node.`);
+    return fail(t("assistant.canvasNotAGroupNode", { group: action.group ?? "(no group)" }));
 
   const peer = d.data.peers?.find((p: Peer) => p.id === action.node);
   const resource = peer
@@ -1840,14 +1892,14 @@ async function assignEntityToGroup(
   }
   if (!peer && !resource) {
     return fail(
-      `${action.node} is neither a node on the canvas nor a peer, resource or user in the account.`,
+      t("assistant.canvasNotAPeerResourceOrUser", { node: action.node }),
     );
   }
 
   const itemId = action.node;
   if (groupContainsItem(group, itemId)) {
     return ok(
-      `Already in “${getNodeGroup(group)?.name}” — nothing to change.`,
+      t("assistant.canvasAlreadyInGroup", { name: getNodeGroup(group)?.name ?? "" }),
     );
   }
 
@@ -1879,13 +1931,19 @@ async function assignEntityToGroup(
   }
   if (!filled || !groupContainsItem(filled, itemId)) {
     return fail(
-      `${what} did not join “${
-        getNodeGroup(group)?.name
-      }” — that group doesn't take members this way. Nothing changed.`,
+      t("assistant.canvasJoinRefused", {
+        what,
+        name: getNodeGroup(group)?.name ?? "",
+      }),
     );
   }
-  const note = card ? " — its card is now part of the group" : "";
-  return ok(`Added ${what} to “${getNodeGroup(group)?.name}”${note}.`);
+  return ok(
+    t("assistant.canvasAddedEntityToGroup", {
+      what,
+      name: getNodeGroup(group)?.name ?? "",
+      kept: card ? "card" : "plain",
+    }),
+  );
 }
 
 function groupNameTaken(
@@ -1894,7 +1952,7 @@ function groupNameTaken(
   exceptNodeId?: string,
 ): string | null {
   if (name.trim().toLowerCase() === "all")
-    return "“All” is the system group's name and can't be reused.";
+    return d.t("assistant.canvasAllNameReserved");
   const own = exceptNodeId
     ? getNodeGroup(d.reactFlow.getNodes().find((n) => n.id === exceptNodeId))
     : undefined;
@@ -1914,7 +1972,7 @@ function groupNameTaken(
         c.name !== ownName,
     );
   return clash
-    ? `A group called “${name}” already exists — pick another name.`
+    ? d.t("assistant.canvasGroupNameTaken", { name })
     : null;
 }
 
@@ -1959,17 +2017,18 @@ function editLanded(edit: AgentPolicyEdit, policy: Policy | undefined): boolean 
 }
 
 function editPolicy(edit: AgentPolicyEdit, d: BridgeDeps): AgentStepResult {
+  const t = d.t;
   const node = d.reactFlow.getNodes().find((n) => n.id === edit.node);
   const current = (node?.data as { policy?: Policy })?.policy;
   if (!node || !current)
-    return fail(`${edit.node} isn't a policy on the canvas.`);
+    return fail(t("assistant.canvasNotAPolicy", { node: edit.node }));
 
   const rule = current.rules?.[0];
-  if (!rule) return fail("That policy has no rule to edit.");
+  if (!rule) return fail(t("assistant.canvasNoRuleToEdit"));
 
   if (edit.bidirectional === true && destinationIsResourceOnly(rule, d)) {
     return fail(
-      "That policy's destination is a network resource, and resource access is one-way — the same lock the policy editor applies. Left it one-way.",
+      t("assistant.canvasDestinationResourceOneWay"),
     );
   }
 
@@ -1979,7 +2038,7 @@ function editPolicy(edit: AgentPolicyEdit, d: BridgeDeps): AgentStepResult {
   const portsAllowed = takesPorts(protocol);
   if (given && !portsAllowed) {
     return fail(
-      `Ports need protocol tcp or udp — “${protocol}” takes none. Nothing changed.`,
+      t("assistant.canvasPortsNeedTcpUdp", { protocol }),
     );
   }
 
@@ -2012,13 +2071,15 @@ function editPolicy(edit: AgentPolicyEdit, d: BridgeDeps): AgentStepResult {
 
   d.updateDraftPolicy(next);
 
-  const landed = `${protocol}${portsLabel(ports, ranges)}${
-    next.rules?.[0]?.bidirectional ? ", both directions" : ""
+  const landed = `${protocol}${portsLabel(ports, ranges, t)}${
+    next.rules?.[0]?.bidirectional ? t("assistant.canvasBothDirections") : ""
   }`;
   return ok(
-    `Updated policy “${next.name}”${
-      edit.enabled === false ? " (disabled)" : ""
-    } — it now allows ${landed}.`,
+    t("assistant.canvasUpdatedPolicy", {
+      name: next.name,
+      disabled: edit.enabled === false ? "true" : "false",
+      landed,
+    }),
     node.id,
   );
 }
@@ -2146,46 +2207,50 @@ function describeNode(
 const kindsOf = (from: Node, to: Node) =>
   new Set([from, to].map((n) => KINDS[n.type ?? ""] ?? "other"));
 
-function dialogNote(from: Node, to: Node): string {
+function dialogNote(from: Node, to: Node, t: Translate): string {
   const kinds = kindsOf(from, to);
   if (kinds.has("agent-policy")) {
-    return " That agent policy already has a source group and holds exactly one, so a replace confirmation opened for the user to answer.";
+    return t("assistant.canvasDialogAgentPolicy");
   }
   if (kinds.has("provider")) {
-    return " There was no agent policy between them, so the agent-policy wizard opened for the user to finish.";
+    return t("assistant.canvasDialogWizard");
   }
   if (!kinds.has("policy")) {
-    return " Neither side is a policy, so the create-policy dialog opened for the user to finish.";
+    return t("assistant.canvasDialogCreatePolicy");
   }
   if (kinds.has("network")) {
-    return " A network has several possible destinations, so the picker opened for the user to choose one.";
+    return t("assistant.canvasDialogPicker");
   }
-  return " A dialog opened for the user to finish.";
+  return t("assistant.canvasDialogGeneric");
 }
 
-function nothingConnected(from: Node, to: Node, sourceHandle: string): string {
+function nothingConnected(from: Node, to: Node, sourceHandle: string, t: Translate): string {
   const policyNode = [to, from].find((n) => n.type === NodeType.PolicyNode);
   if (policyNode) {
     const other = policyNode.id === from.id ? to : from;
     const side = connectSide(policyNode.id === from.id, sourceHandle);
     const policy = (policyNode.data as { policy?: Policy })?.policy;
-    return `Nothing was connected: ${refOf(other)} was NOT added to policy ${refOf(
-      policyNode,
-    )} — ${describePolicySide(policy, side)}. The policy is unchanged.`;
+    return t("assistant.canvasNothingWasConnectedSide", {
+      other: refOf(other),
+      policy: refOf(policyNode),
+      reason: describePolicySide(policy, side, t),
+    });
   }
   const kinds = kindsOf(from, to);
-  let why = "that pair can't be linked, or it already is";
+  let why = t("assistant.canvasWhyGeneric");
   if (kinds.has("agent-policy")) {
     why =
       kinds.has("provider") || kinds.has("group")
-        ? "the agent policy already has it"
-        : "an agent policy only takes a group (source) or a provider (destination)";
+        ? t("assistant.canvasWhyAgentPolicyHasIt")
+        : t("assistant.canvasWhyAgentPolicyEnds");
   } else if (kinds.has("provider") && !kinds.has("group")) {
-    why = "only a group or an agent policy can reach a provider";
+    why = t("assistant.canvasWhyProviderEnds");
   }
-  return `Nothing was connected between ${refOf(from)} and ${refOf(
-    to,
-  )}: ${why}. No dialog opened and nothing changed.`;
+  return t("assistant.canvasNothingConnectedWhy", {
+    from: refOf(from),
+    to: refOf(to),
+    why,
+  });
 }
 
 function connectEvidence(d: BridgeDeps): ConnectEvidence {
@@ -2223,26 +2288,26 @@ const openDialogCount = (): number =>
   ).length;
 
 async function leaveDraft(d: BridgeDeps): Promise<AgentStepResult> {
+  const t = d.t;
   const artifacts =
     d.hasPendingArtifacts ||
     d.reactFlow.getNodes().some((n) => holdsSessionArtifacts(n.data));
   if (artifacts && d.changes.length === 0) {
     const agreed = await d.confirm({
-      title: "Leave the draft?",
-      description:
-        "This draft generated setup keys for devices that were not installed yet. Leaving deletes those keys and their temporary groups, so an install command you already copied stops working.",
-      confirmText: "Leave draft",
-      cancelText: "Stay",
+      title: t("assistant.canvasLeaveDraftTitle"),
+      description: t("assistant.canvasLeaveDraftDescription"),
+      confirmText: t("assistant.canvasLeaveDraftConfirm"),
+      cancelText: t("assistant.canvasLeaveDraftStay"),
       type: "warning",
     });
     if (!agreed) {
-      return fail("The user chose to keep the draft — still in draft mode.");
+      return fail(t("assistant.canvasUserKeptDraft"));
     }
   }
   const left = await d.discardAndExit();
   return left
-    ? ok("Left draft mode; the draft was discarded.")
-    : fail("The user chose to keep the draft — still in draft mode.");
+    ? ok(t("assistant.canvasLeftDraftDiscarded"))
+    : fail(t("assistant.canvasUserKeptDraft"));
 }
 
 // The connect rules read the side off the start handle, and silently drop a
@@ -2280,8 +2345,9 @@ function resolveSubject(
   target: string | undefined,
   d: BridgeDeps,
 ): { id?: string; detail: string } {
+  const t = d.t;
   const userId = d.canvas.loggedInUser?.id;
-  if (!target) return { detail: `Opened the ${view} view.` };
+  if (!target) return { detail: t("assistant.canvasOpenedView", { view }) };
 
   if (view === "peers") {
     const peer =
@@ -2289,8 +2355,8 @@ function resolveSubject(
         ? d.data.peers?.find((p: Peer) => p.user_id === userId)
         : d.data.peers?.find((p: Peer) => p.id === target);
     return peer
-      ? { id: peer.id, detail: "Opened the peer view for that device." }
-      : { detail: `No peer matches ${target}.` };
+      ? { id: peer.id, detail: t("assistant.canvasOpenedPeerForDevice") }
+      : { detail: t("assistant.canvasNoPeerMatch", { ref: target }) };
   }
   if (view === "users") {
     const user =
@@ -2298,16 +2364,16 @@ function resolveSubject(
         ? d.data.users?.find((u) => u.id === userId)
         : d.data.users?.find((u) => u.id === target);
     return user
-      ? { id: user.id, detail: "Opened the user view for that user." }
-      : { detail: `No user matches ${target}.` };
+      ? { id: user.id, detail: t("assistant.canvasOpenedUserForUser") }
+      : { detail: t("assistant.canvasNoUserMatch", { ref: target }) };
   }
   if (view === "groups") {
     const group = d.data.groups?.find(
       (g: Group) => g.id === target || g.name === target,
     );
     return group
-      ? { id: group.id, detail: `Opened the group view for “${group.name}”.` }
-      : { detail: `No group matches ${target}.` };
+      ? { id: group.id, detail: t("assistant.canvasOpenedGroupForGroup", { name: group.name }) }
+      : { detail: t("assistant.canvasNoGroupMatch", { ref: target }) };
   }
-  return { detail: `Opened the ${view} view.` };
+  return { detail: t("assistant.canvasOpenedView", { view }) };
 }

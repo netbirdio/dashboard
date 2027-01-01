@@ -12,9 +12,11 @@ import { BugPlay, ChevronDown } from "lucide-react";
 import React, { useState } from "react";
 import { usePeer } from "@/contexts/PeerProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { CreateDebugJobModalContent } from "../jobs/CreateDebugJobModal";
 
 export const RemoteJobDropdownButton = () => {
+  const t = useTranslations();
   const [modal, setModal] = useState(false);
   const { peer } = usePeer();
   const { permission } = usePermissions();
@@ -39,7 +41,7 @@ export const RemoteJobDropdownButton = () => {
           }}
         >
           <Button variant={"primary"} disabled={disabled}>
-            Run Remote Job
+            {t("peer.runRemoteJob")}
             <ChevronDown size={16} />
           </Button>
         </DropdownMenuTrigger>
@@ -52,10 +54,18 @@ export const RemoteJobDropdownButton = () => {
                 }
               >
                 <div>
-                  Peer{" "}
-                  <span className={"text-nb-gray-100 dark:text-white font-medium"}>{peer.name}</span>{" "}
-                  is currently offline. Please connect the peer to run remote
-                  jobs.
+                  {t.rich("peer.offlineRemoteJobs", {
+                    name: peer.name,
+                    peer: (chunks) => (
+                      <span
+                        className={
+                          "text-nb-gray-100 dark:text-white font-medium"
+                        }
+                      >
+                        {chunks}
+                      </span>
+                    ),
+                  })}
                 </div>
               </div>
               <DropdownMenuSeparator />
@@ -73,10 +83,10 @@ export const RemoteJobDropdownButton = () => {
                 size={"small"}
               />
               <div className={"flex flex-col text-left"}>
-                <div className={"text-left text-nb-gray-100 dark:text-white"}>Debug Bundle</div>
-                <div className={"text-xs"}>
-                  Collect debug information for troubleshooting
+                <div className={"text-left text-nb-gray-100 dark:text-white"}>
+                  {t("peer.debugBundle")}
                 </div>
+                <div className={"text-xs"}>{t("peer.debugBundleDesc")}</div>
               </div>
             </div>
           </DropdownMenuItem>

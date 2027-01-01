@@ -2,6 +2,8 @@
 
 import type { InputResponse, MessageStreamEvent } from "eve/client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import type { Translate } from "@/i18n/translate";
 import { useAssistantContext } from "../contexts/AssistantContext";
 import { beginAgentTurn } from "../lib/canvas";
 import type { ChatStatus } from "../lib/chat-session";
@@ -20,7 +22,7 @@ import {
   readNetbirdApi,
   searchAccount,
 } from "../lib/reads";
-import { describeAssistantError, ERROR_MESSAGES } from "../lib/session-client";
+import { describeAssistantError, ERROR_LABELS } from "../lib/session-client";
 import type { BrowserToolContext } from "../lib/tools";
 import { redactResult, restoreToolInput, type Vault } from "../lib/vault";
 
@@ -40,12 +42,15 @@ type BrowserResult = BrowserResults["browserResults"][number];
 interface BrowserToolQueueDeps {
   execute: (call: BrowserCall) => Promise<ToolOutcome>;
   deliver: (responses: InputResponse[], results: BrowserResult[]) => Promise<void>;
+  translate: () => Translate;
   onBusyChange?: (busy: boolean) => void;
   onDeliveryFailed?: (err: unknown) => void;
 }
 
 const RESULTS_BUDGET_BYTES = CHAT_REQUEST_MAX_BYTES - 16 * 1024;
-const TOO_LARGE = "[The result was too large to send. Narrow the read with a filter instead of repeating it.]";
+// Kept as a function so the note follows the active locale; identity compares use the same call.
+const tooLargeNote = (t: Translate) =>
+  t("assistant.resultTooLarge");
 const DELIVERY_ATTEMPTS = 3;
 
 const utf8 = new TextEncoder();
@@ -59,14 +64,15 @@ const statusOf = (err: unknown): number | undefined => {
 type Ran = { call: BrowserCall; outcome: ToolOutcome };
 
 // An oversized result is replaced by a note, never cut: the agent could not re-profile cut JSON.
-function requests(entries: Ran[]): Ran[][] {
+function requests(entries: Ran[], t: Translate): Ran[][] {
+  const tooLarge = tooLargeNote(t);
   const out: Ran[][] = [];
   let current: Ran[] = [];
   let left = RESULTS_BUDGET_BYTES;
   for (const entry of entries) {
     const { content } = entry.outcome;
     const fits = content.length <= BROWSER_RESULT_MAX_CHARS && wireBytes(content) <= RESULTS_BUDGET_BYTES;
-    const sent = fits ? entry : { call: entry.call, outcome: { ok: false, content: TOO_LARGE } };
+    const sent = fits ? entry : { call: entry.call, outcome: { ok: false, content: tooLarge } };
     const size = wireBytes(sent.outcome.content);
     if (current.length >= BROWSER_RESULTS_MAX_PER_REQUEST || size > left) {
       out.push(current);
@@ -148,12 +154,13 @@ class BrowserToolQueue {
       if (outcome !== RELEASED) ran.push({ call, outcome });
     }
     if (this.paused) await this.paused;
-    for (const batch of requests(ran)) await this.send(batch);
+    for (const batch of requests(ran, this.deps.translate())) await this.send(batch);
   }
 
   // Answers are matched by request id, so a retry is safe.
   // On a 413 the batch goes once more with every result withheld, so the turn can still move on.
   private async send(batch: Ran[]): Promise<void> {
+    const tooLarge = tooLargeNote(this.deps.translate());
     let entries = batch;
     for (let attempt = 1; ; attempt++) {
       const open = entries.filter(({ call }) => !this.settled.has(call.requestId));
@@ -168,8 +175,8 @@ class BrowserToolQueue {
       } catch (err) {
         if (this.disposed) return;
         const status = statusOf(err);
-        if (status === 413 && entries.some(({ outcome }) => outcome.content !== TOO_LARGE)) {
-          entries = entries.map(({ call }) => ({ call, outcome: { ok: false, content: TOO_LARGE } }));
+        if (status === 413 && entries.some(({ outcome }) => outcome.content !== tooLarge)) {
+          entries = entries.map(({ call }) => ({ call, outcome: { ok: false, content: tooLarge } }));
           continue;
         }
         const transient = status === undefined || status === 409 || status === 429 || status >= 500;
@@ -188,7 +195,7 @@ class BrowserToolQueue {
     });
     try {
       return await Promise.race([
-        this.deps.execute(call).catch((err) => ({ ok: false, content: describeAssistantError(err) })),
+        this.deps.execute(call).catch((err) => ({ ok: false, content: describeAssistantError(err, this.deps.translate()) })),
         released,
       ]);
     } finally {
@@ -233,8 +240,12 @@ export const acceptsFreeText = (request: PendingInputRequest): boolean =>
   request.kind === "question" &&
   (request.display === "text" || request.allowFreeform === true);
 
-const noExecutor = (name: string) => `Tool "${name}" has no browser executor in this dashboard version.`;
-const CANNOT_READ: ToolOutcome = { ok: false, content: "This dashboard cannot read the account for the assistant." };
+const noExecutor = (name: string, t: Translate) =>
+  t("assistant.noBrowserExecutor", { name });
+const cannotRead = (t: Translate): ToolOutcome => ({
+  ok: false,
+  content: t("assistant.cannotReadAccount"),
+});
 
 const asObject = (input: unknown): Record<string, unknown> =>
   input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
@@ -271,6 +282,11 @@ export function useBrowserToolLoop({
   onRead,
 }: UseBrowserToolLoopOptions): BrowserToolLoopApi {
   const ctx = useAssistantContext();
+  const t = useTranslations();
+  const tRef = useRef(t);
+  // Read at tool-execution time: the callbacks below are stable across renders.
+  // eslint-disable-next-line react-hooks/refs -- read at tool-execution time
+  tRef.current = t;
   const [busy, setBusy] = useState(false);
   const [deliveryError, setDeliveryError] = useState<unknown>(null);
   // A list: eve can hold several requests at once, and keeping only the newest would leave the session parked.
@@ -356,20 +372,20 @@ export function useBrowserToolLoop({
         const cc = ownEntry(CONTROL_CENTER_TOOLS, toolName);
         if (cc) {
           canvasReleaseRef.current ??= beginAgentTurn();
-          return await runControlCenterTool(cc.action, input, toolCtx);
+          return await runControlCenterTool(cc.action, input, toolCtx, tRef.current);
         }
         if (READ_TOOLS.includes(toolName)) {
           const fetch = ctx.fetchManagement;
-          if (!fetch) return CANNOT_READ;
-          if (toolName === "netbird_api") return await readNetbirdApi(asObject(input), fetch);
-          if (toolName === "audit_events") return await readAuditEvents(asObject(input), fetch);
-          return await searchAccount(asObject(input), fetch);
+          if (!fetch) return cannotRead(tRef.current);
+          if (toolName === "netbird_api") return await readNetbirdApi(asObject(input), fetch, { t: tRef.current });
+          if (toolName === "audit_events") return await readAuditEvents(asObject(input), fetch, tRef.current);
+          return await searchAccount(asObject(input), fetch, tRef.current);
         }
         const extra = ownEntry(ctx.extraExecutors, toolName);
-        if (extra) return await extra(input, toolCtx);
-        return { ok: false, content: noExecutor(toolName) };
+        if (extra) return await extra(input, toolCtx, tRef.current);
+        return { ok: false, content: noExecutor(toolName, tRef.current) };
       } catch (err) {
-        return { ok: false, content: describeAssistantError(err) };
+        return { ok: false, content: describeAssistantError(err, tRef.current) };
       }
     },
     [ctx],
@@ -399,6 +415,7 @@ export function useBrowserToolLoop({
       new BrowserToolQueue({
         execute: (call) => executeRef.current(call),
         deliver: (responses, browserResults) => optsRef.current.respond(responses, { browserResults }),
+        translate: () => tRef.current,
         onBusyChange,
         onDeliveryFailed: (err) => setDeliveryError(err ?? new Error("delivery failed")),
       }),
@@ -476,7 +493,7 @@ export function useBrowserToolLoop({
               shown.push({
                 requestId: r.requestId,
                 kind: r.kind,
-                prompt: ERROR_MESSAGES.chatTooLong,
+                prompt: t(ERROR_LABELS.chatTooLong),
                 display: r.display,
                 options: (r.options ?? []).filter((o) => o.id === "stop"),
               });
@@ -561,7 +578,7 @@ export function useBrowserToolLoop({
           return;
       }
     },
-    [cancelScheduledRelease, scheduleCanvasRelease, isBrowserTool, stage, reset],
+    [cancelScheduledRelease, scheduleCanvasRelease, isBrowserTool, stage, reset, t],
   );
 
   const flushReplayed = useCallback(() => {

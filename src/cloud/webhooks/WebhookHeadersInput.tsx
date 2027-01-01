@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
 import Button from "@components/Button";
 import { Input } from "@components/Input";
 import { uniqueId } from "lodash";
 import { MinusCircleIcon } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 
 export interface ConfigHeader {
   key: string;
@@ -67,6 +68,7 @@ export function HeadersInput({
   onError?: (error: boolean) => void;
   disabled?: boolean;
 }>) {
+  const t = useTranslations();
   const [key, setKey] = useState(value.key);
   const [headerValue, setHeaderValue] = useState(value.value);
 
@@ -76,7 +78,7 @@ export function HeadersInput({
 
     let error = "";
     if (newKey === "" && headerValue !== "") {
-      error = "Header key is required when value is provided";
+      error = t("webhooks.headerNameRequired");
     }
 
     onChange({ ...value, key: newKey, error });
@@ -89,7 +91,7 @@ export function HeadersInput({
 
     let error = "";
     if (key === "" && newValue !== "") {
-      error = "Header name is required when a value is provided";
+      error = t("webhooks.headerNameRequired");
     }
 
     onChange({ ...value, value: newValue, error });
@@ -99,7 +101,7 @@ export function HeadersInput({
   useEffect(() => {
     let error = "";
     if (key === "" && headerValue !== "") {
-      error = "Header name is required when a value is provided";
+      error = t("webhooks.headerNameRequired");
       onError?.(true);
     } else {
       onError?.(false);
@@ -113,11 +115,11 @@ export function HeadersInput({
       <div className={"flex gap-2 w-full"}>
         <div className={"w-full"}>
           <Input
-            customPrefix={"Name"}
-            placeholder={"e.g., Authorization"}
+            customPrefix={t("common.name")}
+            placeholder={t("webhooks.headerNamePlaceholder")}
             maxWidthClass={"w-full"}
             value={key}
-            error={value.error}
+            error={value.error ? t("webhooks.headerNameRequired") : ""}
             errorTooltip={true}
             onChange={handleKeyChange}
             disabled={disabled}
@@ -127,10 +129,8 @@ export function HeadersInput({
 
         <div className={"w-full"}>
           <Input
-            customPrefix={"Value"}
-            placeholder={
-              "e.g., Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InVURWw0SmJieUU4S00zY3NwcmdUSSJ9"
-            }
+            customPrefix={t("webhooks.headerValue")}
+            placeholder={t("webhooks.headerValuePlaceholder")}
             maxWidthClass={"w-full"}
             value={headerValue}
             onChange={handleValueChange}

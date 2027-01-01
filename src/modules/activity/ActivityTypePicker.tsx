@@ -9,7 +9,13 @@ import { trim, uniqBy } from "lodash";
 import { SearchIcon } from "lucide-react";
 import * as React from "react";
 import { useMemo, useRef } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
+import { englishTranslations } from "@/i18n/translate";
 import { ActivityEvent } from "@/interfaces/ActivityEvent";
+import {
+  getActivityCategory,
+  getActivityLabel,
+} from "@/modules/activity/activity-labels";
 import ActivityTypeIcon from "@/modules/activity/ActivityTypeIcon";
 
 // ActivityTypePicker — multi-select grouped list of activity codes used by
@@ -34,6 +40,7 @@ export function ActivityTypePicker({
   onChange,
   events,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const searchRef = useRef<HTMLInputElement>(null);
   const selected = value ?? [];
 
@@ -43,7 +50,7 @@ export function ActivityTypePicker({
       activity_code: event.activity_code,
       activity: event.activity,
       group: event.activity_code.startsWith("service.user")
-        ? "Service User"
+        ? "service.user"
         : event.activity_code.split(".")[0],
     }));
     return items.reduce<Record<string, GroupedItem[]>>((acc, item) => {
@@ -80,7 +87,7 @@ export function ActivityTypePicker({
               "dark:placeholder:text-nb-gray-400 font-light placeholder:text-neutral-500 pl-9",
             )}
             ref={searchRef}
-            placeholder={"Search event..."}
+            placeholder={t("activity.searchEvent")}
           />
           <div
             className={
@@ -104,7 +111,7 @@ export function ActivityTypePicker({
                     "!text-nb-gray-400 text-xs uppercase font-medium tracking-wider pb-1 pl-2"
                   }
                 >
-                  {group}
+                  {getActivityCategory(group, t)}
                 </p>
                 <div className={"grid grid-cols-1 pl-1 gap-0.5"}>
                   {grouped[group].map((event) => {
@@ -113,7 +120,9 @@ export function ActivityTypePicker({
                     return (
                       <CommandItem
                         key={code}
-                        value={`${code} ${event.activity ?? ""}`}
+                        value={`${code} ${
+                          event.activity ?? ""
+                        } ${getActivityLabel(code, event.activity, t)}`}
                         className={"p-1"}
                         onSelect={() => {
                           toggle(code);
@@ -132,7 +141,7 @@ export function ActivityTypePicker({
                             }
                           >
                             <ActivityTypeIcon code={code} size={14} />
-                            {event.activity}
+                            {getActivityLabel(code, event.activity, t)}
                           </div>
                         </div>
                       </CommandItem>
@@ -150,8 +159,11 @@ export function ActivityTypePicker({
 
 export function formatActivityTypeChip(
   value: string[] | undefined,
+  t: (
+    ...args: Parameters<typeof englishTranslations>
+  ) => string = englishTranslations,
 ): string | null {
   if (!value || value.length === 0) return null;
-  if (value.length === 1) return value[0];
-  return `${value.length} types`;
+  if (value.length === 1) return getActivityLabel(value[0], value[0], t);
+  return t("activity.typeCount", { count: value.length });
 }

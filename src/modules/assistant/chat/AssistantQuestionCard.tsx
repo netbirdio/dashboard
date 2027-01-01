@@ -3,6 +3,7 @@
 import { cn } from "@utils/helpers";
 import { ArrowUp, Check, X } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useArmingDelay } from "@/modules/assistant/chat/useArmingDelay";
 
 // Strict: anything with a word in it returns null, so it is sent as written.
@@ -47,6 +48,7 @@ export function AssistantQuestionCard({
   onDismiss,
 }: Readonly<QuestionCardProps>) {
   const [picked, setPicked] = useState<number[]>([]);
+  const t = useTranslations();
 
   const isArmed = useArmingDelay();
 
@@ -73,8 +75,8 @@ export function AssistantQuestionCard({
         <button
           type="button"
           onClick={() => isArmed() && onDismiss()}
-          aria-label="Dismiss"
-          title="Dismiss"
+          aria-label={t("assistant.dismiss")}
+          title={t("assistant.dismiss")}
           className="-mr-1.5 -mt-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-nb-gray-300 transition-colors hover:bg-nb-gray-800 hover:text-nb-gray-100"
         >
           <X size={15} />
@@ -133,12 +135,12 @@ export function AssistantQuestionCard({
       {multi && (
         <div className="mt-2.5 flex items-end justify-between gap-2">
           <span className="pb-1 text-xs text-nb-gray-400">
-            {picked.length} selected
+            {t("assistant.selectedCount", { count: picked.length })}
           </span>
 
           <button
             type="button"
-            aria-label="Send"
+            aria-label={t("assistant.send")}
             disabled={picked.length === 0}
             onClick={() => isArmed() && onAnswer(picked)}
             className={cn(

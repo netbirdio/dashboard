@@ -1,4 +1,6 @@
 import type { InputResponse, MessageStreamEvent } from "eve/client";
+import type { Translate } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import { PREWARM_PATH, SESSION_ID_HEADER, SESSION_PATH } from "./contract";
 import { AssistantHttpError, serverFailure } from "./session-client";
 
@@ -40,8 +42,11 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     );
   });
 
-async function failure(res: Response): Promise<AssistantHttpError> {
-  const { code, message } = serverFailure(res.status, await res.text().catch(() => ""));
+async function failure(
+  res: Response,
+  t: Translate = englishTranslations,
+): Promise<AssistantHttpError> {
+  const { code, message } = serverFailure(res.status, await res.text().catch(() => ""), t);
   return new AssistantHttpError(res.status, message, code);
 }
 
@@ -51,6 +56,7 @@ async function post(
   body: unknown,
   headers: Record<string, string> = {},
   signal?: AbortSignal,
+  t: Translate = englishTranslations,
 ) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${options.host}${path}`, {
@@ -62,7 +68,7 @@ async function post(
       signal,
     });
     if (res.ok) return (await res.json()) as Record<string, unknown>;
-    const error = await failure(res);
+    const error = await failure(res, t);
     const delay = NOT_READY_DELAYS_MS[attempt];
     if (error.status !== 409 || error.code !== NOT_READY_CODE || delay === undefined) throw error;
     await sleep(delay, signal);
@@ -74,10 +80,11 @@ export async function sendTurn(
   sessionId: string | undefined,
   body: TurnBody,
   headers?: Record<string, string>,
+  t: Translate = englishTranslations,
 ): Promise<Accepted> {
-  const reply = await post(options, sessionPath(sessionId), body, headers);
+  const reply = await post(options, sessionPath(sessionId), body, headers, undefined, t);
   const id = typeof reply.sessionId === "string" ? reply.sessionId : sessionId;
-  if (!id) throw new AssistantHttpError(500, "The assistant did not name the chat it started.");
+  if (!id) throw new AssistantHttpError(500, t("assistant.didNotNameChat"));
   return { sessionId: id, ...(typeof reply.deliveryId === "string" ? { deliveryId: reply.deliveryId } : {}) };
 }
 
@@ -134,6 +141,7 @@ export async function* streamEvents(
   options: TransportOptions,
   sessionId: string,
   { startIndex, toTail, signal, onOpen }: StreamOptions,
+  t: Translate = englishTranslations,
 ): AsyncGenerator<MessageStreamEvent> {
   const query = new URLSearchParams();
   if (startIndex !== 0) query.set("startIndex", String(startIndex));
@@ -141,11 +149,11 @@ export async function* streamEvents(
   const search = query.size > 0 ? `?${query}` : "";
   const url = `${options.host}${sessionPath(sessionId, "stream")}${search}`;
   const res = await fetch(url, { headers: await options.headers(), cache: "no-store", redirect: "error", signal });
-  if (!res.ok) throw await failure(res);
+  if (!res.ok) throw await failure(res, t);
   if (!res.body) return;
   if (res.headers.get(SESSION_ID_HEADER) !== sessionId) {
     await res.body.cancel().catch(() => {});
-    throw new AssistantHttpError(502, "The stream answered for another chat.");
+    throw new AssistantHttpError(502, t("assistant.streamOtherChat"));
   }
   onOpen?.();
 

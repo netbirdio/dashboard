@@ -30,6 +30,7 @@ import ShellIcon from "@/assets/icons/ShellIcon";
 import WindowsIcon from "@/assets/icons/WindowsIcon";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import useOperatingSystem from "@/hooks/useOperatingSystem";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import { SetupKey } from "@/interfaces/SetupKey";
 import AndroidTab from "@/modules/setup-netbird-modal/AndroidTab";
@@ -135,6 +136,7 @@ export function SetupModalContent({
   keyName,
   onSetupKeyGenerated,
 }: Readonly<SetupModalContentProps>) {
+  const t = useTranslations();
   const os = useOperatingSystem();
   const [isFirstRun] = useLocalStorage<boolean>("netbird-first-run", true);
   const pathname = usePathname();
@@ -155,14 +157,13 @@ export function SetupModalContent({
   const setupKeyContent = showKeyGenerator ? (
     <>
       <div className={"flex items-center gap-1.5 flex-wrap"}>
-        Generate a setup key
+        {t("setupNetbirdModal.generateSetupKey")}
         <HelpTooltip
           content={
             <>
-              A setup key is a one-time, pre-authentication token used to
-              enroll an unattended machine with NetBird. Pass it to{" "}
-              <code>netbird up</code> via <code>--setup-key</code> and the
-              peer registers without an interactive login.
+              {t.rich("setupNetbirdModal.setupKeyHelp", {
+                code: (chunks) => <code>{chunks}</code>,
+              })}
             </>
           }
         />
@@ -172,7 +173,7 @@ export function SetupModalContent({
           }
           target={"_blank"}
         >
-          Learn more
+          {t("common.learnMore")}
           <ExternalLinkIcon size={12} />
         </InlineLink>
       </div>
@@ -193,24 +194,20 @@ export function SetupModalContent({
     if (title) return title;
 
     if (isFirstRun && !isInstallPage) {
-      let name = user?.given_name || "there";
-      return (
-        <>
-          Hello {name}! 👋 <br /> It&apos;s time to add your first device.
-        </>
-      );
+      return user?.given_name
+        ? t.rich("setupNetbirdModal.firstDeviceGreeting", {
+            name: user.given_name,
+            br: () => <br />,
+          })
+        : t.rich("setupNetbirdModal.firstDeviceGreetingAnonymous", {
+            br: () => <br />,
+          });
     }
 
     return effectiveSetupKey
-      ? "Install NetBird with Setup Key"
-      : "Install NetBird";
-  }, [
-    isFirstRun,
-    isInstallPage,
-    effectiveSetupKey,
-    title,
-    user?.given_name,
-  ]);
+      ? t("setupNetbirdModal.installWithSetupKey")
+      : t("setupNetbirdModal.installNetBirdTitle");
+  }, [isFirstRun, isInstallPage, effectiveSetupKey, title, user, t]);
 
   return (
     <>
@@ -231,8 +228,8 @@ export function SetupModalContent({
             )}
           >
             {isUserDevice === false || effectiveSetupKey
-              ? "To get started, install and run NetBird with the setup key as a parameter."
-              : "To get started, install NetBird and log in with your email account."}
+              ? t("setupNetbirdModal.getStartedWithSetupKey")
+              : t("setupNetbirdModal.getStartedWithEmail")}
           </Paragraph>
         </div>
       )}
@@ -345,16 +342,14 @@ export function SetupModalContent({
         <ModalFooter variant={"setup"}>
           <div>
             <SmallParagraph>
-              After that you should be connected. Add more devices to your
-              network or manage your existing devices in the admin panel. If you
-              have further questions check out our{" "}
+              {t("setupNetbirdModal.footerDescription")}{" "}
               <InlineLink
                 href={
                   "https://docs.netbird.io/how-to/getting-started#installation"
                 }
                 target={"_blank"}
               >
-                Installation Guide
+                {t("setupNetbirdModal.installationGuide")}
                 <ExternalLinkIcon size={12} />
               </InlineLink>
             </SmallParagraph>
@@ -449,20 +444,22 @@ type ManagementUrlStepProps = {
 };
 
 export const ManagementUrlStep = ({ trayName }: ManagementUrlStepProps) => {
+  const t = useTranslations();
   return (
     <>
       <p>
-        On first launch, NetBird asks where to connect. Select{" "}
-        <Mark>Self-hosted</Mark> and enter the following{" "}
-        <Mark>Management server URL</Mark>
+        {t.rich("setupNetbirdModal.managementFirstLaunch", {
+          mark: (chunks) => <Mark>{chunks}</Mark>,
+        })}
       </p>
       <Code>
         <Code.Line>{GRPC_API_ORIGIN}</Code.Line>
       </Code>
       <p className={"mt-2 text-xs text-nb-gray-300 font-normal"}>
-        Already past that screen? Click the NetBird icon in your {trayName},
-        open <Mark>Settings</Mark> and set <Mark>Management Server</Mark> to{" "}
-        <Mark>Self-hosted</Mark> under <Mark>General</Mark>.
+        {t.rich("setupNetbirdModal.managementExistingInstall", {
+          trayName,
+          mark: (chunks) => <Mark>{chunks}</Mark>,
+        })}
       </p>
     </>
   );
@@ -485,15 +482,16 @@ export const HostnameParameter = ({ hostname }: { hostname?: string }) => {
 };
 
 export const RoutingPeerSetupKeyInfo = () => {
+  const t = useTranslations();
   return (
     <div
       className={
         "flex gap-2 mt-1 items-center text-xs text-nb-gray-300 font-normal mb-1"
       }
     >
-      This setup key can be used only once within the next 24 hours.
+      {t("setupNetbirdModal.setupKeyOnceMessage")}
       <br />
-      When expired, the same key can not be used again.
+      {t("setupNetbirdModal.setupKeyExpiredMessage")}
     </div>
   );
 };
@@ -516,6 +514,7 @@ function SetupKeyGenerator({
   resolveAutoGroups,
   keyName,
 }: SetupKeyGeneratorProps) {
+  const translate = useTranslations();
   const setupKeyRequest = useApiCall<SetupKey>("/setup-keys", true);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -547,9 +546,9 @@ function SetupKeyGenerator({
       .finally(() => setIsGenerating(false));
 
     notify({
-      title: "Setup Key Created",
-      description: "A one-off setup key was generated for this install.",
-      loadingMessage: "Generating setup key...",
+      title: translate("setupNetbirdModal.setupKeyCreated"),
+      description: translate("setupNetbirdModal.setupKeyCreatedDescription"),
+      loadingMessage: translate("setupNetbirdModal.generatingSetupKey"),
       promise: request,
     });
   };
@@ -559,8 +558,8 @@ function SetupKeyGenerator({
     try {
       await navigator.clipboard.writeText(generatedKey.key);
       notify({
-        title: "Setup Key Copied",
-        description: "Successfully copied to clipboard.",
+        title: translate("setupNetbirdModal.setupKeyCopied"),
+        description: translate("setupNetbirdModal.setupKeyCopiedDescription"),
       });
     } catch {}
   };
@@ -579,7 +578,7 @@ function SetupKeyGenerator({
           ) : (
             <KeyRoundIcon size={14} />
           )}
-          Generate Key
+          {translate("setupNetbirdModal.generateKey")}
         </Button>
       </div>
     );
@@ -598,7 +597,7 @@ function SetupKeyGenerator({
           }
         >
           <KeyRoundIcon size={12} />
-          Setup Key
+          {translate("common.setupKey")}
         </div>
         <div
           className={"text-nb-gray-300 text-[0.8rem] text-left mt-0.5 truncate"}
@@ -606,12 +605,9 @@ function SetupKeyGenerator({
           {generatedKey.key}
         </div>
         <div
-          className={
-            "text-nb-gray-400 text-[0.72rem] flex items-center gap-1"
-          }
+          className={"text-nb-gray-400 text-[0.72rem] flex items-center gap-1"}
         >
-
-          This setup key can be used only once and expires in 24 hours.
+          {translate("setupNetbirdModal.setupKeyExpiryMessage")}
         </div>
       </div>
       <Button variant={"secondary"} onClick={copy}>

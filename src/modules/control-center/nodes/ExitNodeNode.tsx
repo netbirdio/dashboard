@@ -3,6 +3,7 @@ import { IconDirectionSign } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import { type Node, Position } from "@xyflow/react";
 import * as React from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { useIsContextMenuTarget } from "@/modules/control-center/contexts/ControlCenterContext";
 import { useDraftMode } from "@/modules/control-center/draft/DraftModeContext";
 import { AllHandles } from "@/modules/control-center/handles/AllHandles";
@@ -17,6 +18,7 @@ type ExitNodeNodeProps = Node<ExitNodeNodeData, "exitNodeNode">;
  * their internet traffic, with the countries it exits in.
  */
 export const ExitNodeNode = ({ id, data }: ExitNodeNodeProps) => {
+  const t = useTranslations();
   const showHalo = useIsContextMenuTarget(id);
   const { isDraft } = useDraftMode();
 
@@ -48,7 +50,9 @@ export const ExitNodeNode = ({ id, data }: ExitNodeNodeProps) => {
           >
             <span className={"truncate max-w-[160px]"}>{data.name}</span>
             {!data.enabled && (
-              <span className={"text-nb-gray-500 text-xs"}>Disabled</span>
+              <span className={"text-nb-gray-500 text-xs"}>
+                {t("common.disabled")}
+              </span>
             )}
             {data.id.startsWith("new-") && <SmallBadge />}
           </span>
@@ -63,9 +67,12 @@ export const ExitNodeNode = ({ id, data }: ExitNodeNodeProps) => {
 };
 
 const ExitNodeDetails = ({ data }: { data: ExitNodeNodeData }) => {
+  const t = useTranslations();
   if (data.missing)
     return (
-      <span className={"text-sm text-nb-gray-500"}>Unknown exit node</span>
+      <span className={"text-sm text-nb-gray-500"}>
+        {t("exitNode.unknownExitNode")}
+      </span>
     );
   return (
     <span className={"flex items-center gap-2 text-sm text-nb-gray-500"}>
@@ -76,8 +83,11 @@ const ExitNodeDetails = ({ data }: { data: ExitNodeNodeData }) => {
       />
       <span className={"whitespace-nowrap"}>
         {data.activePeerCount === data.peerCount
-          ? `${data.peerCount} ${data.peerCount === 1 ? "peer" : "peers"}`
-          : `${data.activePeerCount} of ${data.peerCount} peers active`}
+          ? t("exitNode.peerCount", { count: data.peerCount })
+          : t("exitNode.canvasPeersActive", {
+              n: data.activePeerCount,
+              m: data.peerCount,
+            })}
       </span>
     </span>
   );

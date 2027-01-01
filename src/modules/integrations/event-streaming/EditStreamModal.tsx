@@ -10,6 +10,7 @@ import { GradientFadedBackground } from "@components/ui/GradientFadedBackground"
 import { useApiCall } from "@utils/api";
 import React, { useState } from "react";
 import { useSWRConfig } from "swr";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { EventStream, EventType } from "@/interfaces/EventStream";
 import {
   fromApiEventTypes,
@@ -49,6 +50,7 @@ function EditStreamContent({
   stream,
   onDone,
 }: Readonly<{ stream: EventStream; onDone: () => void }>) {
+  const t = useTranslations();
   const { mutate } = useSWRConfig();
   const request = useApiCall<EventStream>(
     "/integrations/event-streaming",
@@ -58,17 +60,24 @@ function EditStreamContent({
   const [eventTypes, setEventTypes] = useState<EventType[]>(
     fromApiEventTypes(stream.event_types),
   );
-  const label = platformLabel(stream.platform);
+  // Translated label for headings and notifications. Unnamed integrations
+  // still fall back to the English platform label when saved, since that is
+  // the stored name other clients read.
+  const label = platformLabel(stream.platform, t);
 
   const save = () =>
     notify({
-      title: `${label} Integration`,
-      description: `${label} integration was updated successfully.`,
-      loadingMessage: `Updating ${label} integration...`,
+      title: t("integrations.streamingIntegrationTitle", { name: label }),
+      description: t("integrations.streamingIntegrationUpdated", {
+        name: label,
+      }),
+      loadingMessage: t("integrations.streamingIntegrationUpdating", {
+        name: label,
+      }),
       promise: request
         .put(
           {
-            name: name.trim() || label,
+            name: name.trim() || platformLabel(stream.platform),
             // An older backend reads a missing `enabled` as false.
             enabled: stream.enabled,
             event_types: toApiEventTypes(eventTypes),
@@ -86,8 +95,12 @@ function EditStreamContent({
       <GradientFadedBackground />
       <IntegrationModalHeader
         image={PLATFORMS[stream.platform as Platform]?.logo}
-        title={`${label} Configuration`}
-        description={`Change the name and the events this ${label} integration receives.`}
+        title={t("integrations.streamingIntegrationConfiguration", {
+          name: label,
+        })}
+        description={t("integrations.streamingEditDescription", {
+          name: label,
+        })}
       />
       <div className={"px-8 pb-6 z-0"}>
         <StreamFields
@@ -99,10 +112,10 @@ function EditStreamContent({
       </div>
       <ModalFooter className={"items-center gap-3 justify-end"}>
         <ModalClose asChild={true}>
-          <Button variant={"secondary"}>Cancel</Button>
+          <Button variant={"secondary"}>{t("common.cancel")}</Button>
         </ModalClose>
         <Button variant={"primary"} onClick={save}>
-          Save Changes
+          {t("common.saveChanges")}
         </Button>
       </ModalFooter>
     </ModalContent>

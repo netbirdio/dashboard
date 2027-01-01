@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   ShieldXIcon,
 } from "lucide-react";
+import { expect, screen, userEvent } from "storybook/test";
+import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { Controlled, padded, Row, Stack } from "@/storybook/components";
 
 const meta: Meta = {
@@ -216,5 +219,39 @@ export const SliderAndDirection: StoryObj = {
     canvasElement
       .querySelector("[role=slider]")
       ?.setAttribute("data-capture", "");
+  },
+};
+
+export const RadioGroupLabelsInChinese: StoryObj = {
+  render: () => (
+    <LocaleProvider>
+      <div className="flex flex-col gap-4 w-[460px]">
+        <LocaleSwitcher />
+        <RadioCardGroup value="peer" onValueChange={() => {}}>
+          <RadioCard value="peer" title="节点" description="路由节点" />
+        </RadioCardGroup>
+        <RadioCardGroup
+          value="group"
+          onValueChange={() => {}}
+          aria-label="连接方式"
+        >
+          <RadioCard value="group" title="分组" description="高可用路由" />
+        </RadioCardGroup>
+      </div>
+    </LocaleProvider>
+  ),
+  play: async () => {
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interface language" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "简体中文" }),
+    );
+    await expect(
+      screen.getByRole("radiogroup", { name: "选项" }),
+    ).toBeVisible();
+    await expect(
+      screen.getByRole("radiogroup", { name: "连接方式" }),
+    ).toBeVisible();
   },
 };

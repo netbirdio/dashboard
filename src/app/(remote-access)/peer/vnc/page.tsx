@@ -10,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import type { Peer } from "@/interfaces/Peer";
 import { sendErrorNotification } from "@/modules/remote-access/errorNotification";
@@ -93,24 +94,28 @@ export default function VNCPage() {
 }
 
 function PeerLoadError() {
+  const t = useTranslations();
   return (
     <div className="w-full h-full flex items-center justify-center flex-col text-center gap-3 bg-nb-gray-950 p-6">
       <div className="text-nb-gray-200 text-base">
-        Could not load this peer.
+        {t("remoteAccess.vncPeerLoadFailed")}
       </div>
       <div className="text-sm text-nb-gray-400">
-        Reload the window, or close it and try again from the dashboard.
+        {t("remoteAccess.vncPeerLoadHelp")}
       </div>
     </div>
   );
 }
 
 function MissingPeerError() {
+  const t = useTranslations();
   return (
     <div className="w-full h-full flex items-center justify-center flex-col text-center gap-3 bg-nb-gray-950 p-6">
-      <div className="text-nb-gray-200 text-base">No peer selected.</div>
+      <div className="text-nb-gray-200 text-base">
+        {t("remoteAccess.vncNoPeerSelected")}
+      </div>
       <div className="text-sm text-nb-gray-400">
-        Open the VNC viewer from a peer in the dashboard, or close this window.
+        {t("remoteAccess.vncNoPeerHelp")}
       </div>
     </div>
   );
@@ -135,6 +140,7 @@ function VNCSession({
   initialPort,
   settings,
 }: Props) {
+  const t = useTranslations();
   const client = useNetBirdClient();
   const vnc = useVNC(client);
   const [isNetBirdConnecting, setIsNetBirdConnecting] = useState(false);
@@ -194,8 +200,11 @@ function VNCSession({
   const [showSetup, setShowSetup] = useState(true);
 
   useEffect(() => {
-    document.title = `${peer.name} - ${peer.ip} - VNC`;
-  }, [peer.ip, peer.name]);
+    document.title = t("remoteAccess.vncDocumentTitle", {
+      peer: peer.name,
+      ip: peer.ip,
+    });
+  }, [t, peer.ip, peer.name]);
 
   const connectNetBird = useCallback(async () => {
     if (!peer?.id) return;
@@ -223,7 +232,7 @@ function VNCSession({
         } catch (error) {
           setConnectFailed(true);
           sendErrorNotification(
-            "NetBird Connection Error",
+            t("remoteAccess.netbirdConnectionError"),
             (error as Error).message,
           );
           return;
@@ -238,8 +247,8 @@ function VNCSession({
       if (!result.connected) {
         setConnectFailed(true);
         sendErrorNotification(
-          "NetBird Connection Error",
-          "Could not connect to NetBird.",
+          t("remoteAccess.netbirdConnectionError"),
+          t("remoteAccess.vncNetbirdConnectFailed"),
         );
         return;
       }
@@ -251,8 +260,8 @@ function VNCSession({
         if (!result.targetPubKey || !result.keySessionId) {
           setConnectFailed(true);
           sendErrorNotification(
-            "NetBird Connection Error",
-            "The VNC session keys could not be obtained. The NetBird client may not support VNC.",
+            t("remoteAccess.netbirdConnectionError"),
+            t("remoteAccess.vncSessionKeysUnavailable"),
           );
           return;
         }
@@ -266,7 +275,7 @@ function VNCSession({
       // would spam the toast in a tight loop. User clears it via Reconnect.
       setConnectFailed(true);
       sendErrorNotification(
-        "NetBird Connection Error",
+        t("remoteAccess.netbirdConnectionError"),
         (error as Error).message,
       );
     } finally {
@@ -276,6 +285,7 @@ function VNCSession({
     peer?.id,
     client,
     sendErrorNotification,
+    t,
     target,
     portNumber,
     scope,
@@ -429,9 +439,9 @@ function VNCSession({
   // error a second time.
   useEffect(() => {
     if (client.error) {
-      sendErrorNotification("NetBird Client Error", client.error);
+      sendErrorNotification(t("remoteAccess.netbirdClientError"), client.error);
     }
-  }, [client.error]);
+  }, [client.error, t]);
 
   // Backing out of the password prompt returns to the connection form, which
   // is the last point the operator actually chose anything. Tearing the window
@@ -490,13 +500,13 @@ function VNCSession({
   }, [vnc.status, isExternal]);
 
   const loadingLabel = (() => {
-    if (isNetBirdConnecting) return "Requesting temporary peer access…";
+    if (isNetBirdConnecting) return t("remoteAccess.vncRequestingAccess");
     if (client.status === NetBirdStatus.CONNECTING)
-      return "Bringing up NetBird overlay…";
+      return t("remoteAccess.vncConnectingOverlay");
     if (vnc.status === VNCStatus.CONNECTING) {
       return vncWaitElapsed
-        ? "Connecting to VNC server… the peer may be prompting its user for approval."
-        : "Connecting to VNC server…";
+        ? t("remoteAccess.vncConnectingApproval")
+        : t("remoteAccess.vncConnecting");
     }
     return undefined;
   })();
@@ -516,12 +526,12 @@ function VNCSession({
     return (
       <div className="w-full h-full flex items-center justify-center flex-col text-center gap-4 bg-nb-gray-950">
         <div className="text-nb-gray-200 font-normal text-base flex gap-2 items-center justify-center">
-          Disconnected from {peer.name}
+          {t("remoteAccess.vncDisconnectedFrom", { peer: peer.name })}
           <button
             className="underline-offset-4 items-center transition-all duration-200 inline-flex gap-1 text-netbird hover:underline font-normal"
             onClick={handleReconnect}
           >
-            Reconnect
+            {t("remoteAccess.reconnect")}
           </button>
         </div>
         {vnc.error && (

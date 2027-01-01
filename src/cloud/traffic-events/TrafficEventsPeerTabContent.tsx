@@ -35,10 +35,12 @@ import { TRAFFIC_EVENTS_DOC_LINK } from "@/cloud/traffic-events/TrafficEventSett
 import { TrafficEventsInboundOutboundFilter } from "@/cloud/traffic-events/TrafficEventsInboundOutboundFilter";
 import { TrafficEventsTableColumns } from "@/cloud/traffic-events/TrafficEventsTable";
 import { usePeer } from "@/contexts/PeerProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { Pagination } from "@/interfaces/Pagination";
 import { useAccount } from "@/modules/account/useAccount";
 
 export const TrafficEventsPeerTabContent = () => {
+  const t = useTranslations();
   const account = useAccount();
   const { peer } = usePeer();
   const { mutate } = useSWRConfig();
@@ -201,15 +203,17 @@ export const TrafficEventsPeerTabContent = () => {
         <div className={"flex justify-between items-center mb-5"}>
           <div>
             <Paragraph>
-              Here you can see all the {isInbound ? "inbound" : "outbound"}{" "}
-              traffic events for this peer.
+              {t.rich("trafficEvents.hereYouCanSeeAllTheTrafficEventsForThis", {
+                part0: () => (isInbound ? "inbound" : "outbound"),
+              })}
             </Paragraph>
             <Paragraph>
-              Learn more about{" "}
+              {t("trafficEvents.learnMoreAbout")}{" "}
               <InlineLink href={TRAFFIC_EVENTS_DOC_LINK} target="_blank">
-                Traffic Events <ExternalLinkIcon size={12} />
+                {t("common.trafficEvents") + " "}
+                <ExternalLinkIcon size={12} />
               </InlineLink>{" "}
-              in our documentation.
+              {t("trafficEvents.inOurDocumentation")}
             </Paragraph>
           </div>
         </div>
@@ -317,6 +321,7 @@ const TrafficEventsPeerDetailTable = ({
   defaultDateRange: DateRange;
   totalEvents?: number;
 }) => {
+  const translate = useTranslations();
   const { mutate } = useSWRConfig();
   const router = useRouter();
 
@@ -359,7 +364,9 @@ const TrafficEventsPeerDetailTable = ({
       globalFilter={searchQuery}
       onGlobalFilterChange={onSearchChange}
       manualFiltering={true}
-      searchPlaceholder={"Search by ip, port, peer or resource..."}
+      searchPlaceholder={translate(
+        "trafficEvents.searchByIpPortPeerOrResource",
+      )}
       columnVisibility={{
         user: false,
         source: true,
@@ -386,12 +393,18 @@ const TrafficEventsPeerDetailTable = ({
         <NoResults
           className={"py-4"}
           title={
-            isSettingEnabled ? "No Traffic Events" : "Traffic Events Disabled"
+            isSettingEnabled
+              ? translate("trafficEvents.noTrafficEvents")
+              : translate("trafficEvents.trafficEventsDisabled")
           }
           description={
             isSettingEnabled
-              ? "It looks like you don't have any traffic events. Traffic events will appear here once clients start connecting to your network."
-              : "It looks like you don't have any traffic events. To start receiving traffic events, you need to enable it in your account settings."
+              ? translate(
+                  "trafficEvents.itLooksLikeYouDonTHaveAnyTrafficEvents",
+                )
+              : translate(
+                  "trafficEvents.itLooksLikeYouDonTHaveAnyTrafficEvents2",
+                )
           }
           icon={<ArrowLeftRightIcon size={20} className={"text-nb-gray-200"} />}
         >
@@ -401,7 +414,7 @@ const TrafficEventsPeerDetailTable = ({
                 variant={"primary"}
                 onClick={() => router.push("/settings?tab=networks")}
               >
-                Go to Settings
+                {translate("trafficEvents.goToSettings")}
                 <ArrowUpRightIcon size={16} />
               </Button>
             </div>
@@ -469,10 +482,11 @@ const TrafficEventsPeerDetailTable = ({
 };
 
 export const TrafficEventsPeerTabTrigger = () => {
+  const t = useTranslations();
   return (
     <TabsTrigger value={"traffic-events"}>
       <ArrowLeftRightIcon size={16} />
-      Traffic Events
+      {t("common.trafficEvents")}
     </TabsTrigger>
   );
 };

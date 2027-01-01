@@ -7,6 +7,8 @@ import dayjs from "dayjs";
 import { AlertCircle, ArrowUpRight, Cog, PlusIcon, XIcon } from "lucide-react";
 import React, { useMemo } from "react";
 import { useUsers } from "@/contexts/UsersProvider";
+import { formatDateTooltip } from "@/i18n/date-time";
+import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import { ActivityEvent } from "@/interfaces/ActivityEvent";
 import { User } from "@/interfaces/User";
 import ActivityDescription from "@/modules/activity/ActivityDescription";
@@ -23,6 +25,7 @@ const ActionIcons: Record<ActionColor, React.ReactNode> = {
 };
 
 export const ActivityEntryRow = ({ event }: { event: ActivityEvent }) => {
+  const { t, locale } = useDashboardLocale();
   const { users } = useUsers();
 
   const getActivityUser = () => {
@@ -98,7 +101,7 @@ export const ActivityEntryRow = ({ event }: { event: ActivityEvent }) => {
 
               <span className={"text-sm text-nb-gray-200"}>
                 <TextWithTooltip
-                  text={user?.name || user?.id || "System"}
+                  text={user?.name || user?.id || t("activity.system")}
                   maxChars={20}
                 />
               </span>
@@ -108,7 +111,7 @@ export const ActivityEntryRow = ({ event }: { event: ActivityEvent }) => {
               {isExternal && (
                 <span className={"flex items-center"}>
                   <SmallBadge
-                    text={"External"}
+                    text={t("activity.external")}
                     variant={"sky"}
                     className={
                       "text-[10px] py-[0.2rem] px-1.5 rounded-full leading-none -top-0"
@@ -123,7 +126,9 @@ export const ActivityEntryRow = ({ event }: { event: ActivityEvent }) => {
             className={"flex gap-2 items-center text-nb-gray-400 text-xs mr-1"}
           >
             <div className={"h-1 w-1 bg-nb-gray-700 rounded-full"}></div>
-            {dayjs(event?.timestamp).format("MMM D, YYYY [at] h:mm:s A")}
+            {locale === "en"
+              ? dayjs(event?.timestamp).format("MMM D, YYYY [at] h:mm:s A")
+              : formatDateTooltip(new Date(event.timestamp), locale)}
           </span>
         </div>
 

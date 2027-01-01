@@ -20,6 +20,7 @@ import { CustomerNameCell } from "@/cloud/distributor/table/CustomerNameCell";
 import { CustomerPlanCell } from "@/cloud/distributor/table/CustomerPlanCell";
 import { CustomerTenantsCell } from "@/cloud/distributor/table/CustomerTenantsCell";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import EmptyRow from "@/modules/common-table-rows/EmptyRow";
 
 const CustomerPlanCellWithUpgrade = ({
@@ -40,9 +41,14 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
   {
     id: "name",
     accessorKey: "name",
-    header: ({ column }) => (
-      <DataTableHeader column={column}>Customer</DataTableHeader>
-    ),
+    header: function Header({ column }) {
+      const t = useTranslations();
+      return (
+        <DataTableHeader column={column}>
+          {t("distributor.customer")}
+        </DataTableHeader>
+      );
+    },
     meta: { minWidth: 240 },
     cell: ({ row }) => <CustomerNameCell customer={row.original} />,
   },
@@ -53,14 +59,20 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
   {
     id: "reseller_customer_id",
     accessorKey: "reseller_customer_id",
-    header: ({ column }) => (
-      <DataTableHeader column={column}>Customer ID</DataTableHeader>
-    ),
+    header: function Header({ column }) {
+      const t = useTranslations();
+      return (
+        <DataTableHeader column={column}>
+          {t("distributor.customerID")}
+        </DataTableHeader>
+      );
+    },
     meta: { minWidth: 150 },
-    cell: ({ row }) =>
-      row.original.reseller_customer_id ? (
+    cell: function Cell({ row }) {
+      const t = useTranslations();
+      return row.original.reseller_customer_id ? (
         <CopyToClipboardText
-          message={`Customer ID copied to clipboard`}
+          message={t("distributor.customerIDCopiedToClipboard")}
           className={"min-w-0"}
         >
           <TextWithTooltip
@@ -71,22 +83,31 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
         </CopyToClipboardText>
       ) : (
         <EmptyRow />
-      ),
+      );
+    },
   },
   {
     id: "plan",
     accessorKey: "plan",
-    header: ({ column }) => (
-      <DataTableHeader column={column}>Plan</DataTableHeader>
-    ),
+    header: function Header({ column }) {
+      const t = useTranslations();
+      return (
+        <DataTableHeader column={column}>
+          {t("distributor.plan")}
+        </DataTableHeader>
+      );
+    },
     cell: ({ row }) => <CustomerPlanCellWithUpgrade customer={row.original} />,
   },
   {
     id: "tenants",
     accessorKey: "tenants",
-    header: ({ column }) => (
-      <DataTableHeader column={column}>Tenants</DataTableHeader>
-    ),
+    header: function Header({ column }) {
+      const t = useTranslations();
+      return (
+        <DataTableHeader column={column}>{t("common.tenants")}</DataTableHeader>
+      );
+    },
     cell: ({ row }) => <CustomerTenantsCell customer={row.original} />,
   },
   {
@@ -109,6 +130,7 @@ export default function DistributorCustomersTable({
   isLoading,
   headingTarget,
 }: Readonly<Props>) {
+  const translate = useTranslations();
   const { mutate } = useSWRConfig();
   const path = usePathname();
   const router = useRouter();
@@ -140,12 +162,12 @@ export default function DistributorCustomersTable({
       showColumnSettings
       headingTarget={headingTarget}
       useRowId={true}
-      text={"Customers"}
+      text={translate("distributor.customers")}
       sorting={sorting}
       setSorting={setSorting}
       columns={CustomersTableColumns}
       data={customers}
-      searchPlaceholder={"Search by name, domain or id..."}
+      searchPlaceholder={translate("distributor.searchByNameDomainOrId")}
       columnVisibility={{
         domain: false,
       }}
@@ -159,10 +181,10 @@ export default function DistributorCustomersTable({
               size={"large"}
             />
           }
-          title={"Add New Customer"}
-          description={
-            "It looks like you don't have any customers yet. Add a new customer to get started."
-          }
+          title={translate("distributor.addNewCustomer")}
+          description={translate(
+            "distributor.itLooksLikeYouDonTHaveAnyCustomersYet",
+          )}
           button={<AddCustomerButton />}
           learnMore={<DistributorDocsLink />}
         />
@@ -176,7 +198,7 @@ export default function DistributorCustomersTable({
                 onClick={() => router.push("/settings?tab=invoices")}
               >
                 <ReceiptTextIcon size={16} />
-                Invoices
+                {translate("distributor.title")}
               </Button>
               <AddCustomerButton />
             </div>
@@ -199,11 +221,13 @@ export default function DistributorCustomersTable({
 }
 
 const AddCustomerButton = () => {
+  const t = useTranslations();
+
   const { openCreateCustomerModal } = useCustomers();
   return (
     <Button variant={"primary"} size={"sm"} onClick={openCreateCustomerModal}>
       <PlusCircle size={16} />
-      Add Customer
+      {t("distributor.addCustomer")}
     </Button>
   );
 };

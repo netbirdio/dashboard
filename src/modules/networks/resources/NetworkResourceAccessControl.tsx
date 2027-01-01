@@ -5,6 +5,7 @@ import { Modal } from "@components/modal/Modal";
 import { PlusIcon } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { usePolicies } from "@/contexts/PoliciesProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { NetworkResource } from "@/interfaces/Network";
 import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
 import { AccessControlModalContent } from "@/modules/access-control/AccessControlModal";
@@ -36,6 +37,7 @@ export default function NetworkResourceAccessControl({
   resourceId,
   hasResourceGroups = false,
 }: Readonly<Props>) {
+  const t = useTranslations();
   const { network, confirmMultiResourceAction } = useNetworksContext();
   const { openEditPolicyModal, deletePolicy } = usePolicies();
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
@@ -114,12 +116,8 @@ export default function NetworkResourceAccessControl({
   return (
     <div className={"px-8 flex-col flex gap-6"}>
       <div>
-        <Label>Access Control Policies</Label>
-        <HelpText>
-          Define which source groups are allowed to access this resource. You
-          can also restrict access to specific protocols and ports. Without
-          policies access to this resource will not be possible.
-        </HelpText>
+        <Label>{t("networks.accessControlPolicies")}</Label>
+        <HelpText>{t("networks.accessControlPoliciesHelp")}</HelpText>
 
         <AccessControlPolicyList
           policies={allPolicies}
@@ -135,7 +133,7 @@ export default function NetworkResourceAccessControl({
           data-testid="add-policy"
         >
           <PlusIcon size={14} />
-          Add Policy
+          {t("common.addPolicy")}
         </Button>
       </div>
 

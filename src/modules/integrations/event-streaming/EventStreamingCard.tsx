@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useIsLicensed } from "@/hooks/useIsLicensed";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import { EventStream, EventType } from "@/interfaces/EventStream";
 import { sendsEventType } from "@/modules/integrations/event-streaming/eventTypes";
 import {
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export const EventStreamingCard = ({ eventType }: Props) => {
+  const t = useTranslations();
   const { permission } = usePermissions();
   // Event Streaming is a licensed feature; the endpoint is not served on
   // open-source deployments, so skip the call there entirely.
@@ -61,12 +63,14 @@ export const EventStreamingCard = ({ eventType }: Props) => {
             <FileText size={16} />
           )
         }
-        title={"Event Streaming"}
+        title={t("common.eventStreaming")}
         action={<FeatureCardStatus enabled={enabled} />}
         description={
           active.length > 1
-            ? `Streaming to ${active.length} destinations.`
-            : "Stream your activity events to third-party services."
+            ? t("integrations.streamingCardMultiDestination", {
+                count: active.length,
+              })
+            : t("integrations.streamingCardDescription")
         }
       />
     </div>

@@ -4,6 +4,7 @@ import Button from "@components/Button";
 import { NetBirdLogo } from "@components/NetBirdLogo";
 import { AnnouncementBanner } from "@components/ui/AnnouncementBanner";
 import HelpAndSupportButton from "@components/ui/HelpAndSupportButton";
+import LocaleSwitcher from "@components/ui/LocaleSwitcher";
 import UserDropdown from "@components/ui/UserDropdown";
 import { cn } from "@utils/helpers";
 import { useGuardedRouter } from "@utils/navigation-guard";
@@ -74,6 +75,7 @@ export default function NavbarWithDropdown() {
           <MSPTransferAccountModal />
           <DistributorTransferAccountModal />
           <MSPTenantsSwitcher />
+          <LocaleSwitcher />
           <div className={"flex items-center gap-2"}>
             <HelpAndSupportButton />
             {!PANEL_ON_LEFT && !isRestricted && <AssistantButton />}

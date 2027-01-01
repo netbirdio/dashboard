@@ -1,16 +1,6 @@
-import * as React from "react";
-import { useState } from "react";
 import Breadcrumbs from "@components/Breadcrumbs";
 import Button from "@components/Button";
 import Card from "@components/Card";
-import TruncatedText from "@components/ui/TruncatedText";
-import { cn } from "@utils/helpers";
-import {
-  MessageSquareDot,
-  Link2Off,
-  MoreVertical,
-  Repeat,
-} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,23 +8,30 @@ import {
   DropdownMenuTrigger,
 } from "@components/DropdownMenu";
 import { notify } from "@components/Notification";
+import TruncatedText from "@components/ui/TruncatedText";
+import { cn } from "@utils/helpers";
+import { Link2Off, MessageSquareDot, MoreVertical, Repeat } from "lucide-react";
+import * as React from "react";
+import { useState } from "react";
 import SlackIcon from "@/assets/icons/SlackIcon";
+import NotificationSlackModal from "@/cloud/notifications/channels/NotificationSlackModal";
 import { NotificationEventTypes } from "@/cloud/notifications/NotificationEventTypes";
+import { useNotifications } from "@/cloud/notifications/NotificationProvider";
+import { useDialog } from "@/contexts/DialogProvider";
+import { usePermissions } from "@/contexts/PermissionsProvider";
+import { useTranslations } from "@/i18n/LocaleProvider";
 import {
   NotificationChannel,
   NotificationEventType,
   NotificationWebhookChannel as SlackTarget,
 } from "@/interfaces/NotificationChannel";
-import { useNotifications } from "@/cloud/notifications/NotificationProvider";
-import { useDialog } from "@/contexts/DialogProvider";
-import { usePermissions } from "@/contexts/PermissionsProvider";
-import NotificationSlackModal from "@/cloud/notifications/channels/NotificationSlackModal";
 
 type Props = {
   channel: NotificationChannel;
 };
 
 export const NotificationSlackChannel = ({ channel }: Props) => {
+  const t = useTranslations();
   const { updateChannel, toggleType } = useNotifications();
   const { confirm } = useDialog();
   const { permission } = usePermissions();
@@ -47,34 +44,35 @@ export const NotificationSlackChannel = ({ channel }: Props) => {
   const handleSave = (newTarget: SlackTarget) => {
     const isNew = !isConnected;
     notify({
-      title: "Slack Notifications",
+      title: t("notifications.slackNotifications"),
       description: isNew
-        ? "Slack has been successfully connected."
-        : "Slack configuration has been successfully updated.",
+        ? t("notifications.slackConnected")
+        : t("notifications.slackUpdated"),
       promise: updateChannel({ ...channel, enabled: true, target: newTarget }),
-      loadingMessage: isNew ? "Connecting Slack..." : "Updating Slack...",
+      loadingMessage: isNew
+        ? t("notifications.slackConnecting")
+        : t("notifications.slackUpdating"),
     });
   };
 
   const handleDisconnect = async () => {
     const choice = await confirm({
-      title: "Disconnect Slack",
-      description:
-        "Are you sure you want to disconnect Slack? You will no longer receive notifications in your Slack channel.",
-      confirmText: "Disconnect",
-      cancelText: "Cancel",
+      title: t("notifications.disconnectSlack"),
+      description: t("notifications.disconnectSlackConfirm"),
+      confirmText: t("notifications.disconnect"),
+      cancelText: t("common.cancel"),
       type: "danger",
     });
     if (!choice) return;
     notify({
-      title: "Slack Notifications",
-      description: "Slack has been successfully disconnected.",
+      title: t("notifications.slackNotifications"),
+      description: t("notifications.slackHasBeenSuccessfullyDisconnected"),
       promise: updateChannel({
         ...channel,
         enabled: false,
         target: undefined,
       }),
-      loadingMessage: "Disconnecting Slack...",
+      loadingMessage: t("notifications.disconnectingSlack"),
     });
   };
 
@@ -87,7 +85,7 @@ export const NotificationSlackChannel = ({ channel }: Props) => {
       <Breadcrumbs>
         <Breadcrumbs.Item
           href={"/settings?tab=notifications"}
-          label={"Notifications"}
+          label={t("notifications.title")}
           icon={<MessageSquareDot size={14} />}
         />
         <Breadcrumbs.Item
@@ -137,7 +135,7 @@ export const NotificationSlackChannel = ({ channel }: Props) => {
               />
             ) : (
               <span className={"text-xs text-nb-gray-300 mt-0.5"}>
-                Not Connected
+                {t("notifications.notConnected")}
               </span>
             )}
           </div>
@@ -165,7 +163,7 @@ export const NotificationSlackChannel = ({ channel }: Props) => {
                 >
                   <div className={"flex gap-3 items-center"}>
                     <Link2Off size={14} className={"shrink-0"} />
-                    Disconnect
+                    {t("notifications.disconnect")}
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -180,7 +178,7 @@ export const NotificationSlackChannel = ({ channel }: Props) => {
               data-testid="slack-channel-connect"
             >
               <Repeat size={13} />
-              Connect
+              {t("notifications.connect")}
             </Button>
           )}
         </Card>

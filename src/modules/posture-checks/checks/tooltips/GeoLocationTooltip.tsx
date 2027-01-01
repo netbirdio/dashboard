@@ -3,6 +3,8 @@ import { ScrollArea } from "@components/ScrollArea";
 import useFetchApi from "@utils/api";
 import * as React from "react";
 import RoundedFlag from "@/assets/countries/RoundedFlag";
+import { getCountryName } from "@/i18n/country-name";
+import { useDashboardLocale } from "@/i18n/LocaleProvider";
 import { Country } from "@/interfaces/Country";
 import { GeoLocationCheck } from "@/interfaces/PostureCheck";
 
@@ -11,6 +13,7 @@ type Props = {
   check?: GeoLocationCheck;
 };
 export const GeoLocationTooltip = ({ children, check }: Props) => {
+  const { locale, t } = useDashboardLocale();
   const { data: countries } = useFetchApi<Country[]>(`/locations/countries`);
 
   return check ? (
@@ -25,20 +28,24 @@ export const GeoLocationTooltip = ({ children, check }: Props) => {
           }
         >
           <div className={"px-4 pt-3"}>
-            {check.action == "allow" ? (
-              <span>
-                <span className={"text-green-500 font-semibold"}>
-                  Allow only
-                </span>{" "}
-                the following <br />
-                countries & regions
-              </span>
-            ) : (
-              <span>
-                <span className={"text-red-500 font-semibold"}>Block</span> the
-                following <br />
-                countries & regions
-              </span>
+            {t.rich(
+              check.action === "allow"
+                ? "postureChecks.geoLocationsAllow"
+                : "postureChecks.geoLocationsBlock",
+              {
+                br: () => <br />,
+                action: (chunks) => (
+                  <span
+                    className={
+                      check.action === "allow"
+                        ? "text-green-500 font-semibold"
+                        : "text-red-500 font-semibold"
+                    }
+                  >
+                    {chunks}
+                  </span>
+                ),
+              },
             )}
           </div>
 
@@ -63,7 +70,12 @@ export const GeoLocationTooltip = ({ children, check }: Props) => {
 
                     <div className={"flex items-center"}>
                       <span className={"font-semibold"}>
-                        {country && country.country_name}
+                        {country &&
+                          getCountryName(
+                            country.country_code,
+                            country.country_name,
+                            locale,
+                          )}
                       </span>
 
                       {location.city_name && `, ${location.city_name}`}
