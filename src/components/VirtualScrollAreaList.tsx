@@ -1,7 +1,12 @@
-import { MemoizedScrollArea, ScrollAreaViewport } from "@components/ScrollArea";
+import {
+  MemoizedScrollArea,
+  ScrollArea,
+  ScrollAreaViewport,
+} from "@components/ScrollArea";
 import { cn } from "@utils/helpers";
 import * as React from "react";
 import {
+  ComponentProps,
   forwardRef,
   memo,
   useCallback,
@@ -37,6 +42,7 @@ type Props<T extends { id?: string }> = {
   itemKey?: (item: T) => string;
   // Read-only lists pass false so nothing looks pre-hovered.
   autoSelectFirst?: boolean;
+  scrollbars?: ComponentProps<typeof ScrollArea>["scrollbars"];
 };
 
 export function VirtualScrollAreaList<T extends { id?: string }>({
@@ -56,6 +62,7 @@ export function VirtualScrollAreaList<T extends { id?: string }>({
   groupKey,
   itemKey,
   autoSelectFirst = true,
+  scrollbars = "both",
 }: Readonly<Props<T>>) {
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const [lastInputMethod, setLastInputMethod] = useState<"mouse" | "keyboard">(
@@ -156,6 +163,7 @@ export function VirtualScrollAreaList<T extends { id?: string }>({
   return (
     <MemoizedScrollArea
       withoutViewport={true}
+      scrollbars={scrollbars}
       className={cn("flex flex-col gap-1 pt-2", scrollAreaClassName)}
       style={scrollAreaHeight}
     >

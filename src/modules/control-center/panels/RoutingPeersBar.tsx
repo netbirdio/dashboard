@@ -14,6 +14,7 @@ import CircleIcon from "@/assets/icons/CircleIcon";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { useDraftMode } from "@/modules/control-center/draft/DraftModeContext";
+import { getIpPlaceholderFromRange } from "@/modules/control-center/utils/helpers";
 import { PeerOperatingSystemIcon } from "@/modules/peers/PeerOperatingSystemIcon";
 
 export const RoutingPeersIndicator = ({
@@ -63,6 +64,7 @@ export type RoutingPeerRow = {
   isGroup: boolean;
   peersCount?: number;
   enabled: boolean;
+  pendingInstall?: boolean;
   // Rows without one are read-only.
   onEdit?: () => void;
 };
@@ -260,6 +262,15 @@ export const RoutingPeersBar = ({
                         count: row.peersCount ?? 0,
                       })})`}
                   </span>
+                  {row.pendingInstall && (
+                    <span
+                      className={
+                        "shrink-0 font-mono text-[10px] font-normal text-nb-gray-400"
+                      }
+                    >
+                      {getIpPlaceholderFromRange()}
+                    </span>
+                  )}
                   {row.onEdit && (
                     <SquarePenIcon
                       size={13}

@@ -35,7 +35,6 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
 import { GroupedRoute, Route } from "@/interfaces/Route";
-import { AddExitNodeButton } from "@/modules/exit-node/AddExitNodeButton";
 import GroupedRouteActionCell from "@/modules/route-group/GroupedRouteActionCell";
 import GroupedRouteHighAvailabilityCell from "@/modules/route-group/GroupedRouteHighAvailabilityCell";
 import GroupedRouteNameCell from "@/modules/route-group/GroupedRouteNameCell";
@@ -52,6 +51,7 @@ export const GroupedRouteTableColumns: ColumnDef<GroupedRoute>[] = [
       return <DataTableHeader column={column} labelId="common.name" />;
     },
     sortingFn: "text",
+    meta: { minWidth: 240 },
     cell: ({ row }) => <GroupedRouteNameCell groupedRoute={row.original} />,
   },
   {
@@ -128,6 +128,7 @@ export const GroupedRouteTableColumns: ColumnDef<GroupedRoute>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <GroupedRouteActionCell groupedRoute={row.original} />,
   },
 ];
@@ -255,6 +256,8 @@ export default function NetworkRoutesTable({
         distributionGroups={distributionGroups}
       />
       <DataTable
+        id={isGroupPage ? "group-network-routes" : "network-routes"}
+        showColumnSettings
         headingTarget={headingTarget}
         isLoading={isLoading}
         text={translate("common.networkRoutes")}
@@ -288,9 +291,11 @@ export default function NetworkRoutesTable({
         renderExpandedRow={(row) => {
           const data = cloneDeep(row);
           return (
-            <GroupRouteProvider groupedRoute={data}>
-              <RouteTable row={data} />
-            </GroupRouteProvider>
+            <div className={"w-0 min-w-full"}>
+              <GroupRouteProvider groupedRoute={data}>
+                <RouteTable row={data} />
+              </GroupRouteProvider>
+            </div>
           );
         }}
         getStartedCard={
@@ -304,7 +309,6 @@ export default function NetworkRoutesTable({
               description={translate("routeGroup.groupNoRoutesDescription")}
             >
               <div className={"gap-x-4 flex items-center justify-center mt-4"}>
-                <AddExitNodeButton distributionGroups={distributionGroups} />
                 <Button
                   variant={"primary"}
                   className={""}
@@ -334,7 +338,6 @@ export default function NetworkRoutesTable({
               description={translate("routeGroup.getStartedDescription")}
               button={
                 <div className={"gap-x-4 flex items-center justify-center"}>
-                  <AddExitNodeButton distributionGroups={distributionGroups} />
                   <Button
                     variant={"primary"}
                     className={""}
@@ -368,7 +371,6 @@ export default function NetworkRoutesTable({
           <>
             {routes && routes?.length > 0 && (
               <div className={"gap-x-4 ml-auto flex"}>
-                <AddExitNodeButton distributionGroups={distributionGroups} />
                 <Button
                   variant={"primary"}
                   className={""}

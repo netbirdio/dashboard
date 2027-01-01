@@ -22,6 +22,7 @@ import {
   ClockFadingIcon,
   ExternalLinkIcon,
   RefreshCcw,
+  ShieldCheck,
   TagIcon,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -31,7 +32,7 @@ import ReverseProxyIcon from "@/assets/icons/ReverseProxyIcon";
 import { useGroups } from "@/contexts/GroupsProvider";
 import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
-import { Account } from "@/interfaces/Account";
+import { Account, PostQuantumMode } from "@/interfaces/Account";
 import { useAgentNetworkMode } from "@/modules/agent-network/useAgentNetworkMode";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 
@@ -63,6 +64,20 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     {
       label: translate("settings.customVersion"),
       value: "custom",
+    },
+  ] as SelectOption[];
+  const postQuantumModes = [
+    {
+      label: translate("settings.postQuantumModeOff"),
+      value: "off",
+    },
+    {
+      label: translate("settings.postQuantumModePermissive"),
+      value: "permissive",
+    },
+    {
+      label: translate("settings.postQuantumModeStrict"),
+      value: "strict",
     },
   ] as SelectOption[];
   const { permission } = usePermissions();
@@ -99,6 +114,10 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     account.settings?.auto_update_always ?? false,
   );
 
+  const [postQuantumMode, setPostQuantumMode] = useState<PostQuantumMode>(
+    account.settings?.pq_mlkem_mode ?? "off",
+  );
+
   const [peerExposeEnabled, setPeerExposeEnabled] = useState<boolean>(
     account?.settings?.peer_expose_enabled ?? false,
   );
@@ -115,6 +134,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
     autoUpdateMethod,
     autoUpdateCustomVersion,
     autoUpdateAlways,
+    postQuantumMode,
     peerExposeEnabled,
     peerExposeGroupNames,
   ]);
@@ -172,6 +192,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             ...account.settings,
             auto_update_version: autoUpdateCustomVersion || autoUpdateMethod,
             auto_update_always: autoUpdateAlways,
+            pq_mlkem_mode: postQuantumMode,
             peer_expose_enabled: peerExposeEnabled,
             peer_expose_groups: peerExposeGroupIds,
             lazy_connection_enabled: lazyConnection,
@@ -185,6 +206,7 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
             autoUpdateMethod,
             autoUpdateCustomVersion,
             autoUpdateAlways,
+            postQuantumMode,
             peerExposeEnabled,
             peerExposeGroupNames,
           ]);
@@ -352,6 +374,60 @@ function ClientSettingsTabContent({ account }: Readonly<Props>) {
                 }
               >
                 {translate("settings.automaticUpdatesWarning")}
+              </Callout>
+            )}
+          </div>
+
+          <div className={"flex flex-col relative"}>
+            <Label>
+              <ShieldCheck size={15} />
+              {translate("settings.postQuantumKeyExchange")}
+              <SmallBadge
+                text={translate("common.beta")}
+                variant={"sky"}
+                className={"text-[9px] leading-none py-[3px] px-[5px]"}
+                textClassName={"top-0"}
+              />
+            </Label>
+            <HelpText>
+              {translate.rich("settings.postQuantumModeHelp", {
+                version: (chunks) => (
+                  <span className="text-nb-gray-100 dark:text-white font-medium">{chunks}</span>
+                ),
+                link: (chunks) => (
+                  <InlineLink
+                    href={
+                      "https://docs.netbird.io/client/post-quantum-cryptography#set-a-minimum-mode-for-the-account"
+                    }
+                    target="_blank"
+                  >
+                    {chunks}
+                    <ExternalLinkIcon size={12} />
+                  </InlineLink>
+                ),
+              })}
+            </HelpText>
+            <div className={"grid grid-cols-2"}>
+              <SelectDropdown
+                value={postQuantumMode}
+                onChange={(v) => setPostQuantumMode(v as PostQuantumMode)}
+                options={postQuantumModes}
+                disabled={!permission.settings.update}
+                data-testid="pq-mlkem-mode"
+              />
+            </div>
+            {postQuantumMode === "strict" && (
+              <Callout
+                className={"mt-3"}
+                variant={"warning"}
+                icon={
+                  <AlertTriangle
+                    size={14}
+                    className={"shrink-0 relative top-[3px]"}
+                  />
+                }
+              >
+                {translate("settings.postQuantumStrictWarning")}
               </Callout>
             )}
           </div>

@@ -51,6 +51,7 @@ function createGroupsColumns(
   return [
     {
       id: "select",
+      meta: { fit: true },
       header: ({ table }) => (
         <div className={"min-w-[20px] max-w-[20px]"}>
           <Checkbox
@@ -106,6 +107,7 @@ function createGroupsColumns(
           <DataTableHeader column={column}>{t("common.name")}</DataTableHeader>
         );
       },
+      meta: { minWidth: 240 },
       cell: ({ row }) => {
         const in_use = !!row.getValue("in_use");
         return (
@@ -123,6 +125,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "users_count",
+      meta: { label: t("common.users") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -148,6 +151,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "peers_count",
+      meta: { label: t("common.peers") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -173,6 +177,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "policies_count",
+      meta: { label: t("common.policies") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -203,6 +208,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "resources_count",
+      meta: { label: t("groups.networkResources") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -229,6 +235,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "routes_count",
+      meta: { label: t("common.networkRoutes") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -255,6 +262,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "nameservers_count",
+      meta: { label: t("common.nameservers") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -281,6 +289,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "zones_count",
+      meta: { label: t("common.zones") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -305,6 +314,7 @@ function createGroupsColumns(
     },
     {
       accessorKey: "setup_keys_count",
+      meta: { label: t("common.setupKeys") },
       header: ({ column }) => {
         return (
           <DataTableHeader
@@ -344,12 +354,10 @@ function createGroupsColumns(
     {
       accessorKey: "id",
       header: "",
+      meta: { fit: true },
       cell: ({ row }) => (
         <GroupProvider group={row.original} isDetailPage={false}>
-          <GroupsActionCell
-            group={row.original}
-            inUse={row.getValue("in_use")}
-          />
+          <GroupsActionCell group={row.original} inUse={row.getValue("in_use")} />
         </GroupProvider>
       ),
     },
@@ -391,7 +399,9 @@ export default function GroupsTable({ headingTarget }: Readonly<Props>) {
       const selectedIds = Object.keys(prev);
       if (selectedIds.length === 0) return prev;
       const deletableIds = new Set(
-        groups?.filter((group) => canDeleteGroup(group, t)).map((group) => group.id),
+        groups
+          ?.filter((group) => canDeleteGroup(group, t))
+          .map((group) => group.id),
       );
       const remaining = selectedIds.filter((id) => deletableIds.has(id));
       if (remaining.length === selectedIds.length) return prev;
@@ -450,6 +460,8 @@ export default function GroupsTable({ headingTarget }: Readonly<Props>) {
         onCanceled={() => setSelectedRows({})}
       />
       <DataTable
+        id="groups"
+        showColumnSettings
         headingTarget={headingTarget}
         rowSelection={selectedRows}
         setRowSelection={setSelectedRows}

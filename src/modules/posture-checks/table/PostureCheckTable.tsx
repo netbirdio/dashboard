@@ -50,7 +50,10 @@ const Columns: ColumnDef<PostureCheck>[] = [
     header: ({ column }) => {
       return <DataTableHeader column={column} labelId="common.name" />;
     },
-    cell: ({ row }) => <PostureCheckNameCell check={row.original} />,
+    meta: { minWidth: 240 },
+    cell: ({ row }) => (
+      <PostureCheckNameCell check={row.original} fluid={true} />
+    ),
   },
   {
     id: "active",
@@ -76,6 +79,7 @@ const Columns: ColumnDef<PostureCheck>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <PostureCheckActionCell check={row.original} />,
   },
 ];
@@ -193,6 +197,8 @@ export default function PostureCheckTable({
       >
         <PoliciesProvider>
           <DataTable
+            id="posture-checks"
+            showColumnSettings
             headingTarget={headingTarget}
             isLoading={isLoading}
             text={t("postureChecks.postureCheck")}

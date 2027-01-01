@@ -28,6 +28,7 @@ export const account = {
     embedded_idp_enabled: false,
     auto_update_version: "",
     auto_update_always: false,
+    peer_login_select_account_enabled: false,
   },
   onboarding: { onboarding_flow_pending: false, signup_form_pending: false },
 };

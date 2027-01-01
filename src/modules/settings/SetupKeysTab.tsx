@@ -39,7 +39,7 @@ export default function SetupKeysTab() {
   return (
     <Tabs.Content value={"setup-keys"} className={"w-full"}>
       <div className={"p-default py-6"}>
-        <h1>{t("common.setupKeys")}</h1>
+        <h1 className={"mt-0"}>{t("common.setupKeys")}</h1>
         <Paragraph>
           {t("settings.setupKeysDescription")}{" "}
           <InlineLink

@@ -16,6 +16,7 @@ let liveGroups: Group[] = [];
 let liveUsers: { id: string; name: string; auto_groups?: string[] }[] = [];
 let liveNetworks: Network[] = [];
 let liveResources: NetworkResource[] = [];
+let livePeers: { id: string; os: string }[] = [];
 let changes: DraftChange[] = [];
 
 const record = (method: string, url: string) => {
@@ -49,6 +50,7 @@ let permission: Record<string, typeof allRights> = {
   users: { ...allRights },
   "agent_network.providers": { ...allRights },
   "agent_network.policies": { ...allRights },
+  routes: { ...allRights },
 };
 vi.mock("@/contexts/PermissionsProvider", () => ({
   usePermissions: () => ({ permission }),
@@ -63,6 +65,7 @@ vi.mock("@/modules/control-center/hooks/useControlCenterData", () => ({
     networks: liveNetworks,
     networkResources: liveResources,
     users: liveUsers,
+    peers: livePeers,
   }),
 }));
 export const agentCalls: { name: string; args: unknown[] }[] = [];
@@ -131,6 +134,7 @@ beforeEach(() => {
   liveUsers = [];
   liveNetworks = [];
   liveResources = [];
+  livePeers = [];
   changes = [];
   permission = {
     groups: { ...allRights },
@@ -139,6 +143,7 @@ beforeEach(() => {
     users: { ...allRights },
     "agent_network.providers": { ...allRights },
     "agent_network.policies": { ...allRights },
+    routes: { ...allRights },
   };
   agentCalls.length = 0;
   agentResults.addProvider = { id: "provider-created" };
@@ -636,11 +641,98 @@ describe("resolving a network on retry", () => {
   it("uses the single match when the name is unambiguous", async () => {
     changes = [router];
     liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    livePeers = [{ id: "peer-1", os: "Linux" }];
     const { result } = renderHook(() => useDeployChangeset());
     const ok = await act(async () => await result.current.deploy());
 
     expect(ok).toBe(true);
     expect(pathsOf("POST")).toEqual(["/networks/n-a/routers"]);
+  });
+
+  it("reads a routing peer the snapshot does not have yet and forces masquerade for a non-Linux one", async () => {
+    changes = [{ ...router, masquerade: false } as DraftChange];
+    liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    handlers.set("GET /peers/peer-1", () => ({
+      id: "peer-1",
+      os: "Windows 11",
+    }));
+    const { result } = renderHook(() => useDeployChangeset());
+    const ok = await act(async () => await result.current.deploy());
+
+    expect(ok).toBe(true);
+    const post = calls.find((c) => c.method === "POST");
+    expect((post?.body as { masquerade: boolean }).masquerade).toBe(true);
+  });
+
+  it("keeps the saved masquerade for a Linux peer from the snapshot without reading it again", async () => {
+    changes = [{ ...router, masquerade: false } as DraftChange];
+    liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    livePeers = [{ id: "peer-1", os: "Linux" }];
+    const { result } = renderHook(() => useDeployChangeset());
+    const ok = await act(async () => await result.current.deploy());
+
+    expect(ok).toBe(true);
+    expect(pathsOf("GET")).toEqual([]);
+    const post = calls.find((c) => c.method === "POST");
+    expect((post?.body as { masquerade: boolean }).masquerade).toBe(false);
+  });
+
+  it.each([
+    ["the snapshot", () => (livePeers = [{ id: "peer-1", os: "" }])],
+    ["a fresh read", () => undefined],
+  ])(
+    "does not write a router whose peer has no OS in %s",
+    async (_, arrange) => {
+      changes = [{ ...router, masquerade: false } as DraftChange];
+      liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+      arrange();
+      handlers.set("GET /peers/peer-1", () => ({ id: "peer-1", os: "" }));
+      const { result } = renderHook(() => useDeployChangeset());
+      const ok = await act(async () => await result.current.deploy());
+
+      expect(ok).toBe(false);
+      expect(pathsOf("GET")).toEqual(["/peers/peer-1"]);
+      expect(pathsOf("POST")).toEqual([]);
+    },
+  );
+
+  it("reads a snapshot peer again when it had no OS and uses what comes back", async () => {
+    changes = [{ ...router, masquerade: false } as DraftChange];
+    liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    livePeers = [{ id: "peer-1", os: "" }];
+    handlers.set("GET /peers/peer-1", () => ({
+      id: "peer-1",
+      os: "Windows 11",
+    }));
+    const { result } = renderHook(() => useDeployChangeset());
+    const ok = await act(async () => await result.current.deploy());
+
+    expect(ok).toBe(true);
+    const post = calls.find((c) => c.method === "POST");
+    expect((post?.body as { masquerade: boolean }).masquerade).toBe(true);
+  });
+
+  it("does not write a router whose peer cannot be read", async () => {
+    changes = [{ ...router, masquerade: false } as DraftChange];
+    liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    handlers.set("GET /peers/peer-1", () => {
+      throw new Error("not found");
+    });
+    const { result } = renderHook(() => useDeployChangeset());
+    const ok = await act(async () => await result.current.deploy());
+
+    expect(ok).toBe(false);
+    expect(pathsOf("POST")).toEqual([]);
+  });
+
+  it("refuses a router whose peer is still an uninstalled placeholder", async () => {
+    changes = [{ ...router, peerId: "draft-peer-1" } as DraftChange];
+    liveNetworks = [{ id: "n-a", name: "Shared" } as Network];
+    const { result } = renderHook(() => useDeployChangeset());
+    const ok = await act(async () => await result.current.deploy());
+
+    expect(ok).toBe(false);
+    expect(pathsOf("POST")).toEqual([]);
   });
 });
 
@@ -1318,3 +1410,98 @@ function createProviderChange() {
     },
   } as unknown as DraftChange;
 }
+
+describe("exit node changes", () => {
+  const request = {
+    name: "EU Egress",
+    description: "",
+    enabled: true,
+    auto_apply: true,
+    peers: [{ peer_id: "fra", metric: 100, enabled: true }],
+  };
+  const createExitNode = (clientId: string): DraftChange =>
+    ({
+      id: `cen-${clientId}`,
+      type: "create-exit-node",
+      clientId,
+      name: request.name,
+      request,
+    }) as DraftChange;
+  const exitNodePolicy = (exitNodeId: string): DraftChange =>
+    ({
+      id: "cp-1",
+      type: "create-policy",
+      clientId: "new-policy",
+      name: "Devs exit",
+      policy: sidedPolicy("new-policy", {
+        destinations: [],
+        destinationResource: { id: exitNodeId, type: "exit_node" },
+      }),
+    }) as unknown as DraftChange;
+
+  it("creates the exit node before the policy that points at it", async () => {
+    handlers.set("POST /exit-nodes", () => ({ id: "en-real" }));
+    changes = [exitNodePolicy("new-en"), createExitNode("new-en")];
+    const { result } = renderHook(() => useDeployChangeset());
+    await act(async () => void (await result.current.deploy()));
+
+    expect(pathsOf("POST")).toEqual(["/exit-nodes", "/policies"]);
+    const policyCall = calls.find((c) => c.path === "/policies");
+    expect(
+      (policyCall?.body as { rules: { destinationResource: unknown }[] })
+        .rules[0].destinationResource,
+    ).toEqual({ id: "en-real", type: "exit_node" });
+  });
+
+  it("sends the whole exit node on update, and deletes it after its policies", async () => {
+    changes = [
+      {
+        id: "den",
+        type: "delete-exit-node",
+        exitNodeId: "en2",
+        name: "US Egress",
+      } as DraftChange,
+      {
+        id: "dp",
+        type: "delete-policy",
+        policyId: "p-us",
+        name: "US policy",
+      } as DraftChange,
+      {
+        id: "uen",
+        type: "update-exit-node",
+        exitNodeId: "en1",
+        name: request.name,
+        request,
+      } as DraftChange,
+    ];
+    const { result } = renderHook(() => useDeployChangeset());
+    await act(async () => void (await result.current.deploy()));
+
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      "PUT /exit-nodes/en1",
+      "DELETE /policies/p-us",
+      "DELETE /exit-nodes/en2",
+    ]);
+    expect(calls[0].body).toEqual(request);
+  });
+
+  it("refuses a policy whose draft exit node was never created", async () => {
+    changes = [exitNodePolicy("new-gone")];
+    const { result } = renderHook(() => useDeployChangeset());
+    await act(async () => void (await result.current.deploy()));
+
+    expect(pathsOf("POST")).toEqual([]);
+  });
+
+  it("needs the routes permission to write exit nodes", async () => {
+    permission.routes = { ...allRights, create: false };
+    changes = [createExitNode("new-en")];
+    const { result } = renderHook(() => useDeployChangeset());
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.deploy()));
+
+    expect(ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+});

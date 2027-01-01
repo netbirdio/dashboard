@@ -1,6 +1,5 @@
 "use client";
 
-import Badge from "@components/Badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,10 +56,9 @@ export default function UserDropdown() {
       >
         <DropdownMenuTrigger
           data-testid="user-dropdown"
-          aria-label={t("components.profileAndThemeSettingsAria")}
+          aria-label={t("components.profileSettingsAria")}
           className={"flex cursor-pointer items-center gap-2"}
         >
-          <Badge variant={"blueDark"}>{t("components.newLightMode")}</Badge>
           <UserAvatar size={"medium"} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" align="end" forceMount>

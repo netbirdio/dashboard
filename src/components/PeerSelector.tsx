@@ -15,6 +15,10 @@ import { memo, useEffect, useState } from "react";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Peer } from "@/interfaces/Peer";
+import {
+  getIpPlaceholderFromRange,
+  isPlaceholderPeer,
+} from "@/modules/control-center/utils/helpers";
 import { PeerOperatingSystemIcon } from "@/modules/peers/PeerOperatingSystemIcon";
 
 const MapPinIcon = memo(() => <MapPin size={12} />);
@@ -27,15 +31,26 @@ interface MultiSelectProps {
   disabledPeers?: string[];
   disabledPeerReason?: string;
   disabled?: boolean;
+  additionalPeers?: Peer[];
+  // Replaces the select-style button, e.g. with an "Add Peer" button.
+  trigger?: React.ReactNode;
+  // Opens the list on mount.
+  defaultOpen?: boolean;
 }
 
 const searchPredicate = (item: Peer, query: string) => {
   const lowerCaseQuery = query.toLowerCase();
   if (item.name.toLowerCase().includes(lowerCaseQuery)) return true;
-  if (item.hostname.toLowerCase().includes(lowerCaseQuery)) return true;
+  if (item.hostname?.toLowerCase().includes(lowerCaseQuery)) return true;
   if (item.ip.toLowerCase().startsWith(lowerCaseQuery)) return true;
   return !!item.ipv6?.toLowerCase().startsWith(lowerCaseQuery);
 };
+
+const addressOf = (peer: Peer) =>
+  isPlaceholderPeer(peer) ? getIpPlaceholderFromRange() : peer.ip;
+
+const supportsRouting = (peer: Peer) =>
+  isPlaceholderPeer(peer) || isRoutingPeerSupported(peer.version, peer.os);
 
 export function PeerSelector({
   onChange,
@@ -44,10 +59,15 @@ export function PeerSelector({
   disabledPeers,
   disabledPeerReason,
   disabled = false,
+  additionalPeers,
+  trigger,
+  defaultOpen = false,
 }: MultiSelectProps) {
   const t = useTranslations();
   const { data: peers } = useFetchApi<Peer[]>("/peers");
-  const [inputRef, { width }] = useElementSize<HTMLButtonElement>();
+  const [inputRef, { width }] = useElementSize<
+    HTMLButtonElement | HTMLDivElement
+  >();
 
   const [unfilteredItems, setUnfilteredItems] = useState<Peer[]>([]);
   const [filteredItems, search, setSearch] = useSearch(
@@ -56,10 +76,13 @@ export function PeerSelector({
     { filter: true, debounce: 150 },
   );
 
+  const additionalKey = (additionalPeers ?? [])
+    .map((p) => `${p.id}:${p.name}`)
+    .join("|");
   useEffect(() => {
-    if (!peers) return;
+    if (!peers && !additionalPeers?.length) return;
 
-    let options = sortBy([...peers], "name") as Peer[];
+    let options = sortBy([...(peers ?? [])], "name") as Peer[];
 
     if (excludedPeers) {
       options = options.filter((peer) => {
@@ -68,9 +91,11 @@ export function PeerSelector({
       });
     }
 
-    setUnfilteredItems(unionBy(options, unfilteredItems, "id"));
+    setUnfilteredItems(
+      unionBy([...(additionalPeers ?? []), ...options], unfilteredItems, "id"),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [peers]);
+  }, [peers, additionalKey]);
 
   const togglePeer = (peer: Peer) => {
     const isSelected = value && value.id == peer.id;
@@ -83,7 +108,7 @@ export function PeerSelector({
     setOpen(false);
   };
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <Popover
@@ -98,46 +123,52 @@ export function PeerSelector({
       }}
     >
       <PopoverTrigger asChild>
-        <button
-          className={cn(
-            "min-h-[46px] w-full relative items-center group",
-            "border border-neutral-200 dark:border-nb-gray-700 justify-between py-2 px-3",
-            "rounded-md bg-white text-sm dark:bg-nb-gray-900/40 flex dark:text-neutral-400/70 text-neutral-500 cursor-pointer enabled:hover:dark:bg-nb-gray-900/50",
-            "disabled:opacity-40 disabled:cursor-default",
-          )}
-          disabled={disabled}
-          ref={inputRef}
-        >
-          <div
-            className={
-              "flex items-center w-full gap-2 border-nb-gray-700 flex-wrap h-full"
-            }
+        {trigger ? (
+          <div ref={inputRef} className={"w-full"}>
+            {trigger}
+          </div>
+        ) : (
+          <button
+            className={cn(
+              "min-h-[46px] w-full relative items-center group",
+              "border border-neutral-200 dark:border-nb-gray-700 justify-between py-2 px-3",
+              "rounded-md bg-white text-sm dark:bg-nb-gray-900/40 flex dark:text-neutral-400/70 text-neutral-500 cursor-pointer enabled:hover:dark:bg-nb-gray-900/50",
+              "disabled:opacity-40 disabled:cursor-default",
+            )}
+            disabled={disabled}
+            ref={inputRef}
           >
-            {value ? (
-              <div
-                className={
-                  "flex items-center justify-between text-sm text-nb-gray-100 dark:text-white w-full pr-4 pl-1"
-                }
-              >
-                <div className={"flex items-center gap-2.5 text-sm"}>
-                  <TextWithTooltip text={value.name} maxChars={22} />
-                </div>
-
+            <div
+              className={
+                "flex items-center w-full gap-2 border-nb-gray-700 flex-wrap h-full"
+              }
+            >
+              {value ? (
                 <div
                   className={
-                    "text-neutral-500 dark:text-nb-gray-300 font-medium flex items-center gap-1 font-mono text-[10px]"
+                    "flex items-center justify-between text-sm text-nb-gray-100 dark:text-white w-full pr-4 pl-1"
                   }
                 >
-                  {value.ip}
-                </div>
-              </div>
-            ) : (
-              <span>{t("components.selectPeer")}</span>
-            )}
-          </div>
+                  <div className={"flex items-center gap-2.5 text-sm"}>
+                    <TextWithTooltip text={value.name} maxChars={22} />
+                  </div>
 
-          <ChevronsUpDown size={18} className={"shrink-0"} />
-        </button>
+                  <div
+                    className={
+                      "text-neutral-500 dark:text-nb-gray-300 font-medium flex items-center gap-1 font-mono text-[10px]"
+                    }
+                  >
+                    {addressOf(value)}
+                  </div>
+                </div>
+              ) : (
+                <span>{t("components.selectPeer")}</span>
+              )}
+            </div>
+
+            <ChevronsUpDown size={18} className={"shrink-0"} />
+          </button>
+        )}
       </PopoverTrigger>
       <PopoverContent
         hideWhenDetached={false}
@@ -154,6 +185,7 @@ export function PeerSelector({
             value={search}
             onChange={setSearch}
             placeholder={t("components.searchPeers")}
+            data-testid={"peer-selector-search"}
           />
 
           {unfilteredItems.length == 0 && !search && (
@@ -175,10 +207,7 @@ export function PeerSelector({
               items={filteredItems}
               estimatedItemHeight={37}
               onSelect={(item) => {
-                const isSupported = isRoutingPeerSupported(
-                  item.version,
-                  item.os,
-                );
+                const isSupported = supportsRouting(item);
                 if (
                   !isSupported ||
                   (!!item.id && disabledPeers?.includes(item.id))
@@ -187,10 +216,7 @@ export function PeerSelector({
                 togglePeer(item);
               }}
               renderItem={(option) => {
-                const isSupported = isRoutingPeerSupported(
-                  option.version,
-                  option.os,
-                );
+                const isSupported = supportsRouting(option);
                 const isDisabled =
                   isSupported &&
                   !!option.id &&
@@ -219,6 +245,7 @@ export function PeerSelector({
                     }
                   >
                     <div
+                      data-testid={"peer-selector-item"}
                       className={cn(
                         "flex items-center gap-2.5 text-sm",
                         value && value.id == option.id
@@ -259,7 +286,7 @@ export function PeerSelector({
                         isDisabled && "opacity-40",
                       )}
                     >
-                      {option.ip}
+                      {addressOf(option)}
                     </div>
                   </FullTooltip>
                 );

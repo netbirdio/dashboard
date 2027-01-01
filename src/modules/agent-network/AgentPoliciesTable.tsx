@@ -75,11 +75,12 @@ function NameCell({ policy }: { policy: AgentPolicy }) {
       inactiveDot={"gray"}
       text={policy.name}
       data-testid={policy.name}
+      fluid={true}
     >
       <DescriptionWithTooltip
         className={"mt-1"}
         text={policy.description}
-        maxChars={30}
+        fluid={true}
       />
     </ActiveInactiveRow>
   );
@@ -565,6 +566,7 @@ export default function AgentPoliciesTable({ headingTarget }: Readonly<Props>) {
       header: ({ column }) => (
         <DataTableHeader column={column}>{t("common.name")}</DataTableHeader>
       ),
+      meta: { minWidth: 280 },
       cell: ({ row }) => <NameCell policy={row.original} />,
     },
     {
@@ -634,6 +636,7 @@ export default function AgentPoliciesTable({ headingTarget }: Readonly<Props>) {
       id: "actions",
       accessorKey: "id",
       header: "",
+      meta: { fit: true },
       cell: ({ row }) => (
         <ActionsCell
           policy={row.original}

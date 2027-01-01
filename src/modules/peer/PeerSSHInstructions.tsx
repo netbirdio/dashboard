@@ -11,20 +11,20 @@ import ModalHeader from "@components/modal/ModalHeader";
 import Paragraph from "@components/Paragraph";
 import Separator from "@components/Separator";
 import Steps from "@components/Steps";
-import { Lightbox } from "@components/ui/Lightbox";
 import { Mark } from "@components/ui/Mark";
 import { cn } from "@utils/helpers";
 import { ExternalLinkIcon, PlusCircle, TerminalSquare } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
-import sshImage from "@/assets/ssh/ssh-client.png";
 import { SegmentedTabs } from "@components/SegmentedTabs";
+import AndroidIcon from "@/assets/icons/AndroidIcon";
 import NetBirdIcon from "@/assets/icons/NetBirdIcon";
 import { useTranslations } from "@/i18n/LocaleProvider";
+import { getOperatingSystem } from "@hooks/useOperatingSystem";
+import { isNetbirdSSHProtocolSupported } from "@utils/version";
+import { OperatingSystem } from "@/interfaces/OperatingSystem";
 import { Peer } from "@/interfaces/Peer";
 import { PeerSSHPolicyModal } from "@/modules/peer/PeerSSHPolicyModal";
-import { getOperatingSystem } from "@hooks/useOperatingSystem";
-import { OperatingSystem } from "@/interfaces/OperatingSystem";
 
 type Props = {
   open?: boolean;
@@ -41,6 +41,11 @@ export const PeerSSHInstructions = ({
 }: Props) => {
   const t = useTranslations();
   const [client, setClient] = useState("cli");
+  // Peers already on v0.61.0+ don't need to be told which release started
+  // requiring a policy.
+  const peerRequiresSSHPolicy = isNetbirdSSHProtocolSupported(
+    peer?.version ?? "",
+  );
   const [policyModal, setPolicyModal] = useState(false);
 
   // Enabling the SSH server and root login require root, or an administrator on
@@ -75,43 +80,62 @@ export const PeerSSHInstructions = ({
                 <NetBirdIcon size={16} />
                 {t("peer.desktopClient")}
               </SegmentedTabs.Trigger>
+              <SegmentedTabs.Trigger value={"android"}>
+                <AndroidIcon size={16} className={"fill-nb-gray-400"} />
+                {t("peer.android")}
+              </SegmentedTabs.Trigger>
             </SegmentedTabs.List>
           </SegmentedTabs>
 
           <Steps>
-            {client === "cli" ? (
-              <Steps.Step step={1}>
+            <Steps.Step step={1}>
+              {client === "cli" && (
+                <>
+                  <p className={"font-normal"}>
+                    {t("peer.cliSshInstructions", {
+                      privilege: isWindows
+                        ? t("peer.elevatedPrompt")
+                        : t("peer.commandsAsRoot"),
+                    })}
+                  </p>
+                  <Code codeToCopy={`${prefix}netbird down`}>
+                    <Code.Line>{`${prefix}netbird down`}</Code.Line>
+                  </Code>
+                  <Code>
+                    <Code.Line>{`${prefix}netbird up --allow-server-ssh --enable-ssh-root`}</Code.Line>
+                  </Code>
+                </>
+              )}
+
+              {client === "gui" && (
                 <p className={"font-normal"}>
-                  {t("peer.cliSshInstructions", {
-                    privilege: isWindows
-                      ? t("peer.elevatedPrompt")
-                      : t("peer.commandsAsRoot"),
+                  {t.rich("peer.desktopSshServerInstructions", {
+                    account: isWindows ? "windows" : "root",
+                    settings: (chunks) => <Mark>{chunks}</Mark>,
+                    enableSshServer: (chunks) => <Mark>{chunks}</Mark>,
+                    sshTab: (chunks) => <Mark>{chunks}</Mark>,
+                    allowRootLogin: (chunks) => <Mark>{chunks}</Mark>,
                   })}
                 </p>
-                <Code codeToCopy={`${prefix}netbird down`}>
-                  <Code.Line>{`${prefix}netbird down`}</Code.Line>
-                </Code>
-                <Code>
-                  <Code.Line>{`${prefix}netbird up --allow-server-ssh --enable-ssh-root`}</Code.Line>
-                </Code>
-              </Steps.Step>
-            ) : (
-              <Steps.Step step={1}>
+              )}
+
+              {client === "android" && (
                 <p className={"font-normal"}>
-                  {t.rich("peer.desktopSshInstructions", {
-                    settings: () => <Mark>{t("common.settings")}</Mark>,
-                    allow: () => <Mark>{t("peer.allowSSH")}</Mark>,
-                    advanced: () => (
-                      <Mark>{t("peer.advancedSettingsPath")}</Mark>
-                    ),
+                  {t.rich("peer.androidSshInstructions", {
+                    settings: (chunks) => <Mark>{chunks}</Mark>,
+                    advanced: (chunks) => <Mark>{chunks}</Mark>,
+                    enableSshServer: (chunks) => <Mark>{chunks}</Mark>,
                   })}
                 </p>
-                <Lightbox image={sshImage} />
-              </Steps.Step>
-            )}
+              )}
+            </Steps.Step>
 
             <Steps.Step step={2}>
-              <p className={"font-normal"}>{t("peer.sshRequiresPolicy")}</p>
+              <p className={"font-normal"}>
+                {peerRequiresSSHPolicy
+                  ? t("peer.sshRequiresPolicyNoVersion")
+                  : t("peer.sshRequiresPolicy")}
+              </p>
               <div className={"mt-2"}>
                 <Button
                   variant={"secondary"}
@@ -124,9 +148,9 @@ export const PeerSSHInstructions = ({
             </Steps.Step>
             <Steps.Step step={3} line={false}>
               <p className={"font-normal"}>
-                {t("peer.sshServerAllowedPrefix")} <br />
-                {t.rich("peer.confirmAndEnableBelow", {
-                  action: () => <Mark>{t("peer.confirmAndEnable")}</Mark>,
+                {t.rich("peer.finishSetupStep", {
+                  br: () => <br />,
+                  finishSetup: (chunks) => <Mark>{chunks}</Mark>,
                 })}
               </p>
             </Steps.Step>

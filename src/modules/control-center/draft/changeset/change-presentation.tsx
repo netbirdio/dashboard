@@ -1,3 +1,4 @@
+import { IconDirectionSign } from "@tabler/icons-react";
 import { cn } from "@utils/helpers";
 import {
   BotIcon,
@@ -20,6 +21,7 @@ import {
 import React from "react";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import type { englishTranslations } from "@/i18n/translate";
+import { AssistantIcon } from "@/assets/icons/AssistantIcon";
 import {
   ChangeKind,
   DraftChange,
@@ -59,6 +61,10 @@ export const changeIcon = (change: DraftChange, size = 14) => {
       return <ShieldIcon size={size} />;
     case "update-user-groups":
       return <UsersIcon size={size} />;
+    case "create-exit-node":
+    case "update-exit-node":
+    case "delete-exit-node":
+      return <IconDirectionSign size={size} />;
     case "install-peer":
       return change.kind === "agent" ? (
         <BotIcon size={size} />
@@ -180,6 +186,22 @@ export const KindBadge = ({ kind }: { kind: ChangeKind }) => {
     >
       {badge.icon}
       {badge.label}
+    </span>
+  );
+};
+
+export const AssistantBadge = () => {
+  const t = useTranslations();
+  return (
+    <span
+      title={t("controlCenter.assistantBadgeTooltip")}
+      className={cn(
+        "inline-flex items-center justify-center gap-1.5 text-[0.65rem] font-medium px-2 py-1 rounded shrink-0 [&>svg]:shrink-0",
+        "bg-netbird-900/30 text-netbird-300 border border-netbird-500/20",
+      )}
+    >
+      <AssistantIcon size={11} />
+      {t("controlCenter.assistantBadgeLabel")}
     </span>
   );
 };

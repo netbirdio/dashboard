@@ -16,6 +16,7 @@ import { PageNotFound } from "@components/ui/PageNotFound";
 import { RestrictedAccess } from "@components/ui/RestrictedAccess";
 import TextWithTooltip from "@components/ui/TextWithTooltip";
 import useRedirect from "@hooks/useRedirect";
+import { IconDirectionSign } from "@tabler/icons-react";
 import useFetchApi from "@utils/api";
 import { formatDateTooltip, formatRelativeDate } from "@/i18n/date-time";
 import { useDashboardLocale } from "@/i18n/LocaleProvider";
@@ -63,6 +64,8 @@ import PageContainer from "@/layouts/PageContainer";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 import { AccessiblePeersSection } from "@/modules/peer/AccessiblePeersSection";
 import { PeerNetworkRoutesSection } from "@/modules/peer/PeerNetworkRoutesSection";
+import { PeerExitNodeSection } from "@/modules/exit-nodes/PeerExitNodeSection";
+import { useExitNodePermissions } from "@/modules/exit-nodes/useExitNodePermissions";
 import { PeerRemoteJobsSection } from "@/modules/peer/PeerRemoteJobsSection";
 import ReverseProxiesProvider, {
   flattenReverseProxies,
@@ -71,8 +74,10 @@ import ReverseProxiesProvider, {
 import { ReverseProxyFlatTargetsTabContent } from "@/modules/reverse-proxy/targets/flat/ReverseProxyFlatTargetsTabContent";
 import { PeerEditIPModal } from "@/modules/peer/PeerEditIPModal";
 import { PeerSSHToggle } from "@/modules/peer/PeerSSHToggle";
+import { isSSHSupportedOnOS } from "@/modules/remote-access/osSupport";
 import { RDPButton } from "@/modules/remote-access/rdp/RDPButton";
 import { SSHButton } from "@/modules/remote-access/ssh/SSHButton";
+import { VNCButton } from "@/modules/remote-access/vnc/VNCButton";
 import { PeerExpirationSettings } from "@/modules/peer/PeerExpirationSettings";
 
 export default function PeerPage() {
@@ -170,13 +175,35 @@ const usePeerSettings = () => {
   return context;
 };
 
+type PeerTabGate = (
+  permission: ReturnType<typeof usePermissions>["permission"],
+) => boolean;
+
+const PEER_TAB_GATES = new Map<string, PeerTabGate>([
+  ["overview", () => true],
+  ["network-routes", (permission) => !!permission.routes.read],
+  ["accessible-peers", () => true],
+  ["reverse-proxies", (permission) => !!permission.services?.read],
+  ["peer-job", (permission) => !!permission.peers.delete],
+  ["traffic-events", (permission) => !!permission.events.read],
+]);
+
 const PeerSettingsProvider = ({ children }: { children: React.ReactNode }) => {
   const t = useTranslations();
   const { mutate } = useSWRConfig();
   const { peer, peerGroups, update } = usePeer();
   const { permission } = usePermissions();
   const [name, setName] = useState(peer.name);
-  const [tab, setTab] = useState("overview");
+  const requestedTab = useSearchParams().get("tab") ?? "";
+  const linkedTab = PEER_TAB_GATES.get(requestedTab)?.(permission)
+    ? requestedTab
+    : "";
+  const [tab, setTab] = useState(linkedTab || "overview");
+  const [appliedLinkedTab, setAppliedLinkedTab] = useState(linkedTab);
+  if (linkedTab !== appliedLinkedTab) {
+    setAppliedLinkedTab(linkedTab);
+    if (linkedTab) setTab(linkedTab);
+  }
   const [selectedGroups, setSelectedGroups, { getAllGroupCalls }] =
     useGroupHelper({
       initial: peerGroups?.filter((g) => g?.name !== "All"),
@@ -332,6 +359,7 @@ const PeerOverviewTabs = () => {
   const { permission } = usePermissions();
   const { reverseProxies, isLoading: isServicesLoading } = useReverseProxies();
   const { tab, setTab } = usePeerSettings();
+  const exitNodePermission = useExitNodePermissions();
 
   const flatTargets = useMemo(
     () => flattenReverseProxies({ reverseProxies, peer }),
@@ -351,10 +379,10 @@ const PeerOverviewTabs = () => {
           {t("peer.tabOverview")}
         </TabsTrigger>
 
-        {permission.routes.read && (
-          <TabsTrigger value={"network-routes"}>
-            <NetworkIcon size={16} />
-            {t("common.networkRoutes")}
+        {peer?.id && exitNodePermission?.read && (
+          <TabsTrigger value={"exit-node"}>
+            <IconDirectionSign size={16} />
+            {t("common.exitNode")}
           </TabsTrigger>
         )}
 
@@ -383,15 +411,22 @@ const PeerOverviewTabs = () => {
         )}
 
         {permission.events.read && <TrafficEventsPeerTabTrigger />}
+
+        {permission.routes.read && (
+          <TabsTrigger value={"network-routes"}>
+            <NetworkIcon size={16} />
+            {t("common.networkRoutes")}
+          </TabsTrigger>
+        )}
       </TabsList>
 
       <TabsContent value={"overview"} className={"pb-8"}>
         <PeerOverviewTabContent />
       </TabsContent>
 
-      {permission.routes.read && (
-        <TabsContent value={"network-routes"} className={"pb-8"}>
-          <PeerNetworkRoutesSection peer={peer} />
+      {peer?.id && exitNodePermission?.read && (
+        <TabsContent value={"exit-node"} className={"pb-8"}>
+          <PeerExitNodeSection peer={peer} />
         </TabsContent>
       )}
 
@@ -424,6 +459,12 @@ const PeerOverviewTabs = () => {
           <TrafficEventsPeerTabContent />
         </TabsContent>
       )}
+
+      {permission.routes.read && (
+        <TabsContent value={"network-routes"} className={"pb-8"}>
+          <PeerNetworkRoutesSection peer={peer} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 };
@@ -433,6 +474,13 @@ const PeerOverviewTabContent = () => {
   const { peer } = usePeer();
   const { permission } = usePermissions();
   const { selectedGroups, setSelectedGroups } = usePeerSettings();
+  const isSSHSupported = isSSHSupportedOnOS(peer?.os);
+  // Named in the order the buttons appear below, and only the ones that do.
+  // RDP and VNC are unconditional: those servers need not be ours, so any
+  // system may be running one.
+  const remoteAccessMethods = [isSSHSupported && "SSH", "RDP", "VNC"]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className={"px-8"}>
@@ -459,14 +507,19 @@ const PeerOverviewTabContent = () => {
             </div>
           )}
 
-          <PeerSSHToggle />
+          {isSSHSupported && <PeerSSHToggle />}
 
           <div>
             <Label>{t("peer.remoteAccess")}</Label>
-            <HelpText>{t("peer.remoteAccessDescription")}</HelpText>
+            <HelpText>
+              {t("peer.remoteAccessDescription", {
+                methods: remoteAccessMethods,
+              })}
+            </HelpText>
             <div className="flex gap-3">
               <SSHButton peer={peer} />
               <RDPButton peer={peer} />
+              <VNCButton peer={peer} />
             </div>
           </div>
         </div>

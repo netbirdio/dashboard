@@ -3,8 +3,8 @@
 import { PageNotFound } from "@components/ui/PageNotFound";
 import useFetchApi, { ErrorResponse } from "@utils/api";
 import {
-  isNativeSSHSupported,
   isNetbirdSSHProtocolSupported,
+  usesStandardSSHPort,
 } from "@utils/version";
 import { CircleXIcon, InfoIcon, Loader2Icon } from "lucide-react";
 import React, { useEffect, useRef } from "react";
@@ -45,7 +45,7 @@ export default function SSHPage() {
     <div className={"w-screen h-screen overflow-hidden"}>
       {peerId && peer && !isLoading && username && port ? (
         <SSHTerminal
-          key={peer.id}
+          key={`${peer.id}-${ipVersion ?? ""}`}
           peer={peer}
           username={username}
           port={port}
@@ -70,6 +70,18 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
   const client = useNetBirdClient();
   const connected = useRef(false);
   const sshConnectedOnce = useRef(false);
+  // The startup below awaits the overlay and the dial. A terminal that was
+  // replaced meanwhile (the IP version changed) must not leave a connection
+  // behind that nothing owns.
+  const unmounted = useRef(false);
+  // Set while the Reconnect button is bringing the overlay and the session up.
+  const reconnecting = useRef(false);
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+    };
+  }, []);
 
   const {
     connect: ssh,
@@ -85,8 +97,14 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
   const isClientDisconnected = client.status === NetBirdStatus.DISCONNECTED;
   const isClientConnecting = client.status === NetBirdStatus.CONNECTING;
 
-  // Use the FQDN when an IP version is specified so the dialer resolves to the correct address family.
-  const sshHost = ipVersion ? peer.dns_label || peer.ip : peer.ip;
+  // Dial the IPv6 address when ip_version=6 is requested and the peer has one,
+  // IPv4 otherwise. peer.ip is always IPv4, so a request for "6" on a peer
+  // without an IPv6 address has to fall back on the version too, or the dialer
+  // is told to use a family the host doesn't belong to.
+  const requestedIPv6 = ipVersion === "6" && peer.ipv6 ? peer.ipv6 : undefined;
+  const sshHost = requestedIPv6 ?? peer.ip;
+  const sshIpVersion =
+    ipVersion === "6" ? (requestedIPv6 ? "6" : "4") : ipVersion;
 
   useEffect(() => {
     document.title = `${username}@${sshHost} - ${peer.hostname}`;
@@ -96,27 +114,60 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
     if (!peer?.id) return;
     if (isSSHConnected || isSSHConnecting) return;
     connected.current = false;
+    reconnecting.current = true;
     try {
-      const aclPort = isNativeSSHSupported(peer.version) ? "22022" : port;
+      const aclPort = usesStandardSSHPort(peer.version) ? "22022" : port;
       const protocol = isNetbirdSSHProtocolSupported(peer.version)
         ? "netbird-ssh"
         : "tcp";
       const rules = [`${protocol}/${aclPort}`];
       await client?.connectTemporary(peer.id, rules);
+      if (unmounted.current) return;
       await ssh({
         hostname: sshHost,
         port: Number(port),
         username,
-        ipVersion: ipVersion || undefined,
+        ipVersion: sshIpVersion || undefined,
       });
+      if (unmounted.current) disconnect();
     } catch (error) {
       console.error("Reconnection failed:", error);
+    } finally {
+      reconnecting.current = false;
+    }
+  };
+
+  // Retries only the SSH step. The overlay is already up when an SSH error is
+  // shown, so connectTemporary is not repeated.
+  const handleRetry = async () => {
+    if (isSSHConnected || isSSHConnecting) return;
+    try {
+      const res = await ssh({
+        hostname: sshHost,
+        port: Number(port),
+        username,
+        ipVersion: sshIpVersion || undefined,
+      });
+      if (unmounted.current) {
+        disconnect();
+        return;
+      }
+      if (res === SSHStatus.CONNECTED) {
+        sshConnectedOnce.current = true;
+      }
+    } catch (error) {
+      console.error("Retry failed:", error);
     }
   };
 
   useEffect(() => {
     if (isSSHConnected || isSSHConnecting) return;
-    if (isClientConnecting || client.status === NetBirdStatus.CONNECTED) return;
+    if (isClientConnecting) return;
+    // A terminal that replaced another one finds the overlay already up and
+    // adopts it. Once this terminal has started, or while Reconnect is
+    // bringing the overlay up itself, a connected client is left alone.
+    const overlayUp = client.status === NetBirdStatus.CONNECTED;
+    if (overlayUp && (connected.current || reconnecting.current)) return;
 
     const connect = async () => {
       if (!peer.id) return;
@@ -124,18 +175,25 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
       connected.current = true;
 
       try {
-        const aclPort = isNativeSSHSupported(peer.version) ? "22022" : port;
+        const aclPort = usesStandardSSHPort(peer.version) ? "22022" : port;
         const protocol = isNetbirdSSHProtocolSupported(peer.version)
           ? "netbird-ssh"
           : "tcp";
         const rules = [`${protocol}/${aclPort}`];
-        await client?.connectTemporary(peer.id, rules);
+        if (!overlayUp) {
+          await client?.connectTemporary(peer.id, rules);
+        }
+        if (unmounted.current) return;
         const res = await ssh({
           hostname: sshHost,
           port: Number(port),
           username,
-          ipVersion: ipVersion || undefined,
+          ipVersion: sshIpVersion || undefined,
         });
+        if (unmounted.current) {
+          disconnect();
+          return;
+        }
         if (res === SSHStatus.CONNECTED) {
           sshConnectedOnce.current = true;
         }
@@ -144,15 +202,19 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
       }
     };
 
-    if (isClientDisconnected) connect().catch(console.error);
+    if (isClientDisconnected || overlayUp) connect().catch(console.error);
   }, [
     isClientDisconnected,
     isSSHConnected,
     isSSHConnecting,
     isClientConnecting,
     peer.id,
+    peer.version,
     port,
     ssh,
+    disconnect,
+    sshHost,
+    sshIpVersion,
     username,
     client.connectTemporary,
     client.status,
@@ -163,14 +225,19 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
   }
 
   if (sshError) {
-    return <ErrorMessage error={{ message: sshError, code: 0 }} />;
+    return (
+      <ErrorMessage
+        error={{ message: sshError, code: 0 }}
+        onRetry={handleRetry}
+      />
+    );
   }
 
   if (isSSHDisconnected && sshConnectedOnce.current) {
     return (
       <DisconnectedMessage
         username={username}
-        peerIp={peer.ip}
+        peerIp={sshHost}
         onReconnect={handleReconnect}
       />
     );
@@ -181,7 +248,7 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
       {session && <Terminal session={session} onClose={disconnect} />}
       {!isSSHConnected && (
         <LoadingMessage
-          message={t("remoteAccess.connectingSsh", { username, ip: peer.ip })}
+          message={t("remoteAccess.connectingSsh", { username, ip: sshHost })}
         />
       )}
     </>
@@ -191,6 +258,7 @@ function SSHTerminal({ username, port, peer, ipVersion }: Props) {
 type MessageProps = {
   message?: string;
   error?: ErrorResponse;
+  onRetry?: () => void;
 };
 
 const LoadingMessage = ({ message }: MessageProps) => {
@@ -208,7 +276,8 @@ const LoadingMessage = ({ message }: MessageProps) => {
   );
 };
 
-const ErrorMessage = ({ error }: MessageProps) => {
+const ErrorMessage = ({ error, onRetry }: MessageProps) => {
+  const t = useTranslations();
   return (
     <div
       className={
@@ -218,6 +287,16 @@ const ErrorMessage = ({ error }: MessageProps) => {
       <div className="text-nb-gray-200 font-normal text-base flex gap-2 items-center justify-center">
         <CircleXIcon size={16} className={"shrink-0 text-red-500"} />
         {error?.message}
+        {onRetry && (
+          <button
+            className={
+              "underline-offset-4 items-center transition-all duration-200 inline-flex texts-inherit gap-1 text-netbird hover:underline font-normal"
+            }
+            onClick={onRetry}
+          >
+            {t("remoteAccess.tryAgain")}
+          </button>
+        )}
       </div>
     </div>
   );

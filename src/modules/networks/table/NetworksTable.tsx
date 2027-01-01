@@ -46,7 +46,8 @@ export const NetworkTableColumns: ColumnDef<Network>[] = [
       <DataTableHeader column={column} labelId="common.network" />
     ),
     sortingFn: "text",
-    cell: ({ row }) => <NetworkNameCell network={row.original} />,
+    meta: { minWidth: 220, className: "group/name-cell" },
+    cell: ({ row }) => <NetworkNameCell network={row.original} fluid={true} />,
   },
   {
     accessorKey: "description",
@@ -82,6 +83,7 @@ export const NetworkTableColumns: ColumnDef<Network>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <NetworkActionCell network={row.original} />,
   },
 ];
@@ -163,6 +165,8 @@ export default function NetworksTable({
       <NetworkAccessControlProvider>
         <NetworkProvider>
           <DataTable
+            id="networks"
+            showColumnSettings
             headingTarget={headingTarget}
             isLoading={isLoading}
             text={translate("common.networks")}

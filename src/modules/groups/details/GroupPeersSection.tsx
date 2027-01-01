@@ -29,6 +29,7 @@ function useGroupPeersTableColumns(): ColumnDef<Peer>[] {
   return [
   {
     id: "select",
+    meta: { fit: true },
     header: ({ table }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
@@ -59,7 +60,8 @@ function useGroupPeersTableColumns(): ColumnDef<Peer>[] {
       );
     },
     sortingFn: "text",
-    cell: ({ row }) => <PeerNameCell peer={row.original} />,
+    meta: { minWidth: 280, className: "group/name-cell" },
+    cell: ({ row }) => <PeerNameCell peer={row.original} fluid={true} />,
   },
   {
     id: "connected",
@@ -85,7 +87,8 @@ function useGroupPeersTableColumns(): ColumnDef<Peer>[] {
         <DataTableHeader column={column} labelId="common.address" />
       );
     },
-    cell: ({ row }) => <PeerAddressCell peer={row.original} />,
+    meta: { minWidth: 300 },
+    cell: ({ row }) => <PeerAddressCell peer={row.original} fluid={true} />,
   },
   {
     accessorKey: "last_seen",
@@ -110,6 +113,7 @@ function useGroupPeersTableColumns(): ColumnDef<Peer>[] {
     id: "remove_from_group",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <GroupPeersRemoveCell peer={row.original} />,
   },
   ];

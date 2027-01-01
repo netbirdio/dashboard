@@ -5,20 +5,10 @@ import {
 } from "@formatjs/icu-messageformat-parser";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import type { AbstractIntlMessages } from "use-intl/core";
 import { describe, expect, it } from "vitest";
+import { flatten, literalText, untranslatedNames } from "./catalog-scan";
 import { defaultLocale, isLocale, localeIds, locales } from "./locales";
 import { createTranslations, englishTranslations } from "./translate";
-
-function flatten(
-  messages: AbstractIntlMessages,
-  prefix = "",
-): [string, string][] {
-  return Object.entries(messages).flatMap(([key, value]) => {
-    const path = prefix ? `${prefix}.${key}` : key;
-    return typeof value === "string" ? [[path, value]] : flatten(value, path);
-  });
-}
 
 function signature(message: string) {
   const argumentsAndTags = new Set<string>();
@@ -45,8 +35,7 @@ function signature(message: string) {
 }
 
 // JSON.parse silently overwrites duplicate properties, so inspect the source too.
-function validateCatalogJson(raw: string) {
-  const parsed: unknown = JSON.parse(raw);
+function validateCatalogJson(raw: string) {  const parsed: unknown = JSON.parse(raw);
   function validateValues(value: unknown): void {
     if (typeof value === "string") return;
     if (!value || typeof value !== "object" || Array.isArray(value))
@@ -72,57 +61,6 @@ function validateCatalogJson(raw: string) {
     ts.forEachChild(node, visit);
   }
   visit(source);
-}
-
-// Product names and literal labels from third-party consoles stay verbatim.
-const untranslatedNames = new Set([
-  "agentNetwork.anthropicSdk",
-  "agentNetwork.claudeCode",
-  "agentNetwork.codex",
-  "agentNetwork.kimiCli",
-  "agentNetwork.openaiSdk",
-  "agentNetwork.shell",
-  "agentNetwork.tokens",
-  "dns.cloudflareDns",
-  "dns.googleDns",
-  "dns.quad9Dns",
-  "integrations.edrAzureActiveDirectory",
-  "integrations.idpAzureActiveDirectory",
-  "integrations.idpEntraId",
-  "integrations.idpEntraIdApi",
-  "integrations.idpEntraScimName",
-  "integrations.idpGoogleGroupsLabel",
-  "integrations.idpGoogleRead",
-  "integrations.idpGoogleReadOnlyRole",
-  "integrations.idpGoogleUsersLabel",
-  "integrations.idpGoogleWorkspace",
-  "integrations.idpJumpcloud",
-  "integrations.idpOkta",
-  "mfa.netBirdMFA",
-  "notifications.webhookURL",
-  "onboarding.newProxy",
-  "onboarding.notPrivate",
-  "onboarding.privateCluster",
-  "peers.netbirdIp",
-  "peers.netbirdIpv6",
-  "webhooks.httpsApiExampleComWebhook",
-]);
-
-function literalText(message: string): string {
-  function visit(elements: MessageFormatElement[]): string {
-    return elements
-      .map((element) => {
-        if (element.type === TYPE.literal) return element.value;
-        if (element.type === TYPE.tag) return visit(element.children);
-        if (element.type === TYPE.select || element.type === TYPE.plural)
-          return Object.values(element.options)
-            .map((option) => visit(option.value))
-            .join(" ");
-        return "";
-      })
-      .join("");
-  }
-  return visit(parse(message));
 }
 
 const sourceMessages = new Map(flatten(locales[defaultLocale].messages));

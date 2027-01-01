@@ -179,6 +179,7 @@ const TenantDropdown = ({ tenants, currentAccount, mspAccount }: Props) => {
               }}
               estimatedItemHeight={56}
               maxHeight={340}
+              scrollbars={"vertical"}
               renderItem={(option, selected) => {
                 return (
                   <TenantItem

@@ -9,6 +9,8 @@ import React, { useMemo } from "react";
 import RoundedFlag from "@/assets/countries/RoundedFlag";
 import { useCountries } from "@/contexts/CountryProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
+import type { MessageId } from "@/i18n/translate";
+import { englishTranslations } from "@/i18n/translate";
 import { ActivityEvent } from "@/interfaces/ActivityEvent";
 
 type Props = {
@@ -928,9 +930,10 @@ export default function ActivityDescription({ event }: Props) {
   if (event.activity_code == "integrated-validator.host-check.approved")
     return (
       <div className={"inline"}>
-        {t.rich("activity.validatorPeerApproved", {
+        {t.rich("activity.validatorPeerApprovedDetail", {
+          name: m?.name ?? "",
+          platform: m?.platform ?? "",
           Value: highlightValue,
-          platform: m.platform ?? "",
         })}
       </div>
     );
@@ -938,9 +941,25 @@ export default function ActivityDescription({ event }: Props) {
   if (event.activity_code == "integrated-validator.host-check.denied")
     return (
       <div className={"inline"}>
-        {t.rich("activity.validatorPeerRejected", {
+        {t.rich("activity.validatorPeerRejectedDetail", {
+          name: m?.name ?? "",
+          platform: m?.platform ?? "",
+          hasReason: m?.reason ? "yes" : "no",
+          reason: edrRejectReason(m?.reason ?? "", t),
           Value: highlightValue,
-          platform: m.platform ?? "",
+        })}
+      </div>
+    );
+
+  if (event.activity_code == "integrated-validator.peer.stale-grace-started")
+    return (
+      <div className={"inline"}>
+        {t.rich("activity.validatorPeerStaleGraceStarted", {
+          name: m?.name ?? "",
+          platform: m?.platform ?? "",
+          hasDuration: graceDuration(m?.grace_minutes, t) ? "yes" : "no",
+          duration: graceDuration(m?.grace_minutes, t) ?? "",
+          Value: highlightValue,
         })}
       </div>
     );
@@ -1098,6 +1117,36 @@ export default function ActivityDescription({ event }: Props) {
       <div className={"inline"}>
         {t.rich("activity.networkRouterUpdate", {
           network_name: m.network_name ?? "",
+          Value: highlightValue,
+        })}
+      </div>
+    );
+
+  if (event.activity_code == "exit.node.create")
+    return (
+      <div className={"inline"}>
+        {t.rich("activity.exitNodeCreated", {
+          name: m.name ?? "",
+          Value: highlightValue,
+        })}
+      </div>
+    );
+
+  if (event.activity_code == "exit.node.update")
+    return (
+      <div className={"inline"}>
+        {t.rich("activity.exitNodeUpdated", {
+          name: m.name ?? "",
+          Value: highlightValue,
+        })}
+      </div>
+    );
+
+  if (event.activity_code == "exit.node.delete")
+    return (
+      <div className={"inline"}>
+        {t.rich("activity.exitNodeDeleted", {
+          name: m.name ?? "",
           Value: highlightValue,
         })}
       </div>
@@ -1382,6 +1431,28 @@ function Value({
     </span>
   ) : null;
 }
+
+const edrRejectReasons: Record<string, MessageId> = {
+  NOT_FOUND_IN_EDR: "activity.edrReasonNotFound",
+  STALE_CHECK_IN: "activity.edrReasonStaleCheckIn",
+  DUPLICATE_MATCH: "activity.edrReasonDuplicateMatch",
+};
+
+// Vendor reasons are free text, so only own keys are translated: a reason such
+// as "constructor" must not resolve to an Object.prototype member.
+const edrRejectReason = (
+  reason: string,
+  t: (...args: Parameters<typeof englishTranslations>) => string = englishTranslations,
+) => (Object.hasOwn(edrRejectReasons, reason) ? t(edrRejectReasons[reason]) : reason);
+
+const graceDuration = (
+  minutes: unknown,
+  t: (...args: Parameters<typeof englishTranslations>) => string = englishTranslations,
+) => {
+  const n = Number(minutes);
+  if (!Number.isInteger(n) || n <= 0) return undefined;
+  return t("activity.graceDuration", { count: n });
+};
 
 function PeerConnectionInfo({ meta }: { meta: any }) {
   const t = useTranslations();

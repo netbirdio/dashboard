@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { FaDiscord } from "react-icons/fa6";
-import SlackIcon from "@/assets/icons/SlackIcon";
 import { useTranslations } from "@/i18n/LocaleProvider";
 
 export default function HelpAndSupportButton() {
@@ -107,20 +106,6 @@ export default function HelpAndSupportButton() {
           <div className={"flex gap-3 items-center"}>
             <MessagesSquareIcon size={14} />
             {t("common.netbirdForum")}
-          </div>
-          <DropdownMenuShortcut>
-            <ArrowUpRightIcon size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          href="https://docs.netbird.io/slack-url"
-          target="_blank"
-          rel="noopener noreferrer"
-          asChild
-        >
-          <div className={"flex gap-3 items-center"}>
-            <SlackIcon size={14} />
-            NetBird Slack
           </div>
           <DropdownMenuShortcut>
             <ArrowUpRightIcon size={16} />

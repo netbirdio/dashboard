@@ -1,3 +1,4 @@
+import { ExitNode } from "@/interfaces/ExitNode";
 import { notify } from "@components/Notification";
 import { useApiCall } from "@utils/api";
 import { normalizeHostCIDR } from "@utils/ip";
@@ -7,6 +8,7 @@ import { usePermissions } from "@/contexts/PermissionsProvider";
 import { useTranslations } from "@/i18n/LocaleProvider";
 import { Group } from "@/interfaces/Group";
 import { Network, NetworkResource, NetworkRouter } from "@/interfaces/Network";
+import { Peer } from "@/interfaces/Peer";
 import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
 import { User } from "@/interfaces/User";
 import { useAIProviders } from "@/modules/agent-network/AIProvidersProvider";
@@ -29,6 +31,7 @@ import {
   mergeGroupMembers,
   networkCreateBody,
   networkUpdateBody,
+  peerRequiresMasquerade,
   policyRequestBody,
   RequestResolvers,
   resourceCreateBody,
@@ -36,7 +39,10 @@ import {
   routerCreateBody,
   routerUpdateBody,
 } from "@/modules/control-center/utils/changeset-request";
-import { isDeployablePolicy } from "@/modules/control-center/utils/helpers";
+import {
+  isDeployablePolicy,
+  isDraftPeerId,
+} from "@/modules/control-center/utils/helpers";
 
 // Executes the draft changeset in CHANGE_DEPLOY_ORDER, stopping on the first failure.
 export type DeployStatus = "deploying" | "done" | "error";
@@ -63,7 +69,8 @@ export function useDeployChangeset() {
   const t = useTranslations();
   const { changes } = useDraftChangeset();
   const { permission } = usePermissions();
-  const { groups, networks, networkResources, users } = useControlCenterData();
+  const { groups, networks, networkResources, users, peers } =
+    useControlCenterData();
   // Draft client ids → real API ids, persisted across deploy() calls so retries resolve them.
   const networkClientToId = useRef(new Map<string, string>());
   const resourceClientToId = useRef(
@@ -75,6 +82,10 @@ export function useDeployChangeset() {
   const resourceRequest = useApiCall<NetworkResource>("/networks", true);
   const routerRequest = useApiCall<NetworkRouter>("/networks", true);
   const userRequest = useApiCall<User>("/users", true);
+  const peerRequest = useApiCall<Peer>("/peers", true);
+  const exitNodeRequest = useApiCall<ExitNode>("/exit-nodes", true);
+  // Draft exit node client ids → real ids, like resources: policies name them.
+  const exitNodeClientToId = useRef(new Map<string, string>());
   const {
     addProvider,
     updateProvider: saveProvider,
@@ -192,12 +203,24 @@ export function useDeployChangeset() {
       });
     };
 
-    // Draft resources deploy before policies, so their "new-…" ids resolve here.
+    const exitNodeClientMap = exitNodeClientToId.current;
+
+    // Draft resources and exit nodes deploy before policies, so their "new-…"
+    // ids resolve here.
     const resolveResource = (
       r?: PolicyRuleResource,
     ): PolicyRuleResource | undefined => {
       if (!r) return undefined;
       if (!r.id.startsWith("new-")) return r;
+      if (r.type === "exit_node") {
+        const exitNodeId = exitNodeClientMap.get(r.id);
+        if (!exitNodeId) {
+          throw new Error(
+            t("controlCenter.aReferencedExitNodeIsMissingItMayHave"),
+          );
+        }
+        return { id: exitNodeId, type: "exit_node" };
+      }
       const created = resourceClientMap.get(r.id);
       if (!created) {
         throw new Error(
@@ -205,6 +228,23 @@ export function useDeployChangeset() {
         );
       }
       return { id: created.id, type: created.type ?? r.type };
+    };
+
+    // A peer installed moments ago can be missing from the `/peers` snapshot,
+    // or be in it before it has reported its OS, which would read as Linux.
+    // Its router is not written from the saved masquerade value then,
+    // because a retry skips a router that already deployed and would never correct it.
+    const routingPeers = new Map((peers ?? []).map((p) => [p.id, p]));
+    const loadRoutingPeer = async (peerId?: string) => {
+      if (!peerId || isDraftPeerId(peerId)) return;
+      if (routingPeers.get(peerId)?.os) return;
+      const peer = await peerRequest.get(`/${peerId}`).catch(() => undefined);
+      if (!peer?.os) {
+        throw new Error(
+          t("controlCenter.theRoutingPeersOperatingSystemIsNot"),
+        );
+      }
+      routingPeers.set(peerId, peer);
     };
 
     const resolvers: RequestResolvers = {
@@ -221,6 +261,14 @@ export function useDeployChangeset() {
           t("controlCenter.groupIsMissingItMayHaveBeenRemoved2", { ref: ref }),
         );
       },
+      peerIdForRef: (ref) => {
+        if (!isDraftPeerId(ref)) return ref;
+        throw new Error(
+          t("controlCenter.aRoutingPeerIsNotInstalledYetInstall"),
+        );
+      },
+      peerRequiresMasquerade: (ref) =>
+        peerRequiresMasquerade(Array.from(routingPeers.values()), ref),
       normalizeAddress: normalizeHostCIDR,
       // The group POST/PUT sends resources as {id, type} objects.
       resourceType: (id) =>
@@ -231,7 +279,9 @@ export function useDeployChangeset() {
     // Draft resources in THIS changeset resolve to real ids before policies deploy.
     const trackedResourceClientIds = new Set(
       changes.flatMap((c) =>
-        c.type === "create-resource" ? [c.clientId] : [],
+        c.type === "create-resource" || c.type === "create-exit-node"
+          ? [c.clientId]
+          : [],
       ),
     );
 
@@ -375,6 +425,7 @@ export function useDeployChangeset() {
         case "create-router": {
           assertNoDoomedGroups(change);
           const networkId = resolveNetworkId(change);
+          await loadRoutingPeer(change.peerId);
           const body = routerCreateBody(change, resolvers);
           const existing = createdUnder(networkId);
           const saved = existing
@@ -387,6 +438,7 @@ export function useDeployChangeset() {
         }
         case "update-router": {
           assertNoDoomedGroups(change);
+          await loadRoutingPeer(change.peerId);
           await routerRequest.put(
             routerUpdateBody(change, resolvers),
             `/${change.networkId}/routers/${change.routerId}`,
@@ -435,6 +487,26 @@ export function useDeployChangeset() {
         }
         case "delete-network": {
           await networkRequest.del("", `/${change.networkId}`);
+          return;
+        }
+        case "create-exit-node": {
+          if (createdId) {
+            await exitNodeRequest.put(change.request, `/${createdId}`);
+            exitNodeClientMap.set(change.clientId, createdId);
+            return;
+          }
+          const saved = await exitNodeRequest.post(change.request);
+          if (!saved?.id) throw new Error(t("controlCenter.theExitNodeWasNotCreated"));
+          exitNodeClientMap.set(change.clientId, saved.id);
+          createdIds.current.set(change.id, { id: saved.id });
+          return;
+        }
+        case "update-exit-node": {
+          await exitNodeRequest.put(change.request, `/${change.exitNodeId}`);
+          return;
+        }
+        case "delete-exit-node": {
+          await exitNodeRequest.del("", `/${change.exitNodeId}`);
           return;
         }
         case "create-provider": {
@@ -664,6 +736,7 @@ export function useDeployChangeset() {
         mutate("/networks"),
         mutate("/networks/resources"),
         mutate("/users?service_user=false"),
+        mutate("/exit-nodes"),
       ]).catch(() => {});
       setIsDeploying(false);
       deployInFlight.current = false;
@@ -676,6 +749,9 @@ export function useDeployChangeset() {
     networks,
     networkResources,
     users,
+    peers,
+    peerRequest,
+    exitNodeRequest,
     groupRequest,
     policyRequest,
     networkRequest,

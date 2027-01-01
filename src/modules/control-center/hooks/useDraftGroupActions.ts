@@ -167,7 +167,7 @@ export function useDraftGroupActions() {
 
   // The group panel opens on click, not on drop.
   const addNewGroup = useCallback(
-    (position: XYPosition) => {
+    (position: XYPosition, preferredName?: string) => {
       const taken = new Set<string>();
       groups?.forEach((g) => taken.add(g.name));
       reactFlow
@@ -177,7 +177,9 @@ export function useDraftGroupActions() {
         );
       changes.forEach((c) => c.type === "create-group" && taken.add(c.name));
 
-      const name = getNextNewGroupName(taken);
+      const wanted = preferredName?.trim();
+      const name =
+        wanted && !taken.has(wanted) ? wanted : getNextNewGroupName(taken);
       const nodeId = `group-new-${draftUid()}`;
       setNodes((prev) =>
         prev.concat({
@@ -451,9 +453,14 @@ export function useDraftGroupActions() {
             }[];
           }
         | undefined;
+      // An exit node card names its exit node by id; removing it strips the
+      // policies pointing at it, like a resource.
       const entityId =
         data?.peer?.id ??
         data?.resource?.id ??
+        (nodeId.startsWith("exit-node-")
+          ? nodeId.replace("exit-node-", "")
+          : undefined) ??
         (data?.placeholderKind
           ? nodeId.replace("peer-", "")
           : nodeId.startsWith("resource-new-")
@@ -554,10 +561,10 @@ export function useDraftGroupActions() {
 
       // "Add Resource Group" tracked its create-group under this node id, and no
       // other remover reaches the row.
-      if (nodeId.startsWith("resourcegroup-new-")) {
-        const rowGroupName = getNodeGroup(node)?.name;
-        if (rowGroupName) untrackNewGroup(rowGroupName);
-      }
+      const rowGroupName = nodeId.startsWith("resourcegroup-new-")
+        ? getNodeGroup(node)?.name
+        : undefined;
+      if (rowGroupName) untrackNewGroup(rowGroupName);
 
       const removedGroup = isGroupNode(node) ? getNodeGroup(node) : undefined;
       const stripsById = new Map<string, Policy>();
@@ -571,7 +578,22 @@ export function useDraftGroupActions() {
       }
       const groupPolicyUpdates = [...stripsById.values()];
 
-      setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+      setNodes((prev) =>
+        prev
+          .filter((n) => n.id !== nodeId)
+          .map((n) => {
+            const refs = (n.data as { resourceGroupIds?: string[] })
+              ?.resourceGroupIds;
+            if (!rowGroupName || !refs?.includes(rowGroupName)) return n;
+            return {
+              ...n,
+              data: {
+                ...n.data,
+                resourceGroupIds: refs.filter((r) => r !== rowGroupName),
+              },
+            };
+          }),
+      );
       setEdges((prev) =>
         prev.filter((e) => e.source !== nodeId && e.target !== nodeId),
       );
@@ -645,19 +667,12 @@ export function useDraftGroupActions() {
         }
       });
 
-      setNodes((prev) => prev.filter((n) => !removedIds.has(n.id)));
-      setEdges((prev) =>
-        prev.filter(
-          (e) => !removedIds.has(e.source) && !removedIds.has(e.target),
-        ),
-      );
-      setSelectedDestinationGroup("");
-
       const removedDraftNames = new Set<string>();
       nodesToRemove.forEach((n) => {
         const g = getNodeGroup(n);
         if (isGroupNode(n) && g && isNewGroup(g)) removedDraftNames.add(g.name);
       });
+      const untrackedNames = new Set<string>();
       removedDraftNames.forEach((name) => {
         const survivor = allNodes.some(
           (n) =>
@@ -666,8 +681,33 @@ export function useDraftGroupActions() {
             isNewGroup(getNodeGroup(n)) &&
             getNodeGroup(n)?.name === name,
         );
-        if (!survivor) untrackNewGroup(name);
+        if (!survivor) untrackedNames.add(name);
       });
+
+      setNodes((prev) =>
+        prev
+          .filter((n) => !removedIds.has(n.id))
+          .map((n) => {
+            const refs = (n.data as { resourceGroupIds?: string[] })
+              ?.resourceGroupIds;
+            if (!refs?.some((r) => untrackedNames.has(r))) return n;
+            return {
+              ...n,
+              data: {
+                ...n.data,
+                resourceGroupIds: refs.filter((r) => !untrackedNames.has(r)),
+              },
+            };
+          }),
+      );
+      setEdges((prev) =>
+        prev.filter(
+          (e) => !removedIds.has(e.source) && !removedIds.has(e.target),
+        ),
+      );
+      setSelectedDestinationGroup("");
+
+      untrackedNames.forEach((name) => untrackNewGroup(name));
 
       deferPolicyStrips([...updatesById.values()]);
       deferAgentPolicyStrips([...agentUpdatesById.values()]);
@@ -963,12 +1003,18 @@ export function useDraftGroupActions() {
     [t, confirm, deleteGroups, policySnapshots, agentPolicySnapshots, changes],
   );
 
+  const deleteGroup = useCallback(
+    (node: Node) => deleteGroups([node]),
+    [deleteGroups],
+  );
+
   return {
     addNewGroup,
     renameGroup,
     removeGroupMember,
     removeGroup,
     removeGroups,
+    deleteGroup,
     confirmAndDeleteGroups,
     removeNodeWithEdges,
   };

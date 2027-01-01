@@ -51,7 +51,10 @@ const ReverseProxyColumns: ColumnDef<ReverseProxy>[] = [
       return <DataTableHeader column={column} labelId="common.domain" />;
     },
     sortingFn: "text",
-    cell: ({ row }) => <ReverseProxyNameCell reverseProxy={row.original} />,
+    meta: { minWidth: 270 },
+    cell: ({ row }) => (
+      <ReverseProxyNameCell reverseProxy={row.original} fluid={true} />
+    ),
   },
   {
     accessorKey: "mode",
@@ -90,6 +93,7 @@ const ReverseProxyColumns: ColumnDef<ReverseProxy>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <ReverseProxyActionCell reverseProxy={row.original} />,
   },
   {

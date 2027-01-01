@@ -12,6 +12,7 @@ import React, {
 import { englishTranslations } from "@/i18n/translate";
 import { Group } from "@/interfaces/Group";
 import { Permission } from "@/interfaces/Permission";
+import { ExitNodeRequest } from "@/interfaces/ExitNode";
 import { Policy } from "@/interfaces/Policy";
 import type {
   ProviderConnectInput,
@@ -30,7 +31,17 @@ import {
   pendingGroupDeletions,
   reduceRemoveChange,
 } from "@/modules/control-center/utils/change-cascade";
-import { draftUid } from "@/modules/control-center/utils/helpers";
+import {
+  draftUid,
+  isDraftPeerId,
+} from "@/modules/control-center/utils/helpers";
+import { useAgentBusy } from "@/modules/assistant/hooks/useAgentBusy";
+import {
+  agentPolicyEntityKey,
+  markAssistantChanges,
+  policyEntityKey,
+  presentAssistantChanges,
+} from "@/modules/control-center/utils/assistant-changes";
 
 export {
   isEmptiedPolicy,
@@ -146,7 +157,6 @@ export interface CreateResourceChange {
   enabled?: boolean;
 }
 
-// Routers on a placeholder peer stay OUT until it installs with a real id.
 export interface CreateRouterChange {
   id: string;
   type: "create-router";
@@ -247,6 +257,32 @@ export interface DeleteProviderChange {
   name: string;
 }
 
+// Exit nodes: a PUT replaces the whole exit node, so creates and updates
+// both carry the full request.
+export interface CreateExitNodeChange {
+  id: string;
+  type: "create-exit-node";
+  clientId: string;
+  name: string;
+  request: ExitNodeRequest;
+}
+
+export interface UpdateExitNodeChange {
+  id: string;
+  type: "update-exit-node";
+  exitNodeId: string;
+  name: string;
+  request: ExitNodeRequest;
+  origin?: "toggle" | "edit";
+}
+
+export interface DeleteExitNodeChange {
+  id: string;
+  type: "delete-exit-node";
+  exitNodeId: string;
+  name: string;
+}
+
 export interface AgentGroupDeletion {
   groupIds: string[];
   basePolicy: AgentPolicy;
@@ -312,7 +348,10 @@ export type DraftChange =
   | CreateAgentPolicyChange
   | UpdateAgentPolicyChange
   | DeleteAgentPolicyChange
-  | UpdateUserGroupsChange;
+  | UpdateUserGroupsChange
+  | CreateExitNodeChange
+  | UpdateExitNodeChange
+  | DeleteExitNodeChange;
 
 // Git-style classification for diff coloring.
 export type ChangeKind = "add" | "update" | "remove" | "install";
@@ -326,6 +365,7 @@ export const getChangeKind = (change: DraftChange): ChangeKind => {
     case "create-router":
     case "create-provider":
     case "create-agent-policy":
+    case "create-exit-node":
       return "add";
     case "delete-resource":
     case "delete-network":
@@ -333,6 +373,7 @@ export const getChangeKind = (change: DraftChange): ChangeKind => {
     case "delete-policy":
     case "delete-provider":
     case "delete-agent-policy":
+    case "delete-exit-node":
       return "remove";
     case "update-group":
     case "update-policy":
@@ -342,6 +383,7 @@ export const getChangeKind = (change: DraftChange): ChangeKind => {
     case "update-provider":
     case "update-agent-policy":
     case "update-user-groups":
+    case "update-exit-node":
       return "update";
     case "install-peer":
       return "install";
@@ -395,6 +437,12 @@ export const getChangeApiCall = (change: DraftChange): string => {
       return `DELETE /agent-network/policies/${change.agentPolicyId}`;
     case "update-user-groups":
       return `PUT /users/${change.userId}`;
+    case "create-exit-node":
+      return "POST /exit-nodes";
+    case "update-exit-node":
+      return `PUT /exit-nodes/${change.exitNodeId}`;
+    case "delete-exit-node":
+      return `DELETE /exit-nodes/${change.exitNodeId}`;
   }
 };
 
@@ -468,9 +516,12 @@ export const getChangeLabel = (
       const source = rule?.sourceResource
         ? t("common.resource")
         : names(rule?.sources);
-      const destination = rule?.destinationResource
-        ? t("common.resource")
-        : names(rule?.destinations);
+      const destination =
+        rule?.destinationResource?.type === "exit_node"
+          ? t("common.exitNode")
+          : rule?.destinationResource
+          ? t("common.resource")
+          : names(rule?.destinations);
       return {
         title: t("controlCenter.writePolicySummary", {
           createPolicy: change.type === "create-policy" ? "true" : "false",
@@ -577,6 +628,28 @@ export const getChangeLabel = (
       return {
         title: t("controlCenter.deleteProvider", { change: change.name }),
       };
+    case "create-exit-node": {
+      const peers = change.request.peers.length;
+      return {
+        title: t("controlCenter.createExitNodeChange", { change: change.name }),
+        detail: t("controlCenter.createExitNodeChangeDetail", { peers }),
+      };
+    }
+    case "update-exit-node":
+      return {
+        title:
+          change.origin === "toggle"
+            ? t("controlCenter.toggleExitNodeSummary", {
+                updatesEnabled: change.request.enabled ? "true" : "false",
+                change: change.name,
+              })
+            : t("controlCenter.updateExitNode", { change: change.name }),
+      };
+    case "delete-exit-node":
+      return {
+        title: t("controlCenter.deleteExitNode", { change: change.name }),
+        detail: t("controlCenter.deleteExitNodeDetail"),
+      };
     case "create-agent-policy":
       return {
         title: t("controlCenter.createAgentPolicy", { change: change.name }),
@@ -677,6 +750,37 @@ export const getChangeIssue = (
       resolvable: true,
     };
   }
+  // A policy pointing at an exit node this draft deletes, or at a draft exit
+  // node that left the draft: either write would be refused.
+  if (change.type === "create-policy" || change.type === "update-policy") {
+    const target = change.policy.rules?.[0]?.destinationResource;
+    if (target?.type === "exit_node") {
+      const deletion = changes.find(
+        (c): c is DeleteExitNodeChange =>
+          c.type === "delete-exit-node" && c.exitNodeId === target.id,
+      );
+      if (deletion) {
+        return {
+          label: t("controlCenter.exitNodeDeletedLabel"),
+          message: t("controlCenter.policyPointsAtDeletedExitNode", {
+            policy: change.name,
+            exitNode: deletion.name,
+          }),
+        };
+      }
+      const created = changes.some(
+        (c) => c.type === "create-exit-node" && c.clientId === target.id,
+      );
+      if (target.id.startsWith("new-") && !created) {
+        return {
+          label: t("controlCenter.exitNodeMissingLabel"),
+          message: t("controlCenter.policyPointsAtMissingExitNode", {
+            policy: change.name,
+          }),
+        };
+      }
+    }
+  }
   if (
     change.type === "create-resource" &&
     !change.networkId &&
@@ -718,6 +822,24 @@ export const getChangeIssue = (
         deletedGroups: deletedGroups.length,
         list: list,
       }),
+    };
+  }
+  // Orphan guard: removing the placeholder drops its install-peer step while
+  // the router stays, and a draft id must never be POSTed.
+  if (
+    (change.type === "create-router" || change.type === "update-router") &&
+    isDraftPeerId(change.peerId) &&
+    !changes?.some(
+      (c) => c.type === "install-peer" && c.clientId === change.peerId,
+    )
+  ) {
+    return {
+      label: "Install",
+      message: `Routing peer “${
+        change.peerName ?? "peer"
+      }” must be installed before ${
+        change.networkName
+      } can be deployed, and it is no longer on the canvas — re-add it, or remove this routing peer.`,
     };
   }
   if (
@@ -816,7 +938,9 @@ export const CHANGE_PERMISSION: Record<
       | "networks"
       | "users"
       | "agent_network.providers"
-      | "agent_network.policies";
+      | "agent_network.policies"
+      // Exit nodes follow the routes permissions (useExitNodePermissions).
+      | "routes";
     action: keyof Permission;
   }
 > = {
@@ -851,6 +975,9 @@ export const CHANGE_PERMISSION: Record<
     module: "agent_network.policies",
     action: "delete",
   },
+  "create-exit-node": { module: "routes", action: "create" },
+  "update-exit-node": { module: "routes", action: "update" },
+  "delete-exit-node": { module: "routes", action: "delete" },
 };
 
 // Canonical CRUD dependency order, shared by deploy and Review & Deploy.
@@ -864,6 +991,9 @@ export const CHANGE_DEPLOY_ORDER: DraftChange["type"][] = [
   "update-resource",
   "create-router",
   "update-router",
+  // Before the policies: a new policy may point at a new exit node.
+  "create-exit-node",
+  "update-exit-node",
   "create-policy",
   "update-policy",
   "delete-policy",
@@ -873,6 +1003,8 @@ export const CHANGE_DEPLOY_ORDER: DraftChange["type"][] = [
   "update-agent-policy",
   "delete-agent-policy",
   "delete-provider",
+  // After its policies' own deletions; the API deletes the rest with it.
+  "delete-exit-node",
   "delete-resource",
   // Cascades its resources/routers server-side, so it runs last.
   "delete-network",
@@ -891,9 +1023,11 @@ export const getCanvasWarnings = (
 ): string[] => {
   const warnings: string[] = [];
   const trackedResourceIds = new Set(
-    changes
-      .filter((c): c is CreateResourceChange => c.type === "create-resource")
-      .map((c) => c.clientId),
+    changes.flatMap((c) =>
+      c.type === "create-resource" || c.type === "create-exit-node"
+        ? [c.clientId]
+        : [],
+    ),
   );
 
   nodes.forEach((n) => {
@@ -949,6 +1083,7 @@ type GroupRef = {
 interface DraftChangesetContextType {
   changes: DraftChange[];
   changeCount: number;
+  assistantChangeIds: ReadonlySet<string>;
   trackCreateGroup: (params: {
     clientId: string;
     name: string;
@@ -1025,13 +1160,18 @@ interface DraftChangesetContextType {
   trackCreateRouter: (params: Omit<CreateRouterChange, "id" | "type">) => void;
   // Supersedes an earlier edit of the same router.
   trackUpdateRouter: (params: Omit<UpdateRouterChange, "id" | "type">) => void;
-  trackCreatePolicy: (params: { clientId: string; policy: Policy }) => void;
+  trackCreatePolicy: (params: {
+    clientId: string;
+    policy: Policy;
+    byAssistant?: boolean;
+  }) => void;
   // `groupDeletion` marks a write forced by a group deletion. An ordinary edit
   // leaves it unset, which REBASES the tag onto the edit — see mergeGroupDeletions.
   trackUpdatePolicy: (params: {
     policyId: string;
     policy: Policy;
     groupDeletion?: PolicyGroupDeletion;
+    byAssistant?: boolean;
   }) => void;
   // Re-records a PENDING update-policy; a no-op when none exists. Unlike
   // trackUpdatePolicy it never reads an emptied policy as a deletion.
@@ -1068,9 +1208,20 @@ interface DraftChangesetContextType {
     origin?: "toggle" | "edit";
   }) => void;
   trackDeleteProvider: (params: { providerId: string; name: string }) => void;
+  trackCreateExitNode: (params: {
+    clientId: string;
+    request: ExitNodeRequest;
+  }) => void;
+  trackUpdateExitNode: (params: {
+    exitNodeId: string;
+    request: ExitNodeRequest;
+    origin?: "toggle" | "edit";
+  }) => void;
+  trackDeleteExitNode: (params: { exitNodeId: string; name: string }) => void;
   trackCreateAgentPolicy: (params: {
     clientId: string;
     policy: Omit<AgentPolicy, "id">;
+    byAssistant?: boolean;
   }) => void;
   trackUpdateAgentPolicy: (params: {
     agentPolicyId: string;
@@ -1078,6 +1229,7 @@ interface DraftChangesetContextType {
     policy: Partial<AgentPolicy>;
     origin?: "toggle" | "edit";
     groupDeletion?: AgentGroupDeletion;
+    byAssistant?: boolean;
   }) => void;
   trackDeleteAgentPolicy: (params: {
     agentPolicyId: string;
@@ -1105,7 +1257,7 @@ interface DraftChangesetContextType {
     peer: { id: string; name?: string },
   ) => void;
   untrackInstallPeer: (clientId: string) => void;
-  removeChange: (id: string) => void;
+  removeChange: (id: string, options?: { replaced?: boolean }) => void;
   clearChanges: () => void;
   replaceChanges: (changes: DraftChange[]) => void;
 }
@@ -1205,6 +1357,38 @@ export function DraftChangesetProvider({
 }) {
   // Changes live only in React state: a reload loses the draft.
   const [changes, setChanges] = useState<DraftChange[]>([]);
+
+  // Updated during render, not in an effect, so the marks never lag the changes.
+  const assistantActing = useAgentBusy();
+  const [assistantMarks, setAssistantMarks] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [replacedChangeIds, setReplacedChangeIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const [markedChanges, setMarkedChanges] = useState(changes);
+  if (markedChanges !== changes) {
+    setMarkedChanges(changes);
+    setAssistantMarks((marked) =>
+      markAssistantChanges(
+        markedChanges,
+        changes,
+        marked,
+        assistantActing,
+        replacedChangeIds,
+      ),
+    );
+    if (replacedChangeIds.size > 0) setReplacedChangeIds(new Set());
+  }
+  const assistantChangeIds = useMemo(
+    () => presentAssistantChanges(changes, assistantMarks),
+    [changes, assistantMarks],
+  );
+  const markAssistantEntity = useCallback((entityKey: string) => {
+    setAssistantMarks((marked) =>
+      marked.has(entityKey) ? marked : new Set(marked).add(entityKey),
+    );
+  }, []);
 
   useEffect(() => {
     if (e2eHooksEnabled()) {
@@ -1468,7 +1652,10 @@ export function DraftChangesetProvider({
     (oldId: string, newId: string, newName?: string) => {
       setChanges((prev) => {
         const mapped = prev.map((c) => {
-          if (c.type === "create-router" && c.peerId === oldId) {
+          if (
+            (c.type === "create-router" || c.type === "update-router") &&
+            c.peerId === oldId
+          ) {
             return { ...c, peerId: newId, peerName: newName ?? c.peerName };
           }
           if (c.type !== "create-group" && c.type !== "update-group") return c;
@@ -1795,7 +1982,16 @@ export function DraftChangesetProvider({
   );
 
   const trackCreatePolicy = useCallback(
-    ({ clientId, policy }: { clientId: string; policy: Policy }) => {
+    ({
+      clientId,
+      policy,
+      byAssistant,
+    }: {
+      clientId: string;
+      policy: Policy;
+      byAssistant?: boolean;
+    }) => {
+      if (byAssistant) markAssistantEntity(policyEntityKey(clientId));
       setChanges((prev) => [
         ...prev,
         {
@@ -1807,7 +2003,7 @@ export function DraftChangesetProvider({
         },
       ]);
     },
-    [],
+    [markAssistantEntity],
   );
 
   const trackUpdatePolicy = useCallback(
@@ -1815,11 +2011,14 @@ export function DraftChangesetProvider({
       policyId,
       policy,
       groupDeletion,
+      byAssistant,
     }: {
       policyId: string;
       policy: Policy;
       groupDeletion?: PolicyGroupDeletion;
+      byAssistant?: boolean;
     }) => {
+      if (byAssistant) markAssistantEntity(policyEntityKey(policyId));
       setChanges((prev) => {
         const isDraftPolicy = policyId.startsWith("new-");
         const supersededCreate = isDraftPolicy
@@ -1919,7 +2118,7 @@ export function DraftChangesetProvider({
         ];
       });
     },
-    [],
+    [markAssistantEntity],
   );
 
   const patchPendingPolicyUpdate = useCallback(
@@ -2274,14 +2473,105 @@ export function DraftChangesetProvider({
     [],
   );
 
+  const trackCreateExitNode = useCallback(
+    ({ clientId, request }: { clientId: string; request: ExitNodeRequest }) => {
+      setChanges((prev) => [
+        ...prev,
+        {
+          id: draftUid(),
+          type: "create-exit-node",
+          clientId,
+          name: request.name,
+          request,
+        },
+      ]);
+    },
+    [],
+  );
+
+  // The request is the whole exit node: it replaces a pending one rather
+  // than merging into it.
+  const trackUpdateExitNode = useCallback(
+    ({
+      exitNodeId,
+      request,
+      origin = "edit",
+    }: {
+      exitNodeId: string;
+      request: ExitNodeRequest;
+      origin?: "toggle" | "edit";
+    }) => {
+      setChanges((prev) => {
+        const create = prev.find(
+          (c): c is CreateExitNodeChange =>
+            c.type === "create-exit-node" && c.clientId === exitNodeId,
+        );
+        if (create) {
+          return prev.map((c) =>
+            c.id === create.id ? { ...create, name: request.name, request } : c,
+          );
+        }
+        const pending = prev.find(
+          (c): c is UpdateExitNodeChange =>
+            c.type === "update-exit-node" && c.exitNodeId === exitNodeId,
+        );
+        const merged: UpdateExitNodeChange = {
+          id: pending?.id ?? draftUid(),
+          type: "update-exit-node",
+          exitNodeId,
+          name: request.name,
+          request,
+          origin: pending && pending.origin === "edit" ? "edit" : origin,
+        };
+        return pending
+          ? prev.map((c) => (c.id === pending.id ? merged : c))
+          : [...prev, merged];
+      });
+    },
+    [],
+  );
+
+  // A draft exit node takes the draft policies pointing at it along: they
+  // could never deploy without it.
+  const trackDeleteExitNode = useCallback(
+    ({ exitNodeId, name }: { exitNodeId: string; name: string }) => {
+      setChanges((prev) => {
+        if (exitNodeId.startsWith("new-")) {
+          return prev.filter(
+            (c) =>
+              !(c.type === "create-exit-node" && c.clientId === exitNodeId) &&
+              !(
+                c.type === "create-policy" &&
+                c.policy.rules?.[0]?.destinationResource?.type ===
+                  "exit_node" &&
+                c.policy.rules[0].destinationResource.id === exitNodeId
+              ),
+          );
+        }
+        const filtered = prev.filter(
+          (c) =>
+            !(c.type === "update-exit-node" && c.exitNodeId === exitNodeId),
+        );
+        return [
+          ...filtered,
+          { id: draftUid(), type: "delete-exit-node", exitNodeId, name },
+        ];
+      });
+    },
+    [],
+  );
+
   const trackCreateAgentPolicy = useCallback(
     ({
       clientId,
       policy,
+      byAssistant,
     }: {
       clientId: string;
       policy: Omit<AgentPolicy, "id">;
+      byAssistant?: boolean;
     }) => {
+      if (byAssistant) markAssistantEntity(agentPolicyEntityKey(clientId));
       setChanges((prev) => [
         ...prev,
         {
@@ -2293,7 +2583,7 @@ export function DraftChangesetProvider({
         },
       ]);
     },
-    [],
+    [markAssistantEntity],
   );
 
   const trackUpdateAgentPolicy = useCallback(
@@ -2303,13 +2593,16 @@ export function DraftChangesetProvider({
       policy,
       origin = "edit",
       groupDeletion,
+      byAssistant,
     }: {
       agentPolicyId: string;
       name: string;
       policy: Partial<AgentPolicy>;
       origin?: "toggle" | "edit";
       groupDeletion?: AgentGroupDeletion;
+      byAssistant?: boolean;
     }) => {
+      if (byAssistant) markAssistantEntity(agentPolicyEntityKey(agentPolicyId));
       setChanges((prev) => {
         const create = prev.find(
           (c): c is CreateAgentPolicyChange =>
@@ -2365,7 +2658,7 @@ export function DraftChangesetProvider({
           : [...rest, merged];
       });
     },
-    [],
+    [markAssistantEntity],
   );
 
   const trackDeleteAgentPolicy = useCallback(
@@ -2454,12 +2747,20 @@ export function DraftChangesetProvider({
     [],
   );
 
-  const removeChange = useCallback((id: string) => {
-    setChanges((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+  const removeChange = useCallback(
+    (id: string, options?: { replaced?: boolean }) => {
+      if (options?.replaced) {
+        setReplacedChangeIds((ids) => new Set(ids).add(id));
+      }
+      setChanges((prev) => prev.filter((c) => c.id !== id));
+    },
+    [],
+  );
 
   const clearChanges = useCallback(() => {
     setChanges([]);
+    setAssistantMarks(new Set());
+    setReplacedChangeIds(new Set());
   }, []);
 
   const replaceChanges = useCallback((next: DraftChange[]) => {
@@ -2470,6 +2771,7 @@ export function DraftChangesetProvider({
     () => ({
       changes,
       changeCount: changes.length,
+      assistantChangeIds,
       trackCreateGroup,
       trackRenameGroup,
       trackAddGroupMembers,
@@ -2499,6 +2801,9 @@ export function DraftChangesetProvider({
       trackCreateProvider,
       trackUpdateProvider,
       trackDeleteProvider,
+      trackCreateExitNode,
+      trackUpdateExitNode,
+      trackDeleteExitNode,
       trackCreateAgentPolicy,
       trackUpdateAgentPolicy,
       trackDeleteAgentPolicy,
@@ -2514,6 +2819,7 @@ export function DraftChangesetProvider({
     }),
     [
       changes,
+      assistantChangeIds,
       trackCreateGroup,
       trackRenameGroup,
       trackAddGroupMembers,
@@ -2543,6 +2849,9 @@ export function DraftChangesetProvider({
       trackCreateProvider,
       trackUpdateProvider,
       trackDeleteProvider,
+      trackCreateExitNode,
+      trackUpdateExitNode,
+      trackDeleteExitNode,
       trackCreateAgentPolicy,
       trackUpdateAgentPolicy,
       trackDeleteAgentPolicy,

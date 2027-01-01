@@ -32,3 +32,5 @@ export function createTranslations(
 }
 
 export const englishTranslations = createTranslations(defaultLocale, en);
+
+export type Translate = typeof englishTranslations;

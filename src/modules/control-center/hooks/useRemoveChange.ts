@@ -149,6 +149,20 @@ export function useRemoveChange() {
               .map((n) => n.id),
           );
           dropNodes(ids);
+          setNodes((prev) =>
+            prev.map((n) => {
+              const refs = (n.data as { resourceGroupIds?: string[] })
+                ?.resourceGroupIds;
+              if (!refs?.includes(change.name)) return n;
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  resourceGroupIds: refs.filter((r) => r !== change.name),
+                },
+              };
+            }),
+          );
           patchPolicyNodeData((p) =>
             policyNamesDraftGroup(p, change.name)
               ? stripDraftGroupFromPolicy(p, change.name)
@@ -158,6 +172,14 @@ export function useRemoveChange() {
         }
         case "create-policy":
           dropNodes(new Set([`policy-${change.clientId}`]));
+          return;
+        case "create-exit-node":
+          dropNodes(new Set([`exit-node-${change.clientId}`]));
+          patchPolicyNodeData((p) =>
+            policyRefsResource(p, change.clientId)
+              ? clearPolicyResourceRef(p, change.clientId)
+              : p,
+          );
           return;
         case "create-resource":
           dropNodes(new Set([`resource-${change.clientId}`]));

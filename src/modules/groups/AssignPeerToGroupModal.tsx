@@ -347,7 +347,8 @@ function usePeersTableColumns(): ColumnDef<Peer>[] {
   return [
   {
     id: "select",
-    header: ({ table }) => (
+    meta: { fit: true },
+    header: ({ table, column }) => (
       <div className={"min-w-[20px] max-w-[20px]"}>
         <Checkbox
           checked={table.getIsAllPageRowsSelected()}
@@ -379,7 +380,10 @@ function usePeersTableColumns(): ColumnDef<Peer>[] {
       );
     },
     sortingFn: "text",
-    cell: ({ row }) => <PeerNameCell peer={row.original} linkToPeer={false} />,
+    meta: { minWidth: 280 },
+    cell: ({ row }) => (
+      <PeerNameCell peer={row.original} linkToPeer={false} fluid={true} />
+    ),
   },
   {
     id: "approval_required",
@@ -411,7 +415,8 @@ function usePeersTableColumns(): ColumnDef<Peer>[] {
         <DataTableHeader column={column} labelId="common.address" />
       );
     },
-    cell: ({ row }) => <PeerAddressCell peer={row.original} />,
+    meta: { minWidth: 300 },
+    cell: ({ row }) => <PeerAddressCell peer={row.original} fluid={true} />,
   },
   {
     accessorKey: "group_name_strings",

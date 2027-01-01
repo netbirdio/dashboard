@@ -8,6 +8,7 @@ import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import DescriptionWithTooltip from "@components/ui/DescriptionWithTooltip";
 import GetStartedTest from "@components/ui/GetStartedTest";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { cn } from "@utils/helpers";
 import { Boxes, ExternalLinkIcon, PlusCircle } from "lucide-react";
@@ -31,7 +32,7 @@ function NameCell({ provider }: { provider: AIProvider }) {
   return (
     <div
       className={
-        "flex w-full items-center gap-4 dark:text-neutral-300 text-neutral-500 transition-all group/provider rounded-md py-2 pl-3 pr-4 max-w-[450px]"
+        "flex w-full items-center gap-4 dark:text-neutral-300 text-neutral-500 transition-all group/provider rounded-md py-2 pl-3 pr-4 min-w-0"
       }
     >
       <div className={"relative shrink-0"}>
@@ -51,20 +52,20 @@ function NameCell({ provider }: { provider: AIProvider }) {
         ></div>
       </div>
       <div className={"flex items-start flex-col min-w-0"}>
-        <p
+        <div
           className={
-            "font-medium text-left whitespace-nowrap text-sm dark:text-nb-gray-100"
+            "font-medium text-left whitespace-nowrap text-sm dark:text-nb-gray-100 max-w-full"
           }
           data-testid={provider.name}
         >
-          {provider.name}
-        </p>
+          <TextWithTooltip text={provider.name} fluid={true} />
+        </div>
         <DescriptionWithTooltip
           className={"text-left mt-0.5"}
           text={`${catalog?.name ?? provider.providerId} · ${
             provider.upstreamUrl
           }`}
-          maxChars={40}
+          fluid={true}
         />
       </div>
     </div>
@@ -102,6 +103,7 @@ function useProviderColumns(): ColumnDef<AIProvider>[] {
     header: ({ column }) => (
       <DataTableHeader column={column}>{translate("common.name")}</DataTableHeader>
     ),
+    meta: { minWidth: 280 },
     cell: ({ row }) => <NameCell provider={row.original} />,
   },
   {
@@ -117,6 +119,7 @@ function useProviderColumns(): ColumnDef<AIProvider>[] {
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <AgentProviderActionCell provider={row.original} />,
   },
   ];

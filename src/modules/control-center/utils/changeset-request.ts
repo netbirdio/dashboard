@@ -1,7 +1,12 @@
+import { ExitNode } from "@/interfaces/ExitNode";
+import { toExitNodeRequest } from "@/modules/exit-nodes/exitNodeHelpers";
+import { getOperatingSystem } from "@hooks/useOperatingSystem";
 import loadConfig from "@utils/config";
 import { normalizeHostCIDR } from "@utils/ip";
 import { Group, GroupPeer, GroupResource } from "@/interfaces/Group";
 import { Network, NetworkResource } from "@/interfaces/Network";
+import { OperatingSystem } from "@/interfaces/OperatingSystem";
+import { Peer } from "@/interfaces/Peer";
 import { Policy, PolicyRuleResource } from "@/interfaces/Policy";
 import { PostureCheck } from "@/interfaces/PostureCheck";
 import {
@@ -43,6 +48,8 @@ export interface LiveData {
   agentPolicies?: { id: string; [key: string]: unknown }[];
   networks?: Network[];
   networkResources?: NetworkResource[];
+  peers?: Peer[];
+  exitNodes?: ExitNode[];
   // Lets the preview name draft entities when building id placeholders.
   draftChanges?: DraftChange[];
 }
@@ -67,6 +74,8 @@ export interface RequestResolvers {
     networkName: string;
   }) => string;
   groupIdForRef: (ref: string) => string;
+  peerIdForRef: (ref: string, label?: string) => string;
+  peerRequiresMasquerade: (ref: string) => boolean;
   normalizeAddress: (address: string) => string;
   // The group POST/PUT rejects bare resource ids; it wants {id, type} objects.
   resourceType: (id: string) => NetworkResource["type"] | undefined;
@@ -234,16 +243,35 @@ export function resourceUpdateBody(
   };
 }
 
+// A non-Linux peer only routes with masquerade on.
+// A placeholder had no OS when its router was saved,
+// so the peer it installed as is checked when the request is built.
+export const peerRequiresMasquerade = (
+  peers: Peer[] | undefined,
+  ref: string,
+): boolean => {
+  const peer = peers?.find((p) => p.id === ref);
+  return !!peer && getOperatingSystem(peer.os) != OperatingSystem.LINUX;
+};
+
+const routerMasquerade = (
+  change: CreateRouterChange | UpdateRouterChange,
+  r: RequestResolvers,
+) =>
+  change.peerId && r.peerRequiresMasquerade(change.peerId)
+    ? true
+    : change.masquerade ?? true;
+
 export function routerCreateBody(
   change: CreateRouterChange,
   r: RequestResolvers,
 ) {
   return {
     ...(change.peerId
-      ? { peer: change.peerId }
+      ? { peer: r.peerIdForRef(change.peerId, change.peerName) }
       : { peer_groups: [r.groupIdForRef(change.groupId ?? "")] }),
     metric: change.metric ?? 9999,
-    masquerade: change.masquerade ?? true,
+    masquerade: routerMasquerade(change, r),
     enabled: change.enabled ?? true,
   };
 }
@@ -254,10 +282,10 @@ export function routerUpdateBody(
 ) {
   return {
     ...(change.peerId
-      ? { peer: change.peerId }
+      ? { peer: r.peerIdForRef(change.peerId, change.peerName) }
       : { peer_groups: [r.groupIdForRef(change.groupId ?? "")] }),
     metric: change.metric ?? 9999,
-    masquerade: change.masquerade ?? true,
+    masquerade: routerMasquerade(change, r),
     enabled: change.enabled ?? true,
   };
 }
@@ -319,9 +347,12 @@ export function previewResolvers(live: LiveData = {}): RequestResolvers {
     (live.groups ?? []).map((g) => g.id).filter(Boolean) as string[],
   );
   const draftResourceNames = new Map<string, string>();
+  const draftExitNodeNames = new Map<string, string>();
   live.draftChanges?.forEach((c) => {
     if (c.type === "create-resource")
       draftResourceNames.set(c.clientId, c.name);
+    if (c.type === "create-exit-node")
+      draftExitNodeNames.set(c.clientId, c.name);
   });
 
   const resolveGroupRef = (ref: string) => {
@@ -338,6 +369,11 @@ export function previewResolvers(live: LiveData = {}): RequestResolvers {
       ),
     resolveResource: (r) => {
       if (!r || !r.id.startsWith("new-")) return r;
+      if (r.type === "exit_node")
+        return {
+          id: idPlaceholder("EXIT_NODE", draftExitNodeNames.get(r.id)),
+          type: r.type,
+        };
       return {
         id: idPlaceholder("RESOURCE", draftResourceNames.get(r.id)),
         type: r.type,
@@ -346,6 +382,9 @@ export function previewResolvers(live: LiveData = {}): RequestResolvers {
     resolveNetworkId: (change) =>
       change.networkId ?? idPlaceholder("NETWORK", change.networkName),
     groupIdForRef: resolveGroupRef,
+    peerIdForRef: (ref, label) =>
+      ref.startsWith("draft-") ? idPlaceholder("PEER", label) : ref,
+    peerRequiresMasquerade: (ref) => peerRequiresMasquerade(live.peers, ref),
     normalizeAddress: (address) => normalizeHostCIDR(address),
     resourceType: (id) =>
       live.networkResources?.find((res) => res.id === id)?.type,
@@ -492,6 +531,10 @@ export function buildChangeRequest(
     }
     case "create-agent-policy":
       return { method, path, body: agentPolicyBody(change.policy, r) };
+    // The request already has the API's shape, and is the whole exit node.
+    case "create-exit-node":
+    case "update-exit-node":
+      return { method, path, body: change.request };
     case "update-agent-policy": {
       const policy = live.agentPolicies?.find(
         (p) => p.id === change.agentPolicyId,
@@ -519,6 +562,7 @@ export function buildChangeRequest(
     case "delete-network":
     case "delete-provider":
     case "delete-agent-policy":
+    case "delete-exit-node":
       return { method, path };
   }
 }
@@ -659,6 +703,16 @@ export function buildBeforeRequest(
         method: change.type === "delete-agent-policy" ? "DELETE" : "PUT",
         path: `/agent-network/policies/${change.agentPolicyId}`,
         body: toWire(policy, AGENT_POLICY_WIRE),
+      };
+    }
+    case "update-exit-node":
+    case "delete-exit-node": {
+      const exitNode = live.exitNodes?.find((n) => n.id === change.exitNodeId);
+      if (!exitNode) return null;
+      return {
+        method: change.type === "delete-exit-node" ? "DELETE" : "PUT",
+        path: `/exit-nodes/${change.exitNodeId}`,
+        body: toExitNodeRequest(exitNode),
       };
     }
     // Creates and install-peer have no "before".

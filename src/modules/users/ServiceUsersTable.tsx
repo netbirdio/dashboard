@@ -45,6 +45,7 @@ export const ServiceUsersTableColumns: ColumnDef<User>[] = [
       return <DataTableHeader column={column} labelId="common.name" />;
     },
     sortingFn: "text",
+    meta: { minWidth: 240 },
     cell: ({ row }) => <ServiceUserNameCell user={row.original} />,
   },
   {
@@ -76,6 +77,7 @@ export const ServiceUsersTableColumns: ColumnDef<User>[] = [
     accessorKey: "id",
     header: "",
     sortingFn: "text",
+    meta: { fit: true },
     cell: ({ row }) => (
       <UserActionCell user={row.original} serviceUser={true} />
     ),
@@ -188,6 +190,8 @@ export default function ServiceUsersTable({
 
   return (
     <DataTable
+      id="service-users"
+      showColumnSettings
       headingTarget={headingTarget}
       isLoading={isLoading}
       text={translate("common.serviceUsers")}

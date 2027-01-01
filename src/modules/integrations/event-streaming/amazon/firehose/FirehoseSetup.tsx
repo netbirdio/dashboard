@@ -28,12 +28,17 @@ import React, { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import firehoseLogo from "@/assets/integrations/firehose.png";
 import { useTranslations } from "@/i18n/LocaleProvider";
-import { EventStream } from "@/interfaces/EventStream";
+import { EventStream, EventType } from "@/interfaces/EventStream";
 import { AmazonRegions } from "@/modules/integrations/event-streaming/amazon/AmazonRegions";
 import {
   exampleAwsAccessKeyId,
   exampleAwsSecretAccessKey,
 } from "@/modules/integrations/event-streaming/amazon/exampleCredentials";
+import {
+  fromApiEventTypes,
+  toApiEventTypes,
+} from "@/modules/integrations/event-streaming/eventTypes";
+import { StreamFields } from "@/modules/integrations/event-streaming/EventTypesSelector";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 
 type Props = {
@@ -100,6 +105,10 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
   const [streamName, setStreamName] = useState("");
   const [region, setRegion] = useState(firehoseRegions[0].value);
   const [step, setStep] = useState(1);
+  const [name, setName] = useState("Amazon Data Firehose");
+  const [eventTypes, setEventTypes] = useState<EventType[]>(
+    fromApiEventTypes(),
+  );
 
   const secretKeyEntered = secretKey.length > 0 && secretKey != "";
   const accessKeyEntered = accessKey.length > 0 && accessKey != "";
@@ -127,6 +136,8 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
             region: selectedRegion,
           },
           enabled: true,
+          event_types: toApiEventTypes(eventTypes),
+          name: name.trim() || "Amazon Data Firehose",
         })
         .then(() => {
           mutate("/integrations/event-streaming");
@@ -200,6 +211,12 @@ export function SetupContent({ onSuccess }: Readonly<ModalProps>) {
             />
           </div>
 
+          <StreamFields
+            name={name}
+            onNameChange={setName}
+            eventTypes={eventTypes}
+            onEventTypesChange={setEventTypes}
+          />
           <div className={"mb-3"}></div>
         </div>
       )}

@@ -35,7 +35,7 @@ import { GroupPrefixHelpText } from "@/modules/integrations/idp-sync/GroupPrefix
 import { GroupPrefixInput } from "@/modules/integrations/idp-sync/GroupPrefixInput";
 import { IntegrationModalHeader } from "@/modules/integrations/IntegrationModalHeader";
 import { useSSOConnections } from "@/modules/integrations/sso/useSSOConnections";
-import { isAuth0 } from "@utils/netbird";
+import { getScimBaseUrl, isAuth0 } from "@utils/netbird";
 
 type Props = {
   open: boolean;
@@ -382,7 +382,7 @@ export function SetupContent({ onSuccess, onClose }: ModalProps) {
                   },
                   {
                     label: t("integrations.idpBaseUrl"),
-                    value: "https://api.netbird.io/api/scim/v2",
+                    value: getScimBaseUrl(),
                   },
                   {
                     label: t("integrations.idpTokenKey"),

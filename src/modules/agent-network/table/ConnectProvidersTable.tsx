@@ -7,6 +7,7 @@ import FullTooltip from "@components/FullTooltip";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import NoResults from "@components/ui/NoResults";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { Boxes } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ import { APIMeProvider } from "@/modules/agent-network/useMyAgentNetworkSetup";
 
 function NameCell({ provider }: { provider: APIMeProvider }) {
   return (
-    <div className={"flex items-center gap-3 py-2"}>
+    <div className={"flex items-center gap-3 py-2 min-w-0"}>
       {/* catalog_id comes off the wire as a plain string; an id the catalog
           doesn't know renders the neutral badge. */}
       <AIProviderLogo
@@ -31,18 +32,18 @@ function NameCell({ provider }: { provider: APIMeProvider }) {
         tile
       />
       <div className={"flex flex-col items-start min-w-0"}>
-        <span
-          className={
-            "font-medium text-sm dark:text-nb-gray-100 whitespace-nowrap"
-          }
-        >
-          {provider.name}
-        </span>
+        <TextWithTooltip
+          text={provider.name}
+          className={"font-medium text-sm dark:text-nb-gray-100"}
+          fluid={true}
+        />
         {/* The name is operator-chosen and often just the vendor, so the
             catalog id is what actually says which provider is behind it. */}
-        <span className={"text-xs text-nb-gray-400 whitespace-nowrap"}>
-          {provider.catalog_id}
-        </span>
+        <TextWithTooltip
+          text={provider.catalog_id}
+          className={"text-xs text-nb-gray-400"}
+          fluid={true}
+        />
       </div>
     </div>
   );
@@ -122,6 +123,7 @@ function useConnectColumns(): ColumnDef<APIMeProvider>[] {
     header: ({ column }) => (
       <DataTableHeader column={column}>{translate("common.provider")}</DataTableHeader>
     ),
+    meta: { minWidth: 240 },
     cell: ({ row }) => <NameCell provider={row.original} />,
   },
   {
@@ -163,6 +165,8 @@ export default function ConnectProvidersTable({ providers }: Readonly<Props>) {
 
   return (
     <DataTable
+      id="agent-connect-providers"
+      showColumnSettings
       // Minimal-in-a-card, the shape the group detail page gives its
       // secondary tables: this one sits under a heading on a page that
       // already has its own, rather than being the page.

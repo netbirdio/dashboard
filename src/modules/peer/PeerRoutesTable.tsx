@@ -29,6 +29,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
       return <DataTableHeader column={column} labelId="common.name" />;
     },
     sortingFn: "text",
+    meta: { minWidth: 200 },
     cell: ({ row }) => <PeerRouteNameCell route={row.original} />,
   },
   {
@@ -57,7 +58,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
     id: "enabled",
     accessorKey: "enabled",
     enableSorting: false,
-    meta: { className: ENABLED_COLUMN_CLASS.xl },
+    meta: { className: ENABLED_COLUMN_CLASS.xl, fit: true },
     header: ({ column }) => (
       <DataTableHeader
         column={column}
@@ -70,6 +71,7 @@ export const RouteTableColumns: ColumnDef<Route>[] = [
   {
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <PeerRouteActionCell route={row.original} />,
   },
 ];
@@ -91,6 +93,8 @@ export default function PeerRoutesTable({
   return (
     <>
       <DataTable
+        id="peer-routes"
+        showColumnSettings
         wrapperComponent={Card}
         wrapperProps={{
           className: cn("w-full"),

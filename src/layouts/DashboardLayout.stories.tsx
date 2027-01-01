@@ -25,9 +25,12 @@ const loaded = () => text("olivias-macbook-pro");
 
 // The icon selector also finds the trigger in the pre-localization baseline.
 const helpButton = () =>
-  screen.queryByRole("button", { name: "Help and Support" }) ??
-  document.querySelector<HTMLButtonElement>(
-    "button[aria-haspopup=menu]:has(svg.lucide-circle-question-mark)",
+  [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      "button[aria-haspopup=menu]",
+    ),
+  ].find(
+    (b) => b.closest("[data-header]") && b.dataset.testid !== "user-dropdown",
   )!;
 
 export const UserDropdown: Story = {

@@ -2,7 +2,10 @@ import { notify } from "@components/Notification";
 import { useRef, useState } from "react";
 import { useTranslations } from "@/i18n/LocaleProvider";
 
-export default function useCopyToClipboard(textToCopy?: string) {
+export default function useCopyToClipboard(
+  textToCopy?: string,
+  options?: { silent?: boolean },
+) {
   const t = useTranslations();
 
   const wrapper = useRef<HTMLDivElement>(null);
@@ -14,10 +17,12 @@ export default function useCopyToClipboard(textToCopy?: string) {
       await navigator.clipboard.writeText(copy);
       setCopied(true);
 
-      notify({
-        title: t("components.copiedTitle"),
-        description: description,
-      });
+      if (!options?.silent) {
+        notify({
+          title: t("components.copiedTitle"),
+          description: description,
+        });
+      }
 
       const timeout = setTimeout(() => {
         setCopied(false);

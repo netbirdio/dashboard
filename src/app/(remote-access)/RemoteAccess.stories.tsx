@@ -4,6 +4,7 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 import RemoteAccessLayout from "@/app/(remote-access)/layout";
 import RDPPage from "@/app/(remote-access)/peer/rdp/page";
 import SSHPage from "@/app/(remote-access)/peer/ssh/page";
+import VNCPage from "@/app/(remote-access)/peer/vnc/page";
 import Button from "@/components/Button";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
@@ -25,9 +26,18 @@ const rdp = (query: Record<string, string>) => ({
   nextjs: { navigation: { pathname: "/peer/rdp", query } },
 });
 
+const vnc = (query: Record<string, string>) => ({
+  nextjs: { navigation: { pathname: "/peer/vnc", query } },
+});
+
 const sshPage = () => (
   <RemoteAccessLayout>
     <SSHPage />
+  </RemoteAccessLayout>
+);
+const vncPage = () => (
+  <RemoteAccessLayout>
+    <VNCPage />
   </RemoteAccessLayout>
 );
 const rdpPage = () => (
@@ -130,5 +140,52 @@ export const CertificateFeedbackInChinese: Story = {
     await expect(screen.getAllByText("无法解析").length).toBeGreaterThanOrEqual(
       2,
     );
+  },
+};
+
+export const VNCNoPeer: Story = {
+  parameters: vnc({}),
+  render: vncPage,
+  play: async () => {
+    await findText(/No peer selected/);
+    await settle();
+  },
+};
+
+export const VNCPeerLoadFailed: Story = {
+  parameters: {
+    ...vnc({ id: "peer-deleted" }),
+    api: {
+      "GET /peers/:id": () => {
+        throw new Error("not found");
+      },
+    },
+  },
+  render: vncPage,
+  play: async () => {
+    await findText(/Could not load this peer/);
+    await settle();
+  },
+};
+
+/* The connection form is always shown first, before any overlay is brought up.
+   The peer is a Linux machine with the NetBird server enabled, so the form
+   opens on the NetBird target with the Wayland notice under the session mode. */
+export const VNCConnect: Story = {
+  parameters: vnc({ id: PEER.webServer }),
+  render: vncPage,
+  play: async () => {
+    await findText(/via VNC/);
+    await settle(800);
+  },
+};
+
+/* The external target swaps the session section for the port field. */
+export const VNCConnectExternal: Story = {
+  parameters: vnc({ id: PEER.webServer, target: "external" }),
+  render: vncPage,
+  play: async () => {
+    await findText(/via VNC/);
+    await settle(800);
   },
 };

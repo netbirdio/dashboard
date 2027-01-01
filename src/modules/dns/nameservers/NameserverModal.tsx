@@ -331,7 +331,7 @@ export function NameserverModalContent({
               )}
 
               <Button
-                disabled={nameservers.length >= 3 || !canAction}
+                disabled={!canAction}
                 variant={"dotted"}
                 className={"w-full"}
                 size={"sm"}

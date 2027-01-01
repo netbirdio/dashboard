@@ -4,8 +4,8 @@ import SquareIcon from "@components/SquareIcon";
 import { DataTable } from "@components/table/DataTable";
 import DataTableHeader from "@components/table/DataTableHeader";
 import DataTableRefreshButton from "@components/table/DataTableRefreshButton";
-import { DataTableRowsPerPage } from "@components/table/DataTableRowsPerPage";
 import GetStartedTest from "@components/ui/GetStartedTest";
+import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { ColumnDef, SortingState } from "@tanstack/react-table";
 import { PlusCircle, ReceiptTextIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -49,6 +49,7 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
         </DataTableHeader>
       );
     },
+    meta: { minWidth: 240 },
     cell: ({ row }) => <CustomerNameCell customer={row.original} />,
   },
   {
@@ -66,16 +67,19 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
         </DataTableHeader>
       );
     },
+    meta: { minWidth: 150 },
     cell: function Cell({ row }) {
       const t = useTranslations();
-      return;
-      row.original.reseller_customer_id ? (
+      return row.original.reseller_customer_id ? (
         <CopyToClipboardText
           message={t("distributor.customerIDCopiedToClipboard")}
+          className={"min-w-0"}
         >
-          <span className={"text-sm text-nb-gray-300 font-mono"}>
-            {row.original.reseller_customer_id}
-          </span>
+          <TextWithTooltip
+            text={row.original.reseller_customer_id}
+            className={"text-sm text-nb-gray-300 font-mono"}
+            fluid={true}
+          />
         </CopyToClipboardText>
       ) : (
         <EmptyRow />
@@ -110,6 +114,7 @@ const CustomersTableColumns: ColumnDef<DistributorCustomer>[] = [
     id: "actions",
     accessorKey: "id",
     header: "",
+    meta: { fit: true },
     cell: ({ row }) => <CustomerActionCell customer={row.original} />,
   },
 ];
@@ -153,6 +158,8 @@ export default function DistributorCustomersTable({
 
   return (
     <DataTable
+      id="distributor-customers"
+      showColumnSettings
       headingTarget={headingTarget}
       useRowId={true}
       text={translate("distributor.customers")}
@@ -202,10 +209,6 @@ export default function DistributorCustomersTable({
       {(table) => {
         return (
           <>
-            <DataTableRowsPerPage
-              table={table}
-              disabled={customers?.length == 0}
-            />
             <DataTableRefreshButton
               isDisabled={customers?.length == 0}
               onClick={refreshCustomers}

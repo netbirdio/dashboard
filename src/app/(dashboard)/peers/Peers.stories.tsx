@@ -38,6 +38,18 @@ export const List: Story = {
   },
 };
 
+/* CrowdStrike is enabled in the fixtures, so the pending peer's warning icon
+   explains the EDR non-compliance and shows the disapproval reason. */
+export const EDRNonCompliantTooltip: Story = {
+  play: async () => {
+    const row = (await text("contractor-laptop")).closest("tr")!;
+    const icon = row.querySelector("svg.text-red-500")!;
+    row.scrollIntoView({ block: "center" });
+    await userEvent.hover(icon);
+    await role("tooltip");
+  },
+};
+
 export const UserDevices: Story = {
   parameters: nav("/peers", { kind: "users" }),
   play: async () => {
@@ -126,6 +138,26 @@ export const BrowserPeers: Story = {
 export const RowActionMenu: Story = {
   play: async () => {
     await openRowMenu(await firstRow());
+  },
+};
+
+// olivias-macbook-pro is in no exit node: the action sets one up with it.
+export const SetUpExitNodeFromPeer: Story = {
+  play: async () => {
+    await openRowMenu((await text("olivias-macbook-pro")).closest("tr")!);
+    await clickText("Set Up Exit Node");
+    await text("Add Exit Node");
+    await dialog();
+  },
+};
+
+// router-berlin is in "EU Egress": the action edits that exit node.
+export const EditExitNodeFromPeer: Story = {
+  play: async () => {
+    await openRowMenu(await firstRow());
+    await clickText("Edit Exit Node");
+    await text("Edit Exit Node");
+    await text("EU Egress");
   },
 };
 

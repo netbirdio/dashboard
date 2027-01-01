@@ -1,19 +1,12 @@
 [
   {
     "tag": "New",
-    "text": "Path-based Access Control for Reverse Proxy - Bypass authentication or block access for specific paths of a service.",
-    "link": "https://docs.netbird.io/manage/reverse-proxy/authentication#per-target-access-actions",
-    "linkText": "Learn more",
-    "variant": "important",
-    "isExternal": true,
-    "closeable": true,
-    "isCloudOnly": false
-  },
-  {
-    "tag": "New",
-    "text": "Certificate Posture Checks - Require peers to hold a device certificate issued by your own CA.",
-    "link": "https://docs.netbird.io/manage/access-control/posture-checks/device-certificates",
-    "linkText": "Learn more",
+    "tagId": "announcements.pqTag",
+    "text": "Hybrid ML-KEM key exchange has landed in NetBird 0.85. Your tunnels can now resist quantum attacks.",
+    "textId": "announcements.pqText",
+    "link": "https://netbird.io/knowledge-hub/post-quantum-key-exchange-ml-kem",
+    "linkText": "Opt in to try it",
+    "linkTextId": "announcements.pqLinkText",
     "variant": "important",
     "isExternal": true,
     "closeable": true,
