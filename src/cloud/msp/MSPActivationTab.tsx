@@ -7,7 +7,6 @@ import Paragraph from "@components/Paragraph";
 import { VerticalTabs } from "@components/VerticalTabs";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useApiCall } from "@utils/api";
-import { validator } from "@utils/helpers";
 import { GlobeIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -15,6 +14,8 @@ import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import MSPIcon from "@/assets/icons/MSPIcon";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
+import { useConfirmDomain } from "@/cloud/msp/hooks/useConfirmDomain";
+import { isValidMSPDomain, mspDomainFromEmail } from "@/cloud/msp/mspDomain";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
 
@@ -48,23 +49,32 @@ const MSPActivationTabContent = () => {
   const mspRequest = useApiCall<unknown>("/integrations/msp", true);
 
   const [name, setName] = useState("");
-  const [domain, setDomain] = useState("");
+  const { loggedInUser } = useLoggedInUser();
+  const confirmDomain = useConfirmDomain();
+  const [domain, setDomain] = useState(() =>
+    mspDomainFromEmail(loggedInUser?.email),
+  );
   const [isActivating, setIsActivating] = useState(false);
 
   const domainError = useMemo(() => {
     if (domain === "") return "";
-    const isValid = validator.isValidDomain(domain, {
-      allowWildcard: false,
-      allowOnlyTld: false,
-      preventLeadingAndTrailingDots: true,
-    });
-    return isValid ? "" : "Please enter a valid domain, e.g. netbird.io";
+    return isValidMSPDomain(domain)
+      ? "" : "Please enter a valid domain, e.g. netbird.io";
   }, [domain]);
 
   const canSubmit =
     name.trim() !== "" && domain !== "" && domainError === "" && !isActivating;
 
-  const activate = () => {
+  const activate = async () => {
+    // A wrong login domain locks the MSP's own users out of their sign-in.
+    const isConfirmed = await confirmDomain({
+      domain,
+      before: "Your own users will sign in with the domain",
+      after: "You can't change it later.",
+      confirmText: "Activate",
+    });
+    if (!isConfirmed) return;
+
     setIsActivating(true);
     const promise = mspRequest
       .post({ name: name.trim(), domain })

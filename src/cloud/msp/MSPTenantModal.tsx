@@ -16,7 +16,7 @@ import Paragraph from "@components/Paragraph";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/Tabs";
 import { useHasChanges } from "@hooks/useHasChanges";
 import { useApiCall } from "@utils/api";
-import { cn, validator } from "@utils/helpers";
+import { cn } from "@utils/helpers";
 import { isNetBirdCloud } from "@utils/netbird";
 import {
   ExternalLinkIcon,
@@ -32,18 +32,19 @@ import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import { useTenants } from "@/cloud/msp/contexts/TenantsProvider";
 import { createdTenantStep } from "@/cloud/msp/createdTenantStep";
+import { useConfirmDomain } from "@/cloud/msp/hooks/useConfirmDomain";
 import {
   Tenant,
   TenantDNSResponse,
   TenantGroup,
 } from "@/cloud/msp/interfaces/Tenant";
+import { isValidMSPDomain } from "@/cloud/msp/mspDomain";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
 import { MSPTenantPermissionsTab } from "@/cloud/msp/MSPTenantPermissionsTab";
 import {
   MSPTenantPlanTab,
   MSPTenantPlanTabTrigger,
 } from "@/cloud/msp/MSPTenantPlanTab";
-import { useDialog } from "@/contexts/DialogProvider";
 import { Role } from "@/interfaces/User";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 
@@ -80,7 +81,7 @@ const ModalWidth = {
 
 const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   const { mutate } = useSWRConfig();
-  const { confirm } = useDialog();
+  const confirmNewDomain = useConfirmDomain();
   const { openDomainVerificationModal, verifyDomain, openAccountExistsModal } =
     useTenants();
   const tenantRequest = useApiCall<TenantDNSResponse>(
@@ -105,32 +106,18 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
   const domainInputError = useMemo(() => {
     // The domain of an existing tenant can't be changed.
     if (tenant || domain === "") return "";
-    const isValid = validator.isValidDomain(domain, {
-      allowWildcard: false,
-      allowOnlyTld: false,
-      preventLeadingAndTrailingDots: true,
-    });
-    return isValid ? "" : "Please enter a valid domain, e.g. netbird.io";
+    return isValidMSPDomain(domain)
+      ? "" : "Please enter a valid domain, e.g. netbird.io";
   }, [domain, tenant]);
 
   // Without a domain check nothing else catches a mistyped domain.
   const confirmDomain = async () => {
     if (isNetBirdCloud()) return true;
-    return confirm({
-      title: "Is this domain correct?",
-      description: (
-        <span>
-          The tenant will be created with the domain{" "}
-          <span className={"font-medium text-nb-gray-100 break-words"}>
-            {domain}
-          </span>
-          . You can&apos;t change it later without deleting the tenant.
-        </span>
-      ),
+    return confirmNewDomain({
+      domain,
+      before: "The tenant will be created with the domain",
+      after: "You can't change it later without deleting the tenant.",
       confirmText: "Add Account",
-      cancelText: "Go Back",
-      type: "warning",
-      maxWidthClass: "max-w-[480px]",
     });
   };
 

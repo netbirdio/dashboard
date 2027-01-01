@@ -130,6 +130,11 @@ export const TenantAdded: Story = {
   },
 };
 
+const fillActivation = async () => {
+  await type(await waitForSelector("[data-testid=msp-name]"), "NetBird MSP");
+  await type(await waitForSelector("[data-testid=msp-domain]"), "msp.example");
+};
+
 export const Activation: Story = {
   parameters: {
     nextjs: {
@@ -147,11 +152,17 @@ export const Activation: Story = {
     </DashboardLayout>
   ),
   play: async () => {
-    await type(await waitForSelector("[data-testid=msp-name]"), "NetBird MSP");
-    await type(
-      await waitForSelector("[data-testid=msp-domain]"),
-      "msp.example",
-    );
+    await fillActivation();
     await settle(600);
+  },
+};
+
+export const ConfirmActivation: Story = {
+  ...Activation,
+  play: async () => {
+    await fillActivation();
+    await click(await waitForSelector("[data-testid=msp-activate]"));
+    await findText("Is this domain correct?");
+    await settle();
   },
 };
