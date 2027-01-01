@@ -126,13 +126,23 @@ async function restoreDefaultPolicy(page: Page, api: Api) {
 
 // A server without an account sends every visitor to its setup page.
 async function setUpNewServer(page: Page) {
-  const resp = await page.request.get("/api/instance");
-  if (!resp.ok()) return;
+  // Read the dashboard's own request, because the API can have another address.
+  const [resp] = await Promise.all([
+    page
+      .waitForResponse(
+        (r) =>
+          r.request().method() === "GET" &&
+          new URL(r.url()).pathname.endsWith("/api/instance"),
+        { timeout: 15_000 },
+      )
+      .catch(() => null),
+    page.goto("/"),
+  ]);
+  if (!resp?.ok()) return;
   const { setup_required } = (await resp.json()) as { setup_required: boolean };
   if (!setup_required) return;
 
   const { username, password } = credentialsFor("owner");
-  await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
   await page.getByPlaceholder("Your name").fill("Owner");
   await page.getByPlaceholder("admin@example.com").fill(username);
@@ -165,7 +175,10 @@ async function logDeployedVersions(page: Page) {
 
 test.describe("Deployed Setup", () => {
   test("reset account and save auth state", async ({ page }) => {
-    await setUpNewServer(page);
+    // Its own page, so that its redirect to the login can't interrupt loginToApp.
+    const setupPage = await page.context().newPage();
+    await setUpNewServer(setupPage);
+    await setupPage.close();
     await loginToApp(page, "owner");
     const api = await getApiContext(page);
     await logDeployedVersions(page);

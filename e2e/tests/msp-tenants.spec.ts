@@ -8,7 +8,8 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   createGroup,
   createTenant,
-  deleteTenant,
+  deleteGroup,
+  deleteTenantsByDomain,
   getCurrentUser,
   listGroups,
   updateUserAutoGroups,
@@ -18,10 +19,29 @@ import { visitByNavigation } from "../helpers/navigation";
 import { generateRandomName } from "../helpers/utils";
 
 const suffix = generateRandomName();
-const managers = `msp-managers-${suffix}`;
+const managersPrefix = "msp-managers-";
+const managers = `${managersPrefix}${suffix}`;
 const tenant = { name: `Tenant ${suffix}`, domain: `tenant-${suffix}.test` };
 const other = { name: `Other ${suffix}`, domain: `other-${suffix}.test` };
 const renamed = `Renamed ${suffix}`;
+
+/** Removes what this spec creates, also after a failed or an earlier run. */
+async function cleanupMSPFixtures(page: Page) {
+  await deleteTenantsByDomain(page, /^(tenant|other)-\w+\.test$/);
+  const groups = (await listGroups(page)).filter((g) =>
+    g.name.startsWith(managersPrefix),
+  );
+  if (groups.length === 0) return;
+  // A group can't be deleted while a user has it as auto-group.
+  const ids = new Set(groups.map((g) => g.id));
+  const owner = await getCurrentUser(page);
+  await updateUserAutoGroups(
+    page,
+    owner,
+    owner.auto_groups.filter((id) => !ids.has(id)),
+  );
+  for (const g of groups) await deleteGroup(page, g.id);
+}
 
 test.describe.serial("MSP tenants @msp", () => {
   let page: Page;
@@ -42,7 +62,11 @@ test.describe.serial("MSP tenants @msp", () => {
   });
 
   test.afterAll(async () => {
-    await page.context().close();
+    try {
+      await cleanupMSPFixtures(page);
+    } finally {
+      await page.context().close();
+    }
   });
 
   const tenantRow = (name: string) =>
@@ -164,21 +188,14 @@ test.describe.serial("MSP tenants @msp", () => {
 
   test("Should open the tenant that matches the search on Enter", async () => {
     const group = (await listGroups(page)).find((g) => g.name === managers);
-    const { id } = await createTenant(page, other, group!.id);
-    try {
-      await page.reload();
-      await switchAccount(tenant.name);
-      await switcher().click();
-      await page
-        .getByPlaceholder("Search by name or domain...")
-        .fill(other.name);
-      await page.keyboard.press("Enter");
-      await expect(switcher()).toContainText(other.name);
-      await switchAccount("MSP");
-    } finally {
-      await deleteTenant(page, id);
-    }
+    await createTenant(page, other, group!.id);
     await page.reload();
+    await switchAccount(tenant.name);
+    await switcher().click();
+    await page.getByPlaceholder("Search by name or domain...").fill(other.name);
+    await page.keyboard.press("Enter");
+    await expect(switcher()).toContainText(other.name);
+    await switchAccount("MSP");
   });
 
   test("Should invite a user into the tenant and switch back", async ({
@@ -213,7 +230,14 @@ test.describe.serial("MSP tenants @msp", () => {
       await fields.last().fill(password);
       await invited.locator("button[type=submit]").click();
       await invited.getByRole("button", { name: "Go to Login" }).click();
-      await invited.locator("input[id=login]").fill(email);
+      // With a login provider on the server, the email page comes first.
+      const login = invited.locator("input[id=login]");
+      const passwordLink = invited.getByRole("link", {
+        name: "Sign in with a password",
+      });
+      await expect(login.or(passwordLink)).toBeVisible();
+      if (await passwordLink.isVisible()) await passwordLink.click();
+      await login.fill(email);
       await invited.locator("input[id=password]").fill(password);
       const currentUser = invited.waitForResponse(
         (r) => r.url().endsWith("/api/users/current") && r.ok(),

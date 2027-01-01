@@ -57,6 +57,7 @@ test by what it needs from the environment, and the config skips it on a deploye
 | `@msp` | a management server that can run MSP; it stays active afterwards (runs only with `NETBIRD_E2E_MSP=true`) |
 
 On a server without an account, the setup project first creates the owner on `/setup`.
+The dashboard and its API can have different addresses.
 
 State that only lives in React (the Control Center draft changeset and canvas) is mirrored onto
 `window` when `e2eHooksEnabled()` is true: always in test builds, and in production builds once

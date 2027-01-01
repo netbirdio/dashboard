@@ -729,14 +729,21 @@ export async function createTenant(
   page: Page,
   tenant: { name: string; domain: string },
   groupId: string,
-): Promise<{ id: string }> {
-  return apiPost(page, "/integrations/msp/tenants", {
+): Promise<void> {
+  await apiPost(page, "/integrations/msp/tenants", {
     ...tenant,
     groups: [{ id: groupId, role: "admin" }],
   });
 }
 
-/** Delete an MSP tenant with its account. */
-export async function deleteTenant(page: Page, tenantId: string) {
-  await apiDelete(page, `/integrations/msp/tenants/${tenantId}`);
+/** Delete the MSP tenants with a matching domain, with their accounts and users. */
+export async function deleteTenantsByDomain(page: Page, domain: RegExp) {
+  const tenants = await apiGet<unknown>(page, "/integrations/msp/tenants");
+  // An account without MSP gets an error instead of a list.
+  if (!Array.isArray(tenants)) return;
+  for (const t of tenants as { id: string; domain: string }[]) {
+    if (domain.test(t.domain)) {
+      await apiDelete(page, `/integrations/msp/tenants/${t.id}`);
+    }
+  }
 }
