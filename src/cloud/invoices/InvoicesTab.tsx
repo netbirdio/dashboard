@@ -22,7 +22,9 @@ export const InvoicesTab = () => {
   const { isAccountWithMSPParent } = useMSP();
   if (isAccountWithMSPParent) return;
 
-  return permission?.billing?.update && <InvoicesTabContent />;
+  return (
+    permission?.billing?.update && isNetBirdCloud() && <InvoicesTabContent />
+  );
 };
 
 export const InvoicesTabTrigger = () => {

@@ -17,6 +17,8 @@ type Props = {
   showRemoveButton?: boolean;
   preventLeadingAndTrailingDots?: boolean;
   allowWildcard?: boolean;
+  /** Accepts a name without a dot, e.g. "internal". */
+  allowOnlyTld?: boolean;
 };
 enum ActionType {
   ADD = "ADD",
@@ -45,6 +47,7 @@ export default function InputDomain({
   disabled,
   preventLeadingAndTrailingDots,
   allowWildcard = true,
+  allowOnlyTld = true,
   showRemoveButton = true,
 }: Readonly<Props>) {
   const [name, setName] = useState(value?.name || "");
@@ -59,14 +62,14 @@ export default function InputDomain({
       return "";
     }
     const valid = validator.isValidDomain(name, {
-      allowOnlyTld: true,
+      allowOnlyTld,
       allowWildcard,
       preventLeadingAndTrailingDots,
     });
     if (!valid) {
       return "Please enter a valid domain, e.g. example.com or intra.example.com";
     }
-  }, [name]);
+  }, [name, allowOnlyTld, allowWildcard, preventLeadingAndTrailingDots]);
 
   useEffect(() => {
     const hasError = domainError !== "" && domainError !== undefined;

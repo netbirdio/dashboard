@@ -12,7 +12,9 @@
  *   - `@test-env`:   needs the local docker environment;
  *   - `@cloud`:      needs a NetBird Cloud management server;
  *   - `@enterprise`: needs an Enterprise dashboard (skipped only when
- *     `NETBIRD_E2E_EDITION=community`).
+ *     `NETBIRD_E2E_EDITION=community`);
+ *   - `@msp`:        needs a management server that can run MSP, and leaves MSP
+ *     active on it (runs only when `NETBIRD_E2E_MSP=true`).
  */
 export type Edition = "community" | "enterprise";
 
@@ -28,10 +30,16 @@ export function deployedEdition(): Edition {
   return edition;
 }
 
+/** Tests that no run includes unless it asks for them. */
+export const defaultGrepInvert = /@msp/;
+
 export function deployedGrepInvert(): RegExp {
   const tags = ["@test-build", "@test-env", "@cloud"];
   if (deployedEdition() === "community") {
     tags.push("@enterprise");
+  }
+  if (process.env.NETBIRD_E2E_MSP !== "true") {
+    tags.push("@msp");
   }
   return new RegExp(tags.join("|"));
 }

@@ -161,6 +161,14 @@ export const Specialised: StoryObj = {
           onRemove={() => {}}
         />
       </Row>
+      <Row label={"domain without a dot refused"} className={"w-[420px]"}>
+        <InputDomain
+          value={{ name: "example", id: "4" }}
+          onChange={() => {}}
+          onRemove={() => {}}
+          allowOnlyTld={false}
+        />
+      </Row>
       <Row label={"domain disabled"} className={"w-[420px]"}>
         <InputDomain
           value={{ name: "vpn.example.com", id: "3" }}

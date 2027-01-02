@@ -8,7 +8,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@components/Popover";
 import { SmallBadge } from "@components/ui/SmallBadge";
 import TruncatedText from "@components/ui/TruncatedText";
 import { VirtualScrollAreaList } from "@components/VirtualScrollAreaList";
-import { useSearch } from "@hooks/useSearch";
 import { getAvatarStyle } from "@utils/avatar";
 import { cn, generateColorFromString } from "@utils/helpers";
 import { ArrowUpRightIcon, ChevronsUpDown, CircleHelp } from "lucide-react";
@@ -17,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { useTenantSubscription } from "@/cloud/msp/hooks/useTenantSubscription";
 import { TenantListItem } from "@/cloud/msp/interfaces/Tenant";
+import { switcherItems } from "@/cloud/msp/switcherItems";
 import { useApplicationContext } from "@/contexts/ApplicationProvider";
 import { useBilling } from "@/contexts/BillingProvider";
 
@@ -66,12 +66,6 @@ export const MSPTenantsSwitcher = () => {
   );
 };
 
-const searchPredicate = (item: TenantListItem, query: string) => {
-  const lowerCaseQuery = query.toLowerCase();
-  if (item.name.toLowerCase().includes(lowerCaseQuery)) return true;
-  return item.domain.toLowerCase().includes(lowerCaseQuery);
-};
-
 type Props = {
   currentAccount?: TenantListItem;
   mspAccount: TenantListItem;
@@ -82,26 +76,15 @@ const TenantDropdown = ({ tenants, currentAccount, mspAccount }: Props) => {
   const { loginAs } = useMSP();
   const [open, setOpen] = useState(false);
 
-  const [filteredItems, search, setSearch] = useSearch(
-    tenants,
-    searchPredicate,
-    { filter: true, debounce: 150 },
+  const [search, setSearch] = useState("");
+  const handleSearch = (value: string | React.ChangeEvent<HTMLInputElement>) =>
+    setSearch(typeof value === "string" ? value : value.target.value);
+
+  // Not debounced: Enter right after typing would open a match of the old search.
+  const tenantListItems = useMemo(
+    () => switcherItems(tenants, mspAccount, currentAccount, search),
+    [tenants, mspAccount, currentAccount, search],
   );
-
-  const tenantListItems = useMemo(() => {
-    // Remove current account from the list
-    let items =
-      filteredItems?.filter((i) => {
-        return i.id !== currentAccount?.id;
-      }) ?? [];
-
-    // Add MSP account to the top of the list if user is in tenant context
-    if (currentAccount) {
-      items = [mspAccount, ...items];
-    }
-
-    return items;
-  }, [filteredItems, currentAccount, mspAccount]);
 
   return (
     <Popover
@@ -119,6 +102,7 @@ const TenantDropdown = ({ tenants, currentAccount, mspAccount }: Props) => {
         <PopoverTrigger asChild>
           <Button
             className={"h-12 pr-3 pl-2 relative -top-[0.22rem]"}
+            data-testid={"msp-tenants-switcher"}
             variant={"default-outline"}
           >
             <TenantItem
@@ -144,7 +128,7 @@ const TenantDropdown = ({ tenants, currentAccount, mspAccount }: Props) => {
         <div className={"w-full"}>
           <DropdownInput
             value={search}
-            onChange={setSearch}
+            onChange={handleSearch}
             placeholder={"Search by name or domain..."}
             hideEnterIcon={true}
           />
@@ -234,7 +218,8 @@ const TenantItem = ({
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (selected && (e.key === "Enter" || e.key === " ")) {
+    // Not the space key, which is part of the search.
+    if (selected && e.key === "Enter") {
       e.preventDefault();
       handleSelect();
     }

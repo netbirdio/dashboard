@@ -15,7 +15,7 @@ import TextWithTooltip from "@components/ui/TextWithTooltip";
 import { UserAvatar } from "@components/ui/UserAvatar";
 import { isMac } from "@hooks/useOperatingSystem";
 import { useGuardedRouter } from "@utils/navigation-guard";
-import { isNetBirdCloud } from "@utils/netbird";
+import { isBillingEnabled, isNetBirdCloud } from "@utils/netbird";
 import { CreditCardIcon, KeyRound, LogOutIcon, User2 } from "lucide-react";
 import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -162,6 +162,7 @@ const PlansAndBillingDropdownItem = ({ onClick }: { onClick: () => void }) => {
 
   const { isAccountWithMSPParent } = useMSP();
   if (isAccountWithMSPParent) return;
+  if (!isBillingEnabled()) return;
 
   return (
     permission?.billing?.update && (

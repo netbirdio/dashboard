@@ -24,6 +24,7 @@ export {
   freeSubscription,
   idp,
   mspInfo,
+  tenants,
   tenantSwitcher,
   trialSubscription,
 } from "../../.storybook/mocks/fixtures/platform-cloud";

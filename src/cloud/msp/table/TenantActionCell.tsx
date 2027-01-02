@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@components/DropdownMenu";
 import FullTooltip from "@components/FullTooltip";
+import { isNetBirdCloud } from "@utils/netbird";
 import {
   HelpCircle,
   MoreVertical,
@@ -103,12 +104,15 @@ export const TenantActionCell = ({ tenant }: Props) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-auto" align="end">
-          <DropdownMenuItem onClick={() => openUnlinkTenantModal(tenant)}>
-            <div className={"flex gap-3 items-center"}>
-              <UnlinkIcon size={14} className={"shrink-0"} />
-              Unlink
-            </div>
-          </DropdownMenuItem>
+          {/* A tenant that leaves its MSP doesn't stay on the MSP's own server. */}
+          {isNetBirdCloud() && (
+            <DropdownMenuItem onClick={() => openUnlinkTenantModal(tenant)}>
+              <div className={"flex gap-3 items-center"}>
+                <UnlinkIcon size={14} className={"shrink-0"} />
+                Unlink
+              </div>
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuItem
             variant={"danger"}
