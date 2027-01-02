@@ -18,6 +18,7 @@ import { useHasChanges } from "@hooks/useHasChanges";
 import { useApiCall } from "@utils/api";
 import { cn } from "@utils/helpers";
 import { isNetBirdCloud } from "@utils/netbird";
+import { uniqueId } from "lodash";
 import {
   ExternalLinkIcon,
   GlobeIcon,
@@ -37,14 +38,21 @@ import {
   Tenant,
   TenantDNSResponse,
   TenantGroup,
+  TenantStatus,
 } from "@/cloud/msp/interfaces/Tenant";
 import { isValidMSPDomain } from "@/cloud/msp/mspDomain";
+import {
+  areLoginDomainsValid,
+  loginDomainNames,
+} from "@/cloud/msp/loginDomains";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
+import { MSPTenantLoginDomains } from "@/cloud/msp/MSPTenantLoginDomains";
 import { MSPTenantPermissionsTab } from "@/cloud/msp/MSPTenantPermissionsTab";
 import {
   MSPTenantPlanTab,
   MSPTenantPlanTabTrigger,
 } from "@/cloud/msp/MSPTenantPlanTab";
+import { Domain } from "@/interfaces/Domain";
 import { Role } from "@/interfaces/User";
 import useGroupHelper from "@/modules/groups/useGroupHelper";
 
@@ -93,6 +101,19 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
 
   const [name, setName] = useState(tenant?.name || "");
   const [domain, setDomain] = useState(tenant?.domain || "");
+
+  const hasLoginDomains =
+    tenant?.login_domains !== undefined &&
+    tenant.status === TenantStatus.Active;
+  const [loginDomains, setLoginDomains] = useState<Domain[]>(() =>
+    (tenant?.login_domains ?? []).map((name) => ({
+      id: uniqueId("domain"),
+      name,
+    })),
+  );
+  const { hasChanges: hasLoginDomainChanges } = useHasChanges(
+    loginDomainNames(loginDomains),
+  );
 
   const initialGroupIds = (tenant?.groups?.map((g) => g.id) as string[]) || [];
   const [groups, setGroups, { save: saveGroups }] = useGroupHelper({
@@ -177,12 +198,25 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
       } as TenantGroup;
     });
 
+    // The server can refuse a domain, so nothing else is saved before it accepts them.
+    const update = async () => {
+      if (hasLoginDomainChanges) {
+        await tenantRequest.put(
+          { domains: loginDomainNames(loginDomains) },
+          `/${tenant.id}/login-domains`,
+        );
+      }
+      await tenantRequest.put(
+        { name, groups: newTenantGroups },
+        `/${tenant.id}`,
+      );
+      refreshAndClose();
+    };
+
     notify({
       title: `Update ${tenant?.domain} account`,
       description: "The tenant account has been updated successfully.",
-      promise: tenantRequest
-        .put({ name, groups: newTenantGroups }, `/${tenant.id}`)
-        .then(() => refreshAndClose()),
+      promise: update(),
     });
   };
 
@@ -197,8 +231,17 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
     setOpen(false);
   };
 
-  const canContinue = domainInputError === "" && name !== "" && domain !== "";
-  const { hasChanges } = useHasChanges([name, groups, tenantGroups]);
+  const canContinue =
+    domainInputError === "" &&
+    name !== "" &&
+    domain !== "" &&
+    areLoginDomainsValid(loginDomains);
+  const { hasChanges: hasTenantChanges } = useHasChanges([
+    name,
+    groups,
+    tenantGroups,
+  ]);
+  const hasChanges = hasTenantChanges || hasLoginDomainChanges;
   const isActive = tenant?.activated_at !== undefined;
   // Self-hosted servers can activate a tenant without a domain check.
   const activeLabel = isNetBirdCloud() ? "Ownership Verified" : "Active";
@@ -315,6 +358,12 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                 />
               )}
             </div>
+            {hasLoginDomains && (
+              <MSPTenantLoginDomains
+                domains={loginDomains}
+                onChange={setLoginDomains}
+              />
+            )}
           </div>
         </TabsContent>
         <TabsContent value={"permissions"} className={"px-8 pb-6"}>
