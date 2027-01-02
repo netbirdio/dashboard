@@ -143,16 +143,10 @@ export default function Notification<T>({
 
           if (err.requestId) setRequestId(err.requestId);
 
-          if (errorMessages) {
-            const errorMessage = errorMessages.find(
-              (error) => error.code === code,
-            );
-            if (errorMessage) {
-              setError(errorMessage.message);
-            }
-          } else {
-            setError(`Code ${code}: ${message}`);
-          }
+          const errorMessage = errorMessages?.find(
+            (error) => error.code === code,
+          );
+          setError(errorMessage?.message ?? `Code ${code}: ${message}`);
 
           setLoading(false);
           setReadyToDismiss(true);

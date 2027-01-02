@@ -85,6 +85,7 @@ export const TenantActionCell = ({ tenant }: Props) => {
         size={"sm"}
         className={"max-h-[38px]"}
         disabled={!canEdit}
+        data-testid={"tenant-edit"}
         onClick={() => openEditTenantModal(tenant)}
       >
         <SquarePenIcon size={14} />
@@ -99,7 +100,12 @@ export const TenantActionCell = ({ tenant }: Props) => {
             e.preventDefault();
           }}
         >
-          <Button variant={"secondary"} size={"sm"} className={"!px-3"}>
+          <Button
+            variant={"secondary"}
+            size={"sm"}
+            className={"!px-3"}
+            data-testid={"tenant-actions"}
+          >
             <MoreVertical size={16} className={"shrink-0"} />
           </Button>
         </DropdownMenuTrigger>
@@ -116,6 +122,7 @@ export const TenantActionCell = ({ tenant }: Props) => {
 
           <DropdownMenuItem
             variant={"danger"}
+            data-testid={"tenant-delete"}
             onClick={() => deleteTenant(tenant)}
           >
             <div className={"flex gap-3 items-center"}>

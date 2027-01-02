@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { areLoginDomainsValid, loginDomainNames } from "./loginDomains";
+import {
+  areLoginDomainsValid,
+  isLoginDomainValid,
+  loginDomainNames,
+} from "./loginDomains";
 
 const rows = (...names: string[]) =>
   names.map((name, i) => ({ id: String(i), name }));
@@ -17,5 +21,11 @@ describe("login domains", () => {
     for (const invalid of ["*.acme.com", "acme", "acme.com.", "a b.com"]) {
       expect(areLoginDomainsValid(rows(invalid, "acme.com"))).toBe(false);
     }
+  });
+
+  it("accepts a pasted domain with spaces around it, as it is saved trimmed", () => {
+    expect(isLoginDomainValid(" acme.com ")).toBe(true);
+    expect(isLoginDomainValid("  ")).toBe(true);
+    expect(isLoginDomainValid("acme..com")).toBe(false);
   });
 });

@@ -214,6 +214,7 @@ export default function InstanceSetupWizard() {
             <Input
               type="text"
               id="name"
+              data-testid="setup-name"
               value={formData.name}
               onChange={handleInputChange("name")}
               placeholder="Your name"
@@ -228,6 +229,7 @@ export default function InstanceSetupWizard() {
             <Input
               type="email"
               id="email"
+              data-testid="setup-email"
               value={formData.email}
               onChange={handleInputChange("email")}
               placeholder="admin@example.com"
@@ -241,6 +243,7 @@ export default function InstanceSetupWizard() {
             <Input
               type={"password"}
               id="password"
+              data-testid="setup-password"
               value={formData.password}
               onChange={handleInputChange("password")}
               placeholder="Enter a strong password"
@@ -258,6 +261,7 @@ export default function InstanceSetupWizard() {
             <Input
               type={"password"}
               id="confirmPassword"
+              data-testid="setup-confirm-password"
               value={formData.confirmPassword}
               onChange={handleInputChange("confirmPassword")}
               placeholder="Re-enter your password"
@@ -269,6 +273,7 @@ export default function InstanceSetupWizard() {
 
           <Button
             type={"submit"}
+            data-testid="setup-submit"
             disabled={isSubmitting}
             variant={"primary"}
             className={"w-full"}

@@ -15,6 +15,7 @@ import { useSWRConfig } from "swr";
 import MSPIcon from "@/assets/icons/MSPIcon";
 import { useMSP } from "@/cloud/msp/contexts/MSPProvider";
 import { useConfirmDomain } from "@/cloud/msp/hooks/useConfirmDomain";
+import { MSP } from "@/cloud/msp/interfaces/MSP";
 import { isValidMSPDomain, mspDomainFromEmail } from "@/cloud/msp/mspDomain";
 import { MSPTenantDocsLink } from "@/cloud/msp/MSPTenantDocsLink";
 import { useLoggedInUser } from "@/contexts/UsersProvider";
@@ -81,7 +82,12 @@ const MSPActivationTabContent = () => {
       .post({ name: name.trim(), domain })
       .then(async () => {
         // The tenants page redirects away until the account is a known MSP.
-        await mutate("/integrations/msp");
+        const msp = await mutate<MSP>("/integrations/msp");
+        if (!msp?.activated_at) {
+          // The refresh failed, so the cached answer is from before.
+          window.location.href = "/tenants";
+          return;
+        }
         mutate("/integrations/msp/switcher");
         router.push("/tenants");
       })

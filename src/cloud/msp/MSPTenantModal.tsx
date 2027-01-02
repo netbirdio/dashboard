@@ -111,9 +111,8 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
       name,
     })),
   );
-  const { hasChanges: hasLoginDomainChanges } = useHasChanges(
-    loginDomainNames(loginDomains),
-  );
+  const { hasChanges: hasLoginDomainChanges, updateRef: setSavedLoginDomains } =
+    useHasChanges(loginDomainNames(loginDomains));
 
   const initialGroupIds = (tenant?.groups?.map((g) => g.id) as string[]) || [];
   const [groups, setGroups, { save: saveGroups }] = useGroupHelper({
@@ -201,10 +200,11 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
     // The server can refuse a domain, so nothing else is saved before it accepts them.
     const update = async () => {
       if (hasLoginDomainChanges) {
-        await tenantRequest.put(
-          { domains: loginDomainNames(loginDomains) },
-          `/${tenant.id}/login-domains`,
-        );
+        const domains = loginDomainNames(loginDomains);
+        await tenantRequest.put({ domains }, `/${tenant.id}/login-domains`);
+        // They stay saved when the next request fails.
+        setSavedLoginDomains(domains);
+        refreshTenants();
       }
       await tenantRequest.put(
         { name, groups: newTenantGroups },
@@ -292,7 +292,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                 autoFocus={true}
                 tabIndex={0}
                 value={name}
-                data-testid={"name"}
+                data-testid={"tenant-name"}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={"Acme Inc."}
                 className={"min-w-[270px]"}
@@ -350,7 +350,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                   tabIndex={0}
                   value={domain}
                   error={domainInputError}
-                  data-testid={"name"}
+                  data-testid={"tenant-domain"}
                   disabled={tenant}
                   onChange={(e) => setDomain(e.target.value)}
                   placeholder={"acme.de"}
@@ -404,6 +404,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
               <Button
                 variant={"primary"}
                 disabled={!canContinue}
+                data-testid={"tenant-continue"}
                 onClick={() => setTab("permissions")}
               >
                 Continue
@@ -417,6 +418,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
               </Button>
               <Button
                 variant={"primary"}
+                data-testid={"tenant-create"}
                 onClick={createTenant}
                 disabled={!canContinue}
               >
@@ -434,6 +436,7 @@ const MspAccountModalContent = ({ setOpen, tenant, initialTab }: Props) => {
                 <Button
                   variant={"primary"}
                   disabled={!hasChanges || !canContinue}
+                  data-testid={"tenant-save"}
                   onClick={updateTenant}
                 >
                   Save Changes
