@@ -25,6 +25,7 @@ export const MSPTenantLoginDomains = ({ domains, onChange }: Props) => (
           key={domain.id}
           value={domain}
           allowWildcard={false}
+          allowOnlyTld={false}
           preventLeadingAndTrailingDots={true}
           onChange={(changed) =>
             onChange((rows) =>
