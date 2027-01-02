@@ -270,7 +270,12 @@ export default function MSPTenantsTable({
 const AddTenantButton = () => {
   const { openCreateTenantModal } = useTenants();
   return (
-    <Button variant={"primary"} size={"sm"} onClick={openCreateTenantModal}>
+    <Button
+      variant={"primary"}
+      size={"sm"}
+      data-testid={"add-tenant"}
+      onClick={openCreateTenantModal}
+    >
       <PlusCircle size={16} />
       Add Tenant
     </Button>

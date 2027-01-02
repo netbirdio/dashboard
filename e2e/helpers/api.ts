@@ -1,6 +1,6 @@
 // The app uses OIDC service-worker auth, so page.request carries no Bearer
 // token: it is intercepted off a real API response and passed explicitly.
-import type { Page } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 
 type Group = {
   id: string;
@@ -86,9 +86,9 @@ export async function isLicensedManagement(page: Page): Promise<boolean> {
   throw new Error(`License probe GET ${path} returned ${resp.status()}`);
 }
 
-async function apiDelete(page: Page, path: string): Promise<void> {
+async function apiDelete(page: Page, path: string): Promise<APIResponse> {
   const { token, origin } = await getApiContext(page);
-  await page.request.delete(`${origin}/api${path}`, {
+  return page.request.delete(`${origin}/api${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -724,6 +724,13 @@ export async function updateUserAutoGroups(
   });
 }
 
+/** The domain of the active MSP, which no tenant can use for its logins. */
+export async function getMSPDomain(page: Page): Promise<string> {
+  const msp = await apiGet<{ domain?: string }>(page, "/integrations/msp");
+  if (!msp.domain) throw new Error("the account has no MSP domain");
+  return msp.domain;
+}
+
 /** Create an MSP tenant that the members of a group can enter as admins. */
 export async function createTenant(
   page: Page,
@@ -743,7 +750,15 @@ export async function deleteTenantsByDomain(page: Page, domain: RegExp) {
   if (!Array.isArray(tenants)) return;
   for (const t of tenants as { id: string; domain: string }[]) {
     if (domain.test(t.domain)) {
-      await apiDelete(page, `/integrations/msp/tenants/${t.id}`);
+      const resp = await apiDelete(page, `/integrations/msp/tenants/${t.id}`);
+      // A tenant that stays would be left behind on a real server.
+      if (!resp.ok() && resp.status() !== 404) {
+        throw new Error(
+          `DELETE tenant ${
+            t.domain
+          } returned ${resp.status()}: ${await resp.text()}`,
+        );
+      }
     }
   }
 }

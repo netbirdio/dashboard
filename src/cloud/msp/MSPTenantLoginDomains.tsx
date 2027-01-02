@@ -5,6 +5,7 @@ import InputDomain from "@components/ui/InputDomain";
 import { uniqueId } from "lodash";
 import { PlusIcon } from "lucide-react";
 import * as React from "react";
+import { isLoginDomainValid } from "@/cloud/msp/loginDomains";
 import { Domain } from "@/interfaces/Domain";
 
 type Props = {
@@ -24,9 +25,7 @@ export const MSPTenantLoginDomains = ({ domains, onChange }: Props) => (
         <InputDomain
           key={domain.id}
           value={domain}
-          allowWildcard={false}
-          allowOnlyTld={false}
-          preventLeadingAndTrailingDots={true}
+          isValid={isLoginDomainValid}
           onChange={(changed) =>
             onChange((rows) =>
               rows.map((row) => (row.id === domain.id ? changed : row)),

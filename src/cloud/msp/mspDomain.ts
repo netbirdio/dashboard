@@ -6,7 +6,7 @@ export const isValidMSPDomain = (domain: string) =>
     allowWildcard: false,
     allowOnlyTld: false,
     preventLeadingAndTrailingDots: true,
-  });
+  }) && domain.split(".").every((label) => /^(?!-).+(?<!-)$/u.test(label));
 
 /** The domain of an email address, or "" when it can't be used for an MSP. */
 export const mspDomainFromEmail = (email?: string) => {

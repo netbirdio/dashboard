@@ -11,6 +11,9 @@ import {
 const ACCOUNT_SETTINGS_SPECS =
   /settings-(authentication|clients|groups|networks|permissions)\.spec\.ts$/;
 
+const OWNER_GROUPS_SPECS =
+  /(msp-tenants|team-users|agent-network-kimi-provider)\.spec\.ts$/;
+
 const envPath = path.resolve(__dirname, "playwright.env.json");
 const env = fs.existsSync(envPath)
   ? JSON.parse(fs.readFileSync(envPath, "utf-8"))
@@ -61,7 +64,7 @@ export default defineConfig({
     },
     {
       name: "e2e",
-      testIgnore: ["login.spec.ts", ACCOUNT_SETTINGS_SPECS],
+      testIgnore: ["login.spec.ts", ACCOUNT_SETTINGS_SPECS, OWNER_GROUPS_SPECS],
       dependencies: ["login"],
     },
     {
@@ -70,6 +73,14 @@ export default defineConfig({
       // One worker runs them in turn while the rest of the suite stays parallel.
       name: "account-settings",
       testMatch: ACCOUNT_SETTINGS_SPECS,
+      dependencies: ["login"],
+      workers: 1,
+    },
+    {
+      // These replace the owner's whole list of auto-groups, so two at once can
+      // remove each other's group.
+      name: "owner-groups",
+      testMatch: OWNER_GROUPS_SPECS,
       dependencies: ["login"],
       workers: 1,
     },

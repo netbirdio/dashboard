@@ -144,11 +144,11 @@ async function setUpNewServer(page: Page) {
 
   const { username, password } = credentialsFor("owner");
   await expect(page).toHaveURL(/\/setup$/);
-  await page.getByPlaceholder("Your name").fill("Owner");
-  await page.getByPlaceholder("admin@example.com").fill(username);
-  await page.getByPlaceholder("Enter a strong password").fill(password);
-  await page.getByPlaceholder("Re-enter your password").fill(password);
-  await page.getByRole("button", { name: "Create Admin Account" }).click();
+  await page.getByTestId("setup-name").fill("Owner");
+  await page.getByTestId("setup-email").fill(username);
+  await page.getByTestId("setup-password").fill(password);
+  await page.getByTestId("setup-confirm-password").fill(password);
+  await page.getByTestId("setup-submit").click();
   await expect(page).not.toHaveURL(/\/setup$/);
 }
 

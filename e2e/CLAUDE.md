@@ -24,6 +24,7 @@ Config: `e2e/playwright.config.ts` (baseURL: `http://localhost:1337`). Auth: `e2
 - `fullyParallel: false` — tests run sequentially within each spec
 - Workers: 2 in CI, 4 locally
 - The `account-settings` project runs the `settings-*` specs that save account settings on one worker, since each tab PUTs the whole settings object and two at once revert each other. Add a new spec to `ACCOUNT_SETTINGS_SPECS` when it saves account settings.
+- The `owner-groups` project does the same for specs that change the owner's auto-groups. Add them to `OWNER_GROUPS_SPECS`.
 - Don't run a real NetBird client from a test: starting and stopping one changes the runner's network, and the browser on the other worker fails its in-flight requests with `ERR_NETWORK_CHANGED`. Mock the registered peer with `routeMockPeer()` (`helpers/mock-peer.ts`) instead.
 - Management rejects a mocked peer in anything it saves, so a spec that saves an exit node with one also keeps the exit node and its policies in the browser with `routeMockExitNodes()` (`helpers/mock-exit-node.ts`).
 - Retries: 1

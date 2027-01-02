@@ -47,12 +47,15 @@ const OPEN_SOURCE_FEATURES: Array<keyof typeof PlanFeatures> = [
 export const useIsFeatureLocked = (feature: keyof typeof PlanFeatures) => {
   const { subscription, isLoading } = useBilling();
   const { isTrial, currentPlan } = useTrial();
-  const { isLicensed } = useIsLicensed();
+  const { isLicensed, isUnknown } = useIsLicensed();
 
   if (process.env.APP_ENV === "test" && !testEditionOverride()) return false;
 
   if (!isNetBirdCloud()) {
     if (OPEN_SOURCE_FEATURES.includes(feature)) return false;
+    // The MSP pages load without an answer from the license check, so they have
+    // to stay usable too. See MSPProvider.
+    if (feature === "MSP" && isUnknown) return false;
     return !isLicensed;
   }
   if (isTrial) return false;

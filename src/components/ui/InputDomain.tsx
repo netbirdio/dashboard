@@ -19,6 +19,8 @@ type Props = {
   allowWildcard?: boolean;
   /** Accepts a name without a dot, e.g. "internal". */
   allowOnlyTld?: boolean;
+  /** Replaces the default check and the options above. */
+  isValid?: (name: string) => boolean;
 };
 enum ActionType {
   ADD = "ADD",
@@ -49,6 +51,7 @@ export default function InputDomain({
   allowWildcard = true,
   allowOnlyTld = true,
   showRemoveButton = true,
+  isValid,
 }: Readonly<Props>) {
   const [name, setName] = useState(value?.name || "");
 
@@ -61,15 +64,23 @@ export default function InputDomain({
     if (name == "") {
       return "";
     }
-    const valid = validator.isValidDomain(name, {
-      allowOnlyTld,
-      allowWildcard,
-      preventLeadingAndTrailingDots,
-    });
+    const valid = isValid
+      ? isValid(name)
+      : validator.isValidDomain(name, {
+          allowOnlyTld,
+          allowWildcard,
+          preventLeadingAndTrailingDots,
+        });
     if (!valid) {
       return "Please enter a valid domain, e.g. example.com or intra.example.com";
     }
-  }, [name, allowOnlyTld, allowWildcard, preventLeadingAndTrailingDots]);
+  }, [
+    name,
+    allowOnlyTld,
+    allowWildcard,
+    preventLeadingAndTrailingDots,
+    isValid,
+  ]);
 
   useEffect(() => {
     const hasError = domainError !== "" && domainError !== undefined;
